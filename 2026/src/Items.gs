@@ -1,0 +1,183 @@
+/**
+ * GAMES AND ROOMS ("items")
+ *
+ * Every team can have one game and one room. Their id is the team id (t01, t02, ...),
+ * so ?game=t03 is team t03's game and ?room=t03 is its room.
+ * The HTML files are kept in the teacher's Drive folder, never in the repo.
+ * The Items tab holds the details; the Answers tab holds room answers + fragments.
+ *
+ * Who sees what (canSee_):
+ *   teacher         everything, always
+ *   the team itself its own game and room, always (test mode before the opening)
+ *   everyone        a game after the arcade opens, a room after the escape race opens,
+ *                   unless the teacher hid it. A room without an answer is never shown.
+ */
+
+const MAX_HTML = 900000;   // characters (about 1MB)
+
+function items_() {
+  return cached_('items', 300, () => readRows_('Items').filter(r => r.id).map(r => ({
+    type: String(r.type), id: String(r.id), team: String(r.team),
+    title: String(r.title), icon: String(r.icon || ''), description: String(r.description || ''),
+    lowerIsBetter: r.lowerIsBetter === true || r.lowerIsBetter === 'TRUE',
+    fileId: String(r.fileId), version: Number(r.version) || 1,
+    updated: r.updated ? new Date(r.updated).toISOString() : '',
+    status: String(r.status || 'live'), aiLog: String(r.aiLog || ''), row: r._row
+  })));
+}
+
+function answers_() {
+  return cached_('answers', 300, () => {
+    const map = {};
+    readRows_('Answers').forEach(r => {
+      if (r.room) map[String(r.room)] = { answer: String(r.answer), fragment: String(r.fragment), row: r._row };
+    });
+    return map;
+  });
+}
+
+// All items: the examples, then the teams' uploads (ordered by team id).
+function allItems_(type) {
+  const ex = EXAMPLES.filter(e => e.type === type).map(e => Object.assign({}, e, {
+    team: '', group: 'דוגמה', example: true, status: 'live', version: 1
+  }));
+  const names = Object.fromEntries(teams_().map(t => [t.id, t.name]));
+  const up = items_().filter(i => i.type === type)
+    .map(i => Object.assign({}, i, { group: names[i.team] || i.team }))
+    .sort((a, b) => a.id < b.id ? -1 : 1);
+  return ex.concat(up);
+}
+
+function findItem_(type, id) {
+  return allItems_(type).find(i => i.id === id) || null;
+}
+
+function answerFor_(item) {
+  if (item.example) return { answer: item.answer, fragment: item.fragment };
+  return answers_()[item.id] || null;
+}
+
+function canSee_(item, who, s) {
+  if (who.admin) return true;
+  if (item.example) return s.showExamples;
+  if (who.team && who.team === item.team) return true;
+  if (item.status === 'hidden') return false;
+  if (item.type === 'room' && !answerFor_(item)) return false;
+  return isOpen_(item.type, s);
+}
+
+// Is a play / a guess only a test? Tests are saved but never count.
+//   - before the opening, everything is a test
+//   - the team's own game/room, and the teacher's plays, are always tests
+// Example games count on their own boards; example rooms never count in the race.
+function isTest_(item, who, s) {
+  if (item.example) return item.type === 'room';
+  return !isOpen_(item.type, s) || !!who.admin || (!!who.team && who.team === item.team);
+}
+
+// The HTML of a game or room.
+function itemContent_(item) {
+  if (item.example) return HtmlService.createHtmlOutputFromFile(item.file).getContent();
+  const key = 'f:' + item.fileId + ':' + item.version;
+  let html = cacheBigGet_(key);
+  if (html === null) {
+    html = DriveApp.getFileById(item.fileId).getBlob().getDataAsString('UTF-8');
+    cacheBigPut_(key, html, 21600);
+  }
+  return html;
+}
+
+// ---------- the team page ----------
+
+function teamLogin(code) {
+  return teamView_(requireTeam_(code));
+}
+
+// meta: { title, icon, description, lowerIsBetter, answer, aiLog }
+function uploadItem(code, type, meta, html) {
+  const team = requireTeam_(code);
+  const s = settings_();
+  if (type !== 'game' && type !== 'room') throw new Error('סוג לא מוכר: ' + type);
+  if (type === 'game' && s.freezeGames) throw new Error('ההעלאה של משחקים נסגרה');
+  if (type === 'room' && s.freezeRooms) throw new Error('ההעלאה של חדרים נסגרה');
+
+  meta = meta || {};
+  html = String(html || '');
+  const title = String(meta.title || '').trim().slice(0, 40);
+  if (!title) throw new Error('חסר שם');
+  if (html.length > MAX_HTML) throw new Error('הקובץ גדול מדי (עד 1MB). אולי יש בו תמונות? השתמשו באימוג\'י או ב-SVG קטן.');
+  if (!/<html|<body|<script|<div/i.test(html)) throw new Error('זה לא נראה כמו קובץ HTML');
+  if (type === 'game' && !/gameOver\s*\(/.test(html)) {
+    throw new Error('במשחק אין קריאה ל-gameOver(score). התחילו מהתבנית של המשחק.');
+  }
+  if (type === 'room' && !/PLATFORM\.checkAnswer/.test(html)) {
+    throw new Error('החדר לא שולח תשובה דרך PLATFORM.checkAnswer. התחילו מהתבנית של החדר.');
+  }
+  const answer = String(meta.answer || '').trim().slice(0, 60);
+  const id = team.id;
+
+  withLock_(() => {
+    const items = readRows_('Items');
+    const row = items.find(r => String(r.id) === id && String(r.type) === type);
+    const values = {
+      title: cellText_(title),
+      icon: String(meta.icon || '').trim().slice(0, 8) || (type === 'game' ? '🎮' : '🚪'),
+      description: cellText_(String(meta.description || '').trim().slice(0, 140)),
+      lowerIsBetter: !!meta.lowerIsBetter,
+      aiLog: cellText_(String(meta.aiLog || '').slice(0, 4000)),
+      updated: new Date()
+    };
+
+    if (type === 'room') {
+      const answers = readRows_('Answers');
+      const mine = answers.find(r => String(r.room) === id);
+      if (!mine && !answer) throw new Error('חסרה התשובה של החדר');
+      if (answer) {
+        if (mine) {
+          setCell_('Answers', mine._row, 'answer', cellText_(answer));
+        } else {
+          const used = answers.map(r => String(r.fragment));
+          const free = CODE_CHARS.split('').filter(c => !used.includes(c));
+          const fragment = free[Math.floor(Math.random() * free.length)] || randomCode_(2);
+          sheet_('Answers').appendRow([id, cellText_(answer), fragment]);
+        }
+      }
+    }
+
+    if (row) {
+      DriveApp.getFileById(String(row.fileId)).setContent(html);
+      values.version = (Number(row.version) || 1) + 1;
+      Object.keys(values).forEach(h => setCell_('Items', row._row, h, values[h]));
+    } else {
+      const folder = DriveApp.getFolderById(secret_('FOLDER_ID'));
+      const file = folder.createFile(type + '-' + id + '.html', html, MimeType.HTML);
+      const all = Object.assign({}, values, { id, type, team: id, fileId: file.getId(), version: 1, status: 'live' });
+      sheet_('Items').appendRow(SHEET_HEADERS.Items.map(h => all[h] === undefined ? '' : all[h]));
+    }
+  });
+  uncache_('items', 'answers', 'arcade', 'escape');
+  return teamView_(team);
+}
+
+function teamView_(team) {
+  const s = settings_();
+  const base = baseUrl_();
+  const view = type => {
+    const i = items_().find(x => x.type === type && x.team === team.id);
+    if (!i) return null;
+    const out = {
+      id: i.id, title: i.title, icon: i.icon, description: i.description, lowerIsBetter: i.lowerIsBetter,
+      version: i.version, updated: i.updated, status: i.status, aiLog: i.aiLog,
+      testUrl: base + '?' + type + '=' + i.id + '&t=' + makeToken_(team.id, type + ':' + i.id)
+    };
+    if (type === 'room') out.hasAnswer = !!answers_()[i.id];
+    return out;
+  };
+  return {
+    team: { id: team.id, name: team.name, members: team.members },
+    settings: s,
+    open: { game: isOpen_('game', s), room: isOpen_('room', s) },
+    game: view('game'),
+    room: view('room')
+  };
+}

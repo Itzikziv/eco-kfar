@@ -33,6 +33,15 @@
   .homeBtn { display:inline-block; margin-bottom:8px; text-decoration:none; font-weight:700;
          font-size:16px; padding:8px 14px; border-radius:10px; border:2px solid currentColor; background:rgba(0,0,0,.5); }
   .homeBtn:hover { filter:brightness(1.2); }
+  .login { border:1px dashed var(--green); padding:14px; border-radius:8px; margin:14px 0; }
+  #teamCode { direction:ltr; text-transform:uppercase; letter-spacing:4px; font-family:"Courier New", monospace; width:180px; }
+  .me { color:var(--gold); margin:10px 0; }
+  .me button { font-size:14px; padding:3px 10px; background:transparent; color:var(--dim); border:1px solid var(--dim); }
+  .room.solved { border-color:var(--gold); }
+  .room.solved a::after { content:' ✔'; color:var(--gold); }
+  .room.mine { border-style:dashed; border-color:var(--gold); }
+  .soon { font-size:clamp(22px,5vw,34px); font-weight:700; color:var(--gold); margin:16px 0; }
+  .me-row td { background:#10240f; }
   #status { color:var(--dim); font-size:13px; margin-top:16px; }
 </style>
 </head>
@@ -44,19 +53,41 @@
     <h1>בריחה מהמעבדה_</h1>
   </header>
   <p class="story">שרת בית הספר נעל את עצמו. בכל חדר מסתתר חלק אחד מהקוד הראשי.
-    פתרו את כל החדרים, חברו את החלקים לפי סדר החדרים, והקלידו את הקוד הראשי למטה כדי לברוח.</p>
+    פתרו את החדרים, חברו את החלקים לפי סדר החדרים שלכם, והקלידו את הקוד הראשי בדלת האחרונה כדי לברוח.</p>
 
-  <h2>החדרים</h2>
-  <div class="rooms" id="rooms">טוען…</div>
+  <div class="login" id="loginBox">
+    <div>כדי לשחק, הכניסו את קוד הצוות:</div>
+    <input id="teamCode" maxlength="12" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
+    <button onclick="login()">כניסה</button>
+    <div id="loginMsg" style="margin-top:6px"></div>
+  </div>
+  <div class="me" id="meLine" style="display:none"></div>
+
+  <div id="closed" style="display:none">
+    <div class="soon" id="countdown"></div>
+  </div>
+
+  <div id="mine"></div>
+
+  <div id="raceSection">
+    <h2>החדרים</h2>
+    <div class="rooms" id="rooms">טוען…</div>
+  </div>
+
+  <div id="exSection" style="display:none">
+    <h2>חדרים לדוגמה <small style="color:var(--dim)">(לא נספרים)</small></h2>
+    <div class="rooms" id="examples"></div>
+  </div>
 
   <h2>התקדמות בזמן אמת</h2>
   <div id="board">טוען…</div>
 
-  <h2>הדלת האחרונה</h2>
-  <div class="door">
-    <div>שם הצוות: <input id="team" maxlength="30"></div><br>
-    <div>הקוד הראשי: <input id="code" maxlength="40"> <button onclick="tryDoor()">פתחו</button></div>
-    <div id="doorMsg"></div>
+  <div id="doorSection" style="display:none">
+    <h2>הדלת האחרונה</h2>
+    <div class="door">
+      <div>הקוד הראשי: <input id="code" maxlength="40"> <button onclick="tryDoor()">פתחו</button></div>
+      <div id="doorMsg"></div>
+    </div>
   </div>
   <div id="status"></div>
 </div>
@@ -67,56 +98,108 @@ const SCHOOL_NAME = 'הכפר הירוק';
 const SCHOOL_LOGO = 'https://kfaryarok.org.il/wp-content/uploads/2021/06/%D7%9C%D7%95%D7%92%D7%952024-copy.png';
 if (SCHOOL_LOGO) { const l = document.getElementById('logo'); l.src = SCHOOL_LOGO; l.alt = SCHOOL_NAME; l.style.display = 'block'; }
 
+const $ = id => document.getElementById(id);
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+const IN_APPS_SCRIPT = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const KEY = 'csday.escapeToken';
+let token = '';
+try { token = localStorage.getItem(KEY) || ''; } catch (e) {}
+
+let opensAt = '';
+function countdown() {
+  const el = $('countdown');
+  if (!opensAt) { el.textContent = '🔒 המרוץ יתחיל ביום האירוע'; return; }
+  const ms = new Date(opensAt).getTime() - Date.now();
+  if (ms <= 0) { el.textContent = 'מתחילים! טוען…'; return; }
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+  el.textContent = '🔒 המרוץ מתחיל בעוד ' + (h >= 24 ? Math.floor(h / 24) + ' ימים'
+    : String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
+}
+setInterval(countdown, 1000);
+
+function roomCard(r, label, cls) {
+  const link = r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${label} <bdi>${esc(r.title)}</bdi></a>`
+                     : `<b>${label} <bdi>${esc(r.title)}</bdi></b>`;
+  return `<div class="room ${cls || ''}">${link}${r.group ? `<small>נבנה ע"י <bdi>${esc(r.group)}</bdi></small>` : ''}</div>`;
 }
 
 function render(data) {
-  document.getElementById('rooms').innerHTML = data.rooms.length
-    ? data.rooms.map((r, i) => `
-        <div class="room">
-          <a href="${esc(r.url)}" target="_blank" rel="noopener">[${i + 1}] <bdi>${esc(r.title)}</bdi></a>
-          <small>נבנה ע"י <bdi>${esc(r.group)}</bdi></small>
-        </div>`).join('')
-    : 'אין עדיין חדרים. הוסיפו שורות בלשונית Rooms.';
+  opensAt = data.opensAt;
+  countdown();
+  $('closed').style.display = data.open ? 'none' : '';
+  $('loginBox').style.display = data.me ? 'none' : '';
+  $('meLine').style.display = data.me ? '' : 'none';
+  if (data.me) $('meLine').innerHTML = 'הצוות: <bdi>' + esc(data.me.name) + '</bdi> <button onclick="logout()">יציאה</button>';
+  else if (token) { token = ''; try { localStorage.removeItem(KEY); } catch (e) {} }
+
+  $('mine').innerHTML = data.myRoom
+    ? '<h2>החדר שלכם</h2><div class="rooms">' + roomCard(data.myRoom, '🧪', 'mine') + '</div>' +
+      '<p class="story">החדר שלכם לא נספר לכם. ' + (data.myRoom.hasAnswer ? '' : '<b style="color:var(--red)">חסרה לו תשובה!</b>') + '</p>'
+    : '';
+
+  $('raceSection').style.display = data.open ? '' : 'none';
+  $('rooms').innerHTML = data.rooms.length
+    ? data.rooms.map((r, i) => roomCard(r, '[' + (i + 1) + ']', r.solved ? 'solved' : '')).join('')
+    : 'אין עדיין חדרים.';
+  if (data.open && !data.me) $('rooms').insertAdjacentHTML('afterbegin', '<p class="story" style="grid-column:1/-1">היכנסו עם קוד הצוות כדי לפתוח את החדרים.</p>');
+
+  $('exSection').style.display = data.examples.length ? '' : 'none';
+  $('examples').innerHTML = data.examples.map(r => roomCard(r, '🧩')).join('');
+
+  $('doorSection').style.display = data.open && data.me ? '' : 'none';
 
   if (!data.board.length) {
-    document.getElementById('board').innerHTML = '<span class="story">אף צוות עוד לא התחיל.</span>';
+    $('board').innerHTML = '<span class="story">אף צוות עוד לא התחיל.</span>';
   } else {
-    const head = '<tr><th>צוות</th>' + data.rooms.map((r, i) => `<th>${i + 1}</th>`).join('') +
-                 '<th>ניסיונות</th><th>מצב</th></tr>';
-    const rows = data.board.map(t => `
-      <tr class="${t.escaped ? 'escaped' : ''}">
-        <td><bdi>${esc(t.team)}</bdi></td>
-        ${t.solved.map(s => s ? '<td class="ok">■</td>' : '<td class="no">□</td>').join('')}
-        <td>${t.tries}</td>
-        <td>${t.escaped ? '🏆 ברחו!' : t.count + ' מתוך ' + data.rooms.length}</td>
-      </tr>`).join('');
-    document.getElementById('board').innerHTML = '<table>' + head + rows + '</table>';
+    $('board').innerHTML = '<table><tr><th>צוות</th><th>חדרים</th><th>ניסיונות</th><th>מצב</th></tr>' +
+      data.board.map(t => `
+        <tr class="${t.escaped ? 'escaped' : ''} ${t.me ? 'me-row' : ''}">
+          <td><bdi>${esc(t.name)}</bdi></td>
+          <td>${t.count} / ${t.total}</td>
+          <td>${t.tries}</td>
+          <td>${t.escaped ? '🏆 ברחו! (' + t.minutes + ' דק׳)' : ''}</td>
+        </tr>`).join('') + '</table>';
   }
-  document.getElementById('status').textContent = 'עודכן ב-' + new Date().toLocaleTimeString('he-IL');
+  $('status').textContent = 'עודכן ב-' + new Date().toLocaleTimeString('he-IL') + ' · מתעדכן כל 15 שניות';
 }
 
-const IN_APPS_SCRIPT = typeof google !== 'undefined' && !!(google.script && google.script.run);
-function showLocalBanner(text) {
-  const b = document.createElement('div');
-  b.textContent = text;
-  b.style.cssText = 'background:#ffd23f;color:#000;padding:8px 12px;border-radius:6px;margin:0 auto 14px;' +
-                    'max-width:1000px;font-weight:700;text-align:center;';
-  document.body.prepend(b);
+function login() {
+  const c = $('teamCode').value.trim().toUpperCase();
+  if (!c) return;
+  if (!IN_APPS_SCRIPT) { $('loginMsg').textContent = 'תצוגה מקומית: הכניסה עובדת רק באתר.'; return; }
+  $('loginMsg').textContent = 'בודק…';
+  google.script.run.withSuccessHandler(r => {
+    token = r.token;
+    try { localStorage.setItem(KEY, token); } catch (e) {}
+    $('loginMsg').textContent = '';
+    $('teamCode').value = '';
+    refresh();
+  }).withFailureHandler(e => { $('loginMsg').innerHTML = '<span style="color:var(--red)"></span>'; $('loginMsg').firstChild.textContent = e.message; })
+    .escapeLogin(c);
+}
+
+function logout() {
+  token = '';
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  refresh();
 }
 
 // Sample data for local preview (opened by double-click, not from Apps Script)
 const DEMO = {
+  open: true, opensAt: '', me: { name: 'הכחולים' },
+  myRoom: null,
   rooms: [
-    { id:'caesar', title:'המעבדה המוצפנת', group:'קבוצה 1', url:'rooms/caesar.html' },
-    { id:'java-trace', title:'מסוף ה-Java', group:'קבוצה 2', url:'rooms/java-trace.html' },
-    { id:'binary', title:'האות מהלוויין', group:'קבוצה 3', url:'rooms/binary.html' },
-    { id:'sum-lock', title:'מנעול הסכום', group:'קבוצה 4', url:'rooms/sum-lock.html' }
+    { title:'המעבדה המוצפנת', group:'קבוצה 1', url:'../examples/rooms/caesar.html', solved:true },
+    { title:'מסוף ה-Java', group:'קבוצה 2', url:'../examples/rooms/java-trace.html', solved:false },
+    { title:'האות מהלוויין', group:'קבוצה 3', url:'../examples/rooms/binary.html', solved:true },
+    { title:'מנעול הסכום', group:'קבוצה 4', url:'../examples/rooms/sum-lock.html', solved:false }
   ],
+  examples: [],
   board: [
-    { team:'הכחולים', tries:9, solved:[true, true, true, true],  count:4, escaped:true },
-    { team:'Red Team', tries:4, solved:[true, false, true, false], count:2, escaped:false }
+    { name:'Red Team', tries:9, count:4, total:4, escaped:true, minutes:37 },
+    { name:'הכחולים', tries:4, count:2, total:4, escaped:false, me:true }
   ]
 };
 const DEMO_MASTER = '7K3Z';
@@ -124,15 +207,13 @@ const DEMO_MASTER = '7K3Z';
 function refresh() {
   if (!IN_APPS_SCRIPT) { render(DEMO); return; }
   google.script.run.withSuccessHandler(render)
-    .withFailureHandler(e => document.getElementById('status').textContent = 'שגיאה: ' + e.message)
-    .getEscapeData();
+    .withFailureHandler(e => $('status').textContent = 'שגיאה: ' + e.message)
+    .getEscapeData(token);
 }
 
 function tryDoor() {
-  const team = document.getElementById('team').value.trim();
-  const code = document.getElementById('code').value;
-  const msg = document.getElementById('doorMsg');
-  if (!team) { msg.textContent = 'קודם הקלידו את שם הצוות.'; return; }
+  const code = $('code').value;
+  const msg = $('doorMsg');
   if (!IN_APPS_SCRIPT) {
     const ok = code.trim().toUpperCase().replace(/\s+/g, '') === DEMO_MASTER;
     msg.innerHTML = ok ? '<span style="color:var(--gold)">הגישה אושרה (תצוגה מקומית, הקוד בדמו: 7K3Z) 🏆</span>'
@@ -145,15 +226,19 @@ function tryDoor() {
       ? '<span style="color:var(--gold)">הגישה אושרה. ברחתם! 🏆</span>'
       : '<span style="color:var(--red)">הגישה נדחתה. בדקו את סדר החלקים.</span>';
     refresh();
-  }).checkMaster(team, code);
+  }).withFailureHandler(e => msg.textContent = 'שגיאה: ' + e.message).checkMaster(token, code);
 }
-
 
 // "Home" button: the web app's home page in Apps Script, ../home.html locally
 if (IN_APPS_SCRIPT) {
-  google.script.run.withSuccessHandler(url => document.getElementById('homeBtn').href = url).getBaseUrl();
+  google.script.run.withSuccessHandler(url => $('homeBtn').href = url).getBaseUrl();
 }
-if (!IN_APPS_SCRIPT) showLocalBanner('תצוגה מקומית: נתונים לדוגמה. הנתונים האמיתיים יופיעו כשהדף ירוץ ב-Apps Script.');
+if (!IN_APPS_SCRIPT) {
+  const b = document.createElement('div');
+  b.textContent = 'תצוגה מקומית: נתונים לדוגמה. הנתונים האמיתיים יופיעו כשהדף ירוץ ב-Apps Script.';
+  b.style.cssText = 'background:#ffd23f;color:#000;padding:8px 12px;border-radius:6px;margin:0 auto 14px;max-width:1000px;font-weight:700;text-align:center;';
+  document.body.prepend(b);
+}
 refresh();
 if (IN_APPS_SCRIPT) setInterval(refresh, 15000);
 </script>

@@ -1,135 +1,113 @@
-# CS Day 2026: Arcade + Escape Rooms
+# CS Day: Arcade + Escape Rooms
 
-One Google Apps Script web app serves everything:
+One Google Apps Script web app serves everything. Teams upload their games and rooms
+on the site itself; the files go to the teacher's Drive, never to this repo.
 
 | Link | Page |
 |---|---|
-| `<web app URL>` | Home: links to the arcade and the escape rooms |
+| `<web app URL>` | Home |
 | `<web app URL>?page=arcade` | Arcade lobby: game cabinets + live top 5 |
-| `<web app URL>?page=escape` | Escape lobby: rooms, live progress board, the final door |
-| `<web app URL>?game=<id>` | One game |
-| `<web app URL>?room=<id>` | One escape room |
+| `<web app URL>?page=escape` | Escape lobby: team login, rooms, live board, the final door |
+| `<web app URL>?page=team` | Team area: upload and test (team code) |
+| `<web app URL>?page=admin` | Teacher page (teacher code) |
+| `<web app URL>?game=<id>` / `?room=<id>` | One game / one room |
 
-Everything is logged in one Google Sheet: scores, every guess, every escape.
+## How it works
+
+- **Teams and codes.** The teacher adds teams on the teacher page; each gets a 6-character code
+  (print the code cards from there). A team uses its code in the team area and in the escape lobby.
+- **Uploads.** A team uploads one game and/or one room (an HTML file + details; for a room, the answer).
+  Re-uploading makes a new version. The game/room id is the team id (`t01`, `t02`, ...).
+  The platform picks each room's fragment.
+- **Hidden until the opening.** Two opening times: the arcade and the escape race.
+  Before an opening, a team sees only its own game/room (from the team area), with a "test mode" badge,
+  and nothing it does counts. The teacher sees everything, always.
+- **The race.** A team plays every other team's room. Its master code = the fragments of those rooms,
+  in the order the lobby shows them. The time counts from the race opening.
+- **Teacher controls.** Opening times (or "open now"), closing uploads (games and rooms separately),
+  showing or hiding the example games/rooms, hiding a game/room, changing a room's answer,
+  hiding a score (rude name or cheating), reading each team's AI log.
+- **Load.** Apps Script runs at most 30 requests at once for the account that deploys it.
+  Page loads and lobby polls are answered from the cache (`CacheService`), not from the sheet;
+  the lobbies are recomputed every 10–15 seconds. Only score saves and answers write to the sheet.
+
+## The contract between a game/room and the platform
+
+The platform injects a `PLATFORM` object into every game and room page (`src/platform.html`).
+That's the only connection, so student files never call `google.script` themselves:
+
+| | |
+|---|---|
+| `PLATFORM.saveScore(player, score, done)` | games, called by the template's `gameOver(score)` |
+| `PLATFORM.checkAnswer(guess, done)` | rooms, called by the template's submit button |
+| `PLATFORM.test`, `.teamName`, `.lobbyUrl` | test mode, the playing team, the way back |
+
+Links carry a signed token (`&t=...`) that works for one game or one room only, so a room can't
+use the token it receives to answer other rooms or to upload. Team codes never appear in links.
+
+The student version of the rules (Hebrew): [student/README.md](student/README.md).
+The templates: `src/templates/game.html` and `src/templates/room.html` (downloadable from the team area).
 
 ## What's in this folder
 
 ```
-.clasp.json            the Apps Script project (script ID); clasp pushes src/
-deploy.sh              pull + push + deploy in one command
-.deployment-id         the web app's deployment ID (created on first deploy)
-src/                   exactly what goes to Apps Script
-  Code.gs              router: which page each link shows
-  Data.gs              the spreadsheet: setup() + helpers
-  Arcade.gs            scores + lobby data
-  Games.gs             THE LIST OF GAMES
-  Escape.gs            answer checking, progress board, final door
-  Rooms.gs             THE LIST OF ROOMS (no answers!)
-  home.html            home page
-  arcade/lobby.html
-  arcade/games/*.html  one file per game
-  escape/lobby.html
-  escape/rooms/*.html  one file per room
-student/               templates the groups start from (not pushed)
-  game-template.html
-  room-template.html
+.clasp.json         the Apps Script project (script ID); clasp pushes src/
+deploy.sh           pull + push + deploy in one command
+src/                exactly what goes to Apps Script
+  Code.gs           router + serving games/rooms (injects PLATFORM)
+  Data.gs           setup(), settings, the spreadsheet, the cache
+  Teams.gs          teams, codes, signed tokens
+  Items.gs          uploads (Drive), who sees what, the team area
+  Arcade.gs         scores, the arcade lobby
+  Escape.gs         answers, the escape lobby, the final door
+  Admin.gs          the teacher page
+  Examples.gs       the list of example games and rooms
+  platform.html     the PLATFORM object
+  home.html, team.html, admin.html, arcade/lobby.html, escape/lobby.html
+  templates/        the starting templates for teams
+  examples/         example games and rooms (public: their answers are in Examples.gs)
+student/README.md   the rules for students (Hebrew)
+dev/                local emulator + end-to-end test (not pushed)
 ```
-
-## The examples
-
-| Type | id | What it shows | Answer · fragment |
-|---|---|---|---|
-| Game | `reaction` | Timers and `Math.random()`. Lower score wins. | |
-| Game | `caesar` | Char arithmetic, levels, feedback at game over | |
-| Game | `bugs` | A game loop: move, collide, draw | |
-| Game | `memory` | Shuffling, pairs, ASCII codes. Lower score wins. | |
-| Room | `caesar` | Unknown-shift Caesar cipher | `BYTE` · `7` |
-| Room | `java-trace` | "What does this Java print?" | `B6D12F` · `K` |
-| Room | `binary` | Binary → ASCII | `GREEN` · `3` |
-| Room | `sum-lock` | Write a loop to find the number | `1189524` · `Z` |
-
-With the four example rooms, the master code is `7K3Z`.
-The example answers are written in `Data.gs`, so they're public in this repo.
-That's fine for demos; real rooms' answers go only in the sheet.
-
-After pulling new example rooms, run `setup()` again in the editor:
-it adds the missing example answers and changes nothing else.
 
 ## One-time setup (teacher)
 
 1. **Install clasp** (needs Node.js): `npm install -g @google/clasp`
-2. **Turn on the Apps Script API** for your account: https://script.google.com/home/usersettings
-3. **Log in:** `clasp login` (opens the browser once).
-4. **Create the project:** script.google.com → New project. Name it "CS Day 2026".
-   Copy its **script ID** (Project Settings, or the editor URL between `/projects/` and `/edit`)
-   into `2026/.clasp.json`.
-5. **Push the code:** from the `2026` folder run `clasp push`.
-   Answer **yes** if it asks to overwrite the manifest.
-6. **Create the spreadsheet:** in the Apps Script editor, choose `setup` in the function list and click Run.
-   Approve the permissions. The log prints the sheet's link. It already has the two example answers.
-7. **Deploy:** Deploy → New deployment → type **Web app** → Execute as **Me**,
-   Who has access **Anyone** → Deploy. Save the URL: that's the link for the day.
-   Write down the **deployment ID** too.
+2. **Turn on the Apps Script API**: https://script.google.com/home/usersettings
+3. **Log in:** `clasp login`
+4. **The project:** use the existing one in `.clasp.json`, or create a new one at script.google.com
+   and put its script ID in `.clasp.json`.
+5. **Push:** from this folder run `clasp push` (answer **yes** about the manifest).
+6. **Setup:** in the Apps Script editor, choose `setup` and click Run. Approve the permissions
+   (Sheets, Drive). The log prints the spreadsheet link, the uploads folder link and the **teacher code**.
+7. **Deploy:** Deploy → New deployment → **Web app** → Execute as **Me**, Who has access **Anyone** → Deploy.
+   Save the URL and the deployment ID (`echo AKfy... > .deployment-id`).
+8. **Teacher page:** open `<URL>?page=admin`, log in with the teacher code, add the teams, print the code cards.
 
 If students sign in with school Google accounts and "Anyone" is blocked by the school admin,
 change `"access"` in `src/appsscript.json` to `"DOMAIN"`.
 
+Upgrading from the first version (pull requests + `Games.gs`/`Rooms.gs`): run `setup()` once more after pushing.
+It adds the new tabs (Teams, Items) and settings and keeps the old data.
+
 ## Every update after that
 
 ```bash
-cd 2026
 ./deploy.sh "short note"
 ```
 
-The script runs `git pull`, `clasp push` and `clasp deploy` on the existing deployment,
-so the URL never changes. The first time, it asks you to save the deployment ID in
-`2026/.deployment-id` (run `clasp deployments` and take the ID that is **not** `@HEAD`).
+`git pull` → `clasp push` → `clasp deploy` on the same deployment, so the URL never changes.
+Only the platform lives in this repo: team uploads don't need a deploy.
 
-The same by hand:
+## Developing locally (no Google needed)
 
 ```bash
-git pull
-clasp push
-clasp deploy -i <deployment ID> -d "short note"
+node dev/emulator.js 8080          # then open http://localhost:8080/exec
+python3 dev/e2e_test.py            # in another terminal: the full flow in headless Chrome
 ```
 
-To check changes before they go live, use Deploy → Test deployments in the editor:
-that link always runs the latest pushed code.
+The emulator runs the real `src/*.gs` files with in-memory Sheets, Drive, cache and properties.
+It prints a teacher code at start. The test goes through the whole day: teams, uploads, test mode,
+opening, scores, the race, the final door and the teacher controls.
 
-The repo is the only source. Anything changed directly in the Apps Script editor is overwritten by the next `clasp push`.
-
-## Adding a game
-
-1. The group builds `student/game-template.html` into their game and tests it by double-clicking it.
-   Locally the game works fully; only the score isn't saved.
-2. The file goes in as `src/arcade/games/<id>.html`. `<id>` = lowercase letters, digits, `-`, `_`,
-   and the same value as `GAME_ID` inside the file.
-3. Add one entry to `src/Games.gs` (title, group, icon, description, `lowerIsBetter`).
-4. Push + deploy.
-
-## Adding an escape room
-
-1. The group builds `student/room-template.html` into their room.
-2. The file goes in as `src/escape/rooms/<id>.html`, with `ROOM_ID` inside the file set to `<id>`.
-3. Add one entry to `src/Rooms.gs`. The order there is the order of the rooms.
-4. **The answer and the fragment go only in the `Answers` tab of the spreadsheet**, never in the repo:
-   anyone with access to the repo could read them.
-   The master code is every room's fragment joined in the `Rooms.gs` order.
-5. Push + deploy.
-
-## How students submit
-
-- **12th grade:** branch → commit their file + the list entry → pull request. The teacher reviews and merges.
-- **10th grade:** on github.com, open the folder → "Add file" → "Upload files" → "Propose changes",
-  which opens a pull request for them. No git commands needed.
-- Group rules: one file per game or room, only change the part below *YOUR GAME / ROOM STARTS HERE*,
-  call `gameOver(score)` once (or `gameOver(score, note)` to show a message under the score), use `pointerdown` (phones), no external images.
-
-## Opening the pages locally
-
-Every page opens by double-click, with no Apps Script:
-
-- `src/home.html` → links to both lobbies.
-- The lobbies show sample data with a yellow "local preview" banner.
-- Games work fully; the score isn't saved.
-- Rooms show the story, puzzle and hints; the answer is only checked in Apps Script.
+Every page also opens by double-click (lobbies show sample data with a yellow banner).

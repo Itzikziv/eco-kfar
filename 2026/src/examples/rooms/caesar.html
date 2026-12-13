@@ -35,8 +35,7 @@
   <p class="story" id="story"></p>
   <div class="puzzle" id="puzzle"></div>
 
-  <div>שם הצוות:</div>
-  <input id="team" maxlength="30">
+  <div id="teamLine" style="color:var(--gold)"></div>
   <div>התשובה שלכם:</div>
   <input id="guess" maxlength="60" onkeydown="if (event.key === 'Enter') submit()">
   <div>
@@ -55,45 +54,42 @@
    - TITLE / STORY: set the mood.
    - PUZZLE_HTML: the puzzle itself. Text is enough! Use <pre> for code.
    - HINTS: shown one at a time, from vague to obvious.
-   The ANSWER is NOT here, and never in this repo. Send it to the teacher,
-   who keeps it in the spreadsheet where players can't see it.
+   The ANSWER is NOT in this file: anyone playing could read it here.
+   Type it in the answer field on the upload page (אזור הצוותים).
+   Upper/lower case and spaces don't matter when the answer is checked.
    ===================================================================== */
-// ROOM_ID: lowercase, no spaces. The room file is saved as escape/rooms/<ROOM_ID>.html
-const ROOM_ID = 'java-trace';
-
-const TITLE = 'חדר 2: מסוף ה-Java';
-const STORY = `מסוף ישן ומאובק עדיין מריץ תוכנית Java.
-הסיסמה היא הפלט של התוכנית: מה שיופיע על המסך אחרי System.out.println.
-מצאו את הפלט (במעקב ביד, או בהרצה ב-IDE) והקלידו אותו בתיבת התשובה.`;
+const TITLE = 'חדר 1: המעבדה המוצפנת';
+const STORY = `מחשב המעבדה הציג שורה אחת של טקסט מבולבל ואז נתקע.
+מישהו השתמש בצופן קיסר, אבל אף אחד לא זוכר מה ההזזה.
+פענחו את ההודעה כדי למצוא את הסיסמה.`;
 const PUZZLE_HTML = `<pre>
-String s = "";
-for (int i = 1; i &lt;= 5; i++) {
-    if (i % 2 == 0)
-        s += i * 3;
-    else
-        s += (char) ('A' + i);
-}
-System.out.println(s);
-</pre>`;
+  ESP VPJ EZ ESP WLM TD ESP HZCO MJEP
+</pre>
+<p style="color:var(--dim)">יש רק 25 הזזות אפשריות. אפשר לנסות ביד…
+או לכתוב תוכנית Java קצרה שמנסה את כולן בשבילכם.</p>`;
 const HINTS = [
-  'בנו טבלת מעקב קטנה: הערך של i, ומה מתווסף ל-s בכל סיבוב.',
-  "(char)('A' + 1) הוא 'B'. כש-i זוגי מתווסף מספר, לא אות.",
-  'בתשובה יש 6 תווים: אותיות ומספרים מעורבבים.'
+  'מילה של 3 אותיות שחוזרת הרבה באנגלית היא בדרך כלל THE.',
+  'אם ESP = THE, אז E הפכה ל-T. כמה צריך לזוז אחורה מ-E ל-T?',
+  'הזיזו כל אות 11 מקומות אחורה (או 15 קדימה).'
 ];
 
 /* =====================================================================
-   SHELL — no need to change below
+   SHELL — no need to change below.
+   The room talks to the platform ONLY through PLATFORM.checkAnswer.
+   PLATFORM exists when the room runs on the site (opened from the escape lobby);
+   it doesn't exist when you open the file by double-clicking it.
    ===================================================================== */
+const ON_PLATFORM = typeof PLATFORM !== 'undefined';
+
 document.getElementById('title').textContent = TITLE;
-if (typeof google !== 'undefined' && google.script) {
-  google.script.run.withSuccessHandler(url => {
-    const a = document.getElementById('backLink');
-    a.href = url + '?page=escape';
-    a.style.display = 'inline';
-  }).getBaseUrl();
-}
 document.getElementById('story').textContent = STORY;
 document.getElementById('puzzle').innerHTML = PUZZLE_HTML;
+if (ON_PLATFORM) {
+  const a = document.getElementById('backLink');
+  a.href = PLATFORM.lobbyUrl;
+  a.style.display = 'inline';
+  if (PLATFORM.teamName) document.getElementById('teamLine').textContent = 'הצוות: ' + PLATFORM.teamName;
+}
 
 let hintIndex = 0;
 function updateHintCount() { document.getElementById('hintsLeft').textContent = HINTS.length - hintIndex; }
@@ -108,28 +104,25 @@ function nextHint() {
 updateHintCount();
 
 function submit() {
-  const team = document.getElementById('team').value.trim();
   const guess = document.getElementById('guess').value.trim();
   const out = document.getElementById('result');
-  if (!team)  { out.textContent = 'קודם הקלידו את שם הצוות.'; return; }
-  if (!guess) { return; }
-  if (typeof google === 'undefined' || !google.script) {
-    out.textContent = 'תצוגה מקומית: התשובה נבדקת רק כשהחדר רץ ב-Apps Script.';
+  if (!guess) return;
+  if (!ON_PLATFORM) {
+    out.textContent = 'בדיקה מקומית: התשובה נבדקת רק באתר. העלו את החדר באזור הצוותים ובדקו אותו משם.';
     return;
   }
   out.textContent = 'בודק…';
-  google.script.run
-    .withSuccessHandler(res => {
-      if (res.correct) {
-        out.innerHTML = 'הגישה אושרה! החלק שלכם בקוד הראשי:<div class="fragment ltr"></div>' +
-                        'רשמו אותו וחזרו ללובי.';
-        out.querySelector('.fragment').textContent = res.fragment;
-      } else {
-        out.innerHTML = '<span style="color:var(--red)">הגישה נדחתה. נסו שוב.</span>';
-      }
-    })
-    .withFailureHandler(e => out.textContent = 'שגיאה: ' + e.message)
-    .checkAnswer(ROOM_ID, team, guess);
+  PLATFORM.checkAnswer(guess, (error, result) => {
+    if (error) {
+      out.textContent = 'שגיאה: ' + error;
+    } else if (result.correct) {
+      out.innerHTML = 'הגישה אושרה! החלק שלכם בקוד הראשי:<div class="fragment ltr"></div>' +
+                      'רשמו אותו וחזרו ללובי.';
+      out.querySelector('.fragment').textContent = result.fragment;
+    } else {
+      out.innerHTML = '<span style="color:var(--red)">הגישה נדחתה. נסו שוב.</span>';
+    }
+  });
 }
 </script>
 </body>

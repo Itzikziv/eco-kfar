@@ -1,0 +1,208 @@
+"""
+End-to-end test against the local emulator (dev/emulator.js), in headless Chrome.
+
+    node dev/emulator.js 8080 &
+    python3 dev/e2e_test.py [screenshots-folder]
+"""
+import json, re, sys, os, urllib.request
+from datetime import datetime, timedelta
+from playwright.sync_api import sync_playwright
+
+BASE = 'http://localhost:8080/exec'
+ROOT = os.path.join(os.path.dirname(__file__), '..', 'src')
+SHOTS = sys.argv[1] if len(sys.argv) > 1 else '/tmp/shots'
+os.makedirs(SHOTS, exist_ok=True)
+
+def get(path):
+    return urllib.request.urlopen('http://localhost:8080' + path).read().decode()
+def stats():
+    return json.loads(get('/__stats'))
+def flush():
+    get('/__flush')
+def server(fn, *args):
+    req = urllib.request.Request('http://localhost:8080/run', data=json.dumps({'fn': fn, 'args': list(args)}).encode(),
+                                 headers={'Content-Type': 'application/json'})
+    return json.loads(urllib.request.urlopen(req).read())
+
+ADMIN = stats()['props']['ADMIN_CODE']
+errors = []
+checks = 0
+def check(cond, what):
+    global checks
+    checks += 1
+    print(('  ok   ' if cond else '  FAIL ') + what)
+    if not cond: errors.append(what)
+
+def write_tmp(name, text):
+    p = '/tmp/' + name
+    open(p, 'w').write(text)
+    return p
+
+game_html = open(os.path.join(ROOT, 'templates/game.html')).read()
+room_tpl = open(os.path.join(ROOT, 'templates/room.html')).read()
+room_files = {
+    'team1': write_tmp('room1.html', room_tpl.replace("const TITLE = 'חדר 0: הדלת';", "const TITLE = 'חדר הכחולים';")),
+    'team2': write_tmp('room2.html', open(os.path.join(ROOT, 'examples/rooms/caesar.html')).read()),
+    'team3': write_tmp('room3.html', open(os.path.join(ROOT, 'examples/rooms/binary.html')).read()),
+}
+game_file = write_tmp('game1.html', game_html)
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    def new_page(w=1200, h=900):
+        ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='he-IL', timezone_id='Asia/Jerusalem')
+        pg = ctx.new_page()
+        pg.route('**/fonts.googleapis.com/**', lambda r: r.abort())
+        pg.route('**/kfaryarok.org.il/**', lambda r: r.abort())
+        pg.on('pageerror', lambda e: errors.append('JS error: ' + str(e)))
+        pg.on('dialog', lambda d: d.accept())
+        return pg
+
+    print('1. teacher: teams + opening times in the future')
+    adm = new_page()
+    adm.goto(BASE + '?page=admin')
+    adm.fill('#codeInput', ADMIN); adm.click('button:has-text("כניסה")')
+    adm.wait_for_selector('#dash', state='visible')
+    adm.click('summary')
+    adm.fill('#newTeams', 'הכחולים | דנה, עומר\nRed Team | Noa\nהינשופים')
+    adm.click('text=הוספה'); adm.wait_for_function("document.getElementById('teamCount').textContent === '3'")
+    tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%dT09:00')
+    adm.fill('#arcadeOpen', tomorrow); adm.fill('#escapeOpen', tomorrow.replace('09:00', '11:00'))
+    adm.click('button:has-text("שמירה") >> nth=0'); adm.wait_for_timeout(400)
+    teams = server('adminGetData', ADMIN)['result']['teams']
+    check(len(teams) == 3 and all(re.fullmatch(r'[A-Z2-9]{6}', t['code']) for t in teams), 'three teams with 6-character codes')
+    check(server('adminGetData', 'WRONG').get('error') == 'קוד המורה לא נכון', 'wrong teacher code is refused')
+    codes = {f'team{i+1}': t['code'] for i, t in enumerate(teams)}
+
+    print('2. teams upload')
+    def team_page(code):
+        pg = new_page()
+        pg.goto(BASE + '?page=team')
+        pg.fill('#codeInput', code); pg.click('button:has-text("כניסה")')
+        pg.wait_for_selector('#dash', state='visible')
+        return pg
+    t1 = team_page(codes['team1'])
+    check('הכחולים' in t1.inner_text('#teamName'), 'team page shows the team name')
+    t1.set_input_files('#gameFile', game_file)
+    t1.fill('#gameTitle', 'פגעו במטרה'); t1.fill('#gameIcon', '🎯'); t1.fill('#gameDesc', 'לחצו על העיגול')
+    t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
+    t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
+    check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
+    t1.set_input_files('#roomFile', room_files['team1'])
+    t1.fill('#roomTitle', 'חדר הכחולים')
+    t1.click('#roomBtn'); t1.wait_for_timeout(300)
+    check('חסרה התשובה' in t1.inner_text('#roomMsg'), 'room without an answer is refused (client)')
+    t1.fill('#roomAnswer', 'open sesame')
+    t1.click('#roomBtn'); t1.wait_for_function("document.getElementById('roomMsg').textContent.includes('הועלה')")
+    check('התשובה שמורה' in t1.inner_text('#roomStatus'), 'room uploaded with an answer')
+    t1.screenshot(path=f'{SHOTS}/1-team-page.png', full_page=True)
+    # second version
+    t1.set_input_files('#gameFile', game_file); t1.click('#gameBtn')
+    t1.wait_for_function("document.getElementById('gameStatus').textContent.includes('גרסה 2')")
+    check(True, 'new version uploads as version 2')
+
+    for name, ans in [('team2', 'BYTE'), ('team3', 'GREEN')]:
+        r = server('uploadItem', codes[name], 'room', {'title': 'חדר ' + name, 'answer': ans}, open(room_files[name]).read())
+        check('result' in r and r['result']['room']['hasAnswer'], f'{name} room uploaded')
+    bad = server('uploadItem', codes['team2'], 'game', {'title': 'x'}, '<html><body>no game here</body></html>')
+    check('gameOver' in bad.get('error', ''), 'a game file without gameOver() is refused')
+    check(server('uploadItem', 'NOPE12', 'room', {'title': 'x'}, room_tpl).get('error') == 'קוד הצוות לא נכון', 'wrong team code is refused')
+
+    print('3. before the opening: hidden from everyone else')
+    flush()
+    pub = new_page()
+    pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
+    check(pub.is_visible('#closed') and 'נפתח בעוד' in pub.inner_text('#countdown'), 'arcade lobby shows a countdown')
+    check('פגעו במטרה' not in pub.inner_text('#grid'), "team game isn't in the lobby yet")
+    check('זמן תגובה' in pub.inner_text('#grid'), 'examples are shown')
+    pub.screenshot(path=f'{SHOTS}/2-arcade-closed.png', full_page=True)
+    pub.goto(BASE + '?game=t01')
+    check('עוד לא פתוח' in pub.inner_text('body'), 'direct link to a team game: not open yet')
+
+    print('4. the team tests its own game (test mode)')
+    test_url = t1.get_attribute('#gameStatus a', 'href')
+    g = new_page(420, 800)
+    g.goto(test_url); g.wait_for_timeout(300)
+    check('מצב בדיקה' in g.inner_text('body'), 'test badge is shown')
+    g.fill('#playerName', 'דנה'); g.click('text=התחילו')
+    g.evaluate('gameOver(7)'); g.wait_for_function("document.getElementById('saveMsg').textContent.includes('✔')")
+    check('מצב בדיקה' in g.inner_text('#saveMsg'), 'test score is saved as a test')
+    scores = stats()['sheets'][0]['Scores']
+    check(scores[-1][1] == 't01' and scores[-1][4] is True, 'Scores row: t01, test=TRUE')
+    check(server('submitScore', 't01', 'x', 999, '').get('error') == 'המשחק עוד לא פתוח', "anyone else can't save a score before the opening")
+
+    print('5. the teacher opens the arcade')
+    adm.click('text=לפתוח את הארקייד עכשיו'); adm.wait_for_timeout(500)
+    flush()
+    pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
+    check('פגעו במטרה' in pub.inner_text('#grid') and not pub.is_visible('#closed'), 'team game is in the open arcade')
+    pub.goto(BASE + '?game=t01'); pub.wait_for_timeout(300)
+    check('מצב בדיקה' not in pub.inner_text('body'), 'public play: no test badge')
+    pub.fill('#playerName', 'Omer'); pub.click('text=התחילו')
+    pub.evaluate('gameOver(12)'); pub.wait_for_function("document.getElementById('saveMsg').textContent.includes('✔')")
+    check('נשמר בארקייד' in pub.inner_text('#saveMsg'), 'real score saved')
+    flush()
+    pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
+    grid = pub.inner_text('#grid')
+    check('Omer' in grid and 'דנה' not in grid, 'leaderboard: the real score, not the test score')
+    pub.screenshot(path=f'{SHOTS}/3-arcade-open.png', full_page=True)
+
+    print('6. escape lobby before the race')
+    e2 = new_page(430, 900)
+    e2.goto(BASE + '?page=escape')
+    e2.fill('#teamCode', codes['team2']); e2.click('button:has-text("כניסה")'); e2.wait_for_selector('#meLine', state='visible')
+    check('Red Team' in e2.inner_text('#meLine'), 'team logs in to the escape lobby')
+    check(e2.is_visible('#closed') and not e2.is_visible('#raceSection'), 'race rooms hidden before the start')
+    check('החדר שלכם' in e2.inner_text('#mine'), 'own room shown for testing')
+    e2.screenshot(path=f'{SHOTS}/4-escape-before.png', full_page=True)
+
+    print('7. the race')
+    adm.click('text=להתחיל את המרוץ עכשיו'); adm.wait_for_timeout(500)
+    flush()
+    e2.reload(); e2.wait_for_selector('#raceSection', state='visible')
+    rooms = e2.inner_text('#rooms')
+    check('חדר הכחולים' in rooms and 'חדר team3' in rooms and 'חדר team2' not in rooms, 'race shows the other teams\' rooms, not its own')
+    links = e2.eval_on_selector_all('#rooms a', 'as => as.map(a => a.href)')
+    frags = []
+    for url, wrong, right in [(links[0], 'abc', 'Open Sesame'), (links[1], 'BLUE', 'green')]:
+        r = new_page(430, 900); r.goto(url); r.wait_for_timeout(300)
+        check('Red Team' in r.inner_text('#teamLine'), 'room shows the playing team')
+        r.fill('#guess', wrong); r.click('text=שלחו'); r.wait_for_function("document.getElementById('result').textContent.includes('נדחתה')")
+        r.fill('#guess', right); r.click('text=שלחו'); r.wait_for_selector('.fragment')
+        frags.append(r.inner_text('.fragment'))
+        if len(frags) == 1: r.screenshot(path=f'{SHOTS}/5-room-solved.png', full_page=True)
+    check(all(len(f) == 1 for f in frags), 'fragments received: ' + ''.join(frags))
+    # a room token only works for its own room
+    t_room1 = re.search(r'[?&]t=([^&]+)', links[0]).group(1)
+    r = server('checkAnswer', 't03', t_room1, 'GREEN')
+    check('error' in r, "a token for one room doesn't work in another room")
+    check('error' in server('checkMaster', t_room1, ''.join(frags)), "a room token can't open the final door")
+    flush()
+    e2.reload(); e2.wait_for_selector('#doorSection', state='visible')
+    e2.fill('#code', 'ZZ'); e2.click('text=פתחו'); e2.wait_for_function("document.getElementById('doorMsg').textContent.includes('נדחתה')")
+    e2.fill('#code', ''.join(frags).lower()); e2.click('text=פתחו'); e2.wait_for_function("document.getElementById('doorMsg').textContent.includes('ברחתם')")
+    check(True, 'final door opens with the right master code')
+    e2.wait_for_timeout(500)
+    check('ברחו' in e2.inner_text('#board'), 'board shows the escape')
+    e2.screenshot(path=f'{SHOTS}/6-escape-done.png', full_page=True)
+
+    print('8. teacher controls')
+    adm.reload(); adm.wait_for_selector('#dash', state='visible')
+    check('פגעו במטרה' in adm.inner_text('#itemsTable') and 'OPEN SESAME'.lower() in adm.inner_text('#itemsTable').lower(), 'teacher sees items with answers')
+    adm.click('#itemsTable button:has-text("הסתרה") >> nth=0'); adm.wait_for_timeout(400)
+    flush()
+    pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
+    check('פגעו במטרה' not in pub.inner_text('#grid'), 'hidden game leaves the arcade')
+    adm.check('#freezeRooms'); adm.click('button:has-text("שמירה") >> nth=0'); adm.wait_for_timeout(400)
+    check('נסגרה' in server('uploadItem', codes['team1'], 'room', {'title': 'x'}, room_tpl).get('error', ''), 'frozen: room uploads refused')
+    adm.screenshot(path=f'{SHOTS}/7-admin.png', full_page=True)
+
+    print('9. downloads and phone size')
+    check('PLATFORM.checkAnswer' in get('/exec?download=room') and 'gameOver' in get('/exec?download=game'), 'templates download')
+    home = new_page(390, 800); home.goto(BASE); home.screenshot(path=f'{SHOTS}/8-home-phone.png', full_page=True)
+    browser.close()
+
+print('\nsheet reads:', stats()['counters'])
+print(f'{checks - len(errors)}/{checks} checks passed')
+if errors:
+    print('\n'.join('FAIL: ' + e for e in errors)); sys.exit(1)

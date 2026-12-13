@@ -1,0 +1,54 @@
+<script>
+/* =====================================================================
+   PLATFORM — injected by the platform into every game and room page.
+   This is the ONLY way a game or a room talks to the platform.
+   (Opened by double-click on your computer, PLATFORM doesn't exist.)
+
+   PLATFORM.kind        'game' or 'room'
+   PLATFORM.id          the game/room id
+   PLATFORM.test        true = test mode: nothing counts
+   PLATFORM.teamName    rooms: the team that is playing ('' if none)
+   PLATFORM.lobbyUrl    link back to the lobby
+
+   PLATFORM.saveScore(player, score, done)   games: done(error, { test })
+   PLATFORM.checkAnswer(guess, done)         rooms: done(error, { correct, fragment })
+   ===================================================================== */
+(function () {
+  var cfg = window.__PLATFORM_CFG || {};
+  delete window.__PLATFORM_CFG;
+
+  function call(fn, args, done) {
+    done = done || function () {};
+    google.script.run
+      .withSuccessHandler(function (r) { done(null, r); })
+      .withFailureHandler(function (e) { done((e && e.message) || String(e)); })[fn].apply(null, args);
+  }
+
+  window.PLATFORM = Object.freeze({
+    kind: cfg.kind,
+    id: cfg.id,
+    title: cfg.title,
+    test: !!cfg.test,
+    example: !!cfg.example,
+    teamName: cfg.teamName || '',
+    lobbyUrl: cfg.lobbyUrl,
+    saveScore: function (player, score, done) {
+      call('submitScore', [cfg.id, String(player || ''), Number(score), cfg.token], done);
+    },
+    checkAnswer: function (guess, done) {
+      call('checkAnswer', [cfg.id, cfg.token, String(guess || '')], done);
+    }
+  });
+
+  // A small badge so everyone knows a test run doesn't count.
+  if (cfg.test) {
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('div');
+      b.textContent = cfg.example ? 'דוגמה' : 'מצב בדיקה: לא נספר';
+      b.style.cssText = 'position:fixed;bottom:8px;left:8px;z-index:99999;background:#ffd23f;color:#000;' +
+        'font:bold 13px Arial;padding:4px 10px;border-radius:12px;pointer-events:none;opacity:.9';
+      document.body.appendChild(b);
+    });
+  }
+})();
+</script>

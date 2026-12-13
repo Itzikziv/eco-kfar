@@ -23,12 +23,14 @@
   .arcade h2 { color:var(--neon); }
   .escape { border-color:var(--green); box-shadow:0 0 18px rgba(51,255,102,.25); background:#050a05; }
   .escape h2 { color:var(--green); }
+  .foot { margin-top:26px; color:var(--dim); }
+  .foot a { color:var(--dim); }
 </style>
 </head>
 <body>
   <img id="logo" alt="הכפר הירוק"
        src="https://kfaryarok.org.il/wp-content/uploads/2021/06/%D7%9C%D7%95%D7%92%D7%952024-copy.png">
-  <h1>יום מדעי המחשב 2026</h1>
+  <h1>יום מדעי המחשב</h1>
   <div class="sub">הכפר הירוק · נבנה ע"י תלמידי י׳–י״ב</div>
 
   <div class="cards">
@@ -43,6 +45,7 @@
       <p>פתרו את החדרים ופרצו את הדלת האחרונה</p>
     </a>
   </div>
+  <div class="foot"><a id="toTeam" href="team.html">אזור הצוותים</a> · <a id="toAdmin" href="admin.html">מורים</a></div>
 
 <script>
   // Inside Apps Script, point the cards at the web app's own pages.
@@ -51,6 +54,8 @@
     google.script.run.withSuccessHandler(url => {
       document.getElementById('toArcade').href = url + '?page=arcade';
       document.getElementById('toEscape').href = url + '?page=escape';
+      document.getElementById('toTeam').href = url + '?page=team';
+      document.getElementById('toAdmin').href = url + '?page=admin';
     }).getBaseUrl();
   }
 </script>

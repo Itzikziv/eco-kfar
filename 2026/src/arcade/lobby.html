@@ -34,6 +34,8 @@
     .homeBtn { display:inline-block; margin-bottom:8px; text-decoration:none; font-weight:700;
                font-size:16px; padding:8px 14px; border-radius:10px; border:2px solid currentColor; background:rgba(0,0,0,.5); }
     .homeBtn:hover { filter:brightness(1.2); }
+    .soon { text-align:center; font-size:clamp(22px,5vw,36px); font-weight:700; color:var(--cyan); margin:10px 0 20px; }
+    .cab.example { border-style:dashed; opacity:.85; }
     #status { text-align:center; color:var(--dim); margin-top:20px; font-size:13px; }
   </style>
 </head>
@@ -42,8 +44,12 @@
   <header>
     <img id="logo" alt="">
     <h1>★ הארקייד של בית הספר ★</h1>
-    <div class="sub" id="sub">משחקים שבנו תלמידי מדעי המחשב ביום אחד</div>
+    <div class="sub" id="sub">משחקים שבנו תלמידי מדעי המחשב </div>
   </header>
+  <div id="closed" style="display:none">
+    <div class="soon">🔒</div>
+    <div class="soon" id="countdown"></div>
+  </div>
   <div class="grid" id="grid"><div class="empty">טוען משחקים…</div></div>
   <div id="status"></div>
 
@@ -53,17 +59,35 @@
   const SCHOOL_LOGO = 'https://kfaryarok.org.il/wp-content/uploads/2021/06/%D7%9C%D7%95%D7%92%D7%952024-copy.png';   // image URL, or a data:image/... string
 
   if (SCHOOL_LOGO) { const l = document.getElementById('logo'); l.src = SCHOOL_LOGO; l.alt = SCHOOL_NAME; l.style.display = 'block'; }
-  if (SCHOOL_NAME) { document.getElementById('sub').textContent = 'משחקים שבנו תלמידי מדעי המחשב של ' + SCHOOL_NAME + ' ביום אחד'; }
+  if (SCHOOL_NAME) { document.getElementById('sub').textContent = 'משחקים שבנו תלמידי מדעי המחשב של ' + SCHOOL_NAME; }
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, c =>
       ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   }
 
-  function render(games) {
+  // A countdown until the arcade opens
+  let opensAt = '';
+  function countdown() {
+    const el = document.getElementById('countdown');
+    if (!opensAt) { el.textContent = 'הארקייד ייפתח ביום האירוע'; return; }
+    const ms = new Date(opensAt).getTime() - Date.now();
+    if (ms <= 0) { el.textContent = 'נפתח! טוען…'; return; }
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
+    const days = Math.floor(h / 24);
+    el.textContent = 'הארקייד נפתח בעוד ' + (days ? days + ' ימים ו-' + (h % 24) + ' שעות'
+      : String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
+  }
+  setInterval(countdown, 1000);
+
+  function render(data) {
+    opensAt = data.opensAt;
+    document.getElementById('closed').style.display = data.open ? 'none' : '';
+    countdown();
+    const games = data.games;
     const grid = document.getElementById('grid');
     if (!games.length) {
-      grid.innerHTML = '<div class="empty">אין עדיין משחקים. הוסיפו שורות בלשונית Games.</div>';
+      grid.innerHTML = data.open ? '<div class="empty">אין עדיין משחקים.</div>' : '';
       return;
     }
     grid.innerHTML = games.map(g => {
@@ -71,10 +95,10 @@
         ? '<ol>' + g.top.map(t => `<li><bdi>${esc(t.player)}</bdi> — <span class="num">${esc(t.score)}</span></li>`).join('') + '</ol>'
         : '<div class="empty">אין עדיין תוצאות. היו הראשונים!</div>';
       return `
-        <div class="cab">
+        <div class="cab${g.example ? ' example' : ''}">
           <div class="icon">${esc(g.icon)}</div>
           <div class="title"><bdi>${esc(g.title)}</bdi></div>
-          <div class="group">נבנה ע"י <bdi>${esc(g.group)}</bdi></div>
+          <div class="group">${g.example ? 'משחק לדוגמה' : 'נבנה ע"י <bdi>' + esc(g.group) + '</bdi>'}</div>
           <div class="desc">${esc(g.description)}</div>
           <a class="play" href="${esc(g.url)}" target="_blank" rel="noopener">▶ שחקו</a>
           <div class="board"><h4>5 המובילים</h4>${top}</div>
@@ -82,7 +106,7 @@
         </div>`;
     }).join('');
     document.getElementById('status').textContent =
-      'עודכן ב-' + new Date().toLocaleTimeString('he-IL') + ' · מתעדכן כל 15 שניות';
+      'עודכן ב-' + new Date().toLocaleTimeString('he-IL') + ' · מתעדכן כל 20 שניות';
   }
 
   const IN_APPS_SCRIPT = typeof google !== 'undefined' && !!(google.script && google.script.run);
@@ -95,16 +119,16 @@
   }
   
   // Sample data for local preview; games link to the files in the student folder
-  const DEMO = [
+  const DEMO = { open: true, opensAt: '', games: [
     { id:'reaction', title:'זמן תגובה', group:'קבוצה 3', icon:'⚡', description:'חכו לירוק ולחצו הכי מהר',
-      url:'games/reaction.html', plays:12, top:[{ player:'דנה', score:231 }, { player:'Omer', score:265 }] },
+      url:'../examples/games/reaction.html', plays:12, top:[{ player:'דנה', score:231 }, { player:'Omer', score:265 }] },
     { id:'caesar', title:'מרוץ קיסר', group:'קבוצה 5', icon:'🔐', description:'פענחו מילים מוצפנות',
-      url:'games/caesar.html', plays:4, top:[] },
+      url:'../examples/games/caesar.html', plays:4, top:[] },
     { id:'bugs', title:'צייד הבאגים', group:'קבוצה 1', icon:'🐛', description:'תפסו באגים, התחמקו מפצצות',
-      url:'games/bugs.html', plays:7, top:[{ player:'Noa', score:42 }] },
+      url:'../examples/games/bugs.html', plays:7, top:[{ player:'Noa', score:42 }] },
     { id:'memory', title:'זיכרון ASCII', group:'קבוצה 2', icon:'🃏', description:'התאימו כל תו לקוד ה-ASCII שלו',
-      url:'games/memory.html', plays:3, top:[{ player:'יואב', score:9 }] }
-  ];
+      url:'../examples/games/memory.html', plays:3, top:[{ player:'יואב', score:9 }] }
+  ] };
 
   function refresh() {
     if (!IN_APPS_SCRIPT) { render(DEMO); return; }
@@ -123,7 +147,7 @@
   }
   if (!IN_APPS_SCRIPT) showLocalBanner('תצוגה מקומית: נתונים לדוגמה. הנתונים האמיתיים יופיעו כשהדף ירוץ ב-Apps Script.');
   refresh();
-  if (IN_APPS_SCRIPT) setInterval(refresh, 15000);
+  if (IN_APPS_SCRIPT) setInterval(refresh, 20000);
 </script>
 </body>
 </html>

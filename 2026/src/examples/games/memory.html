@@ -57,17 +57,12 @@
 
 <script>
 /* =====================================================================
-   GAME_ID: a short name for your game, lowercase, no spaces.
-   The file goes in the repo as  2026/src/arcade/games/<GAME_ID>.html
+   SHELL — you don't need to change this part.
+   The game talks to the platform ONLY through PLATFORM.
+   PLATFORM exists when the game runs on the site; it doesn't exist
+   when you open the file by double-clicking it on your computer.
    ===================================================================== */
-const GAME_ID = 'memory';
-
-/* =====================================================================
-   SHELL — you don't need to change this part
-   ===================================================================== */
-// true when running inside the teacher's Apps Script arcade,
-// false when you open this file locally by double-clicking it
-const IN_ARCADE = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const ON_PLATFORM = typeof PLATFORM !== 'undefined';
 
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -98,27 +93,23 @@ function gameOver(score, note) {
   const msg = document.getElementById('saveMsg');
   show('overScreen');
 
-  if (!IN_ARCADE) {                  // opened by double-click on your computer
-    msg.textContent = 'בדיקה מקומית: הניקוד לא נשמר. (בארקייד הוא יישמר.)';
+  if (!ON_PLATFORM) {                // opened by double-click on your computer
+    msg.textContent = 'בדיקה מקומית: הניקוד לא נשמר. העלו את המשחק באזור הצוותים כדי לבדוק גם שמירה.';
     return;
   }
   msg.textContent = 'שומר ניקוד…';
-  google.script.url.getLocation(loc => {
-    const id = loc.parameter.game || GAME_ID;
-    google.script.run
-      .withSuccessHandler(() => msg.textContent = 'הניקוד נשמר בארקייד ✔')
-      .withFailureHandler(e => msg.textContent = 'השמירה נכשלה: ' + e.message)
-      .submitScore(id, playerName(), score);
+  PLATFORM.saveScore(playerName(), score, (error, result) => {
+    if (error) msg.textContent = 'השמירה נכשלה: ' + error;
+    else if (result.test) msg.textContent = 'מצב בדיקה: הניקוד נשמר, אבל לא ייכנס לטבלת השיאים ✔';
+    else msg.textContent = 'הניקוד נשמר בארקייד ✔';
   });
 }
 
-// Inside the arcade, show a link back to the lobby
-if (IN_ARCADE) {
-  google.script.run.withSuccessHandler(url => {
-    const a = document.getElementById('backLink');
-    a.href = url + '?page=arcade';
-    a.style.display = 'inline-block';
-  }).getBaseUrl();
+// On the site, show a link back to the arcade
+if (ON_PLATFORM) {
+  const a = document.getElementById('backLink');
+  a.href = PLATFORM.lobbyUrl;
+  a.style.display = 'inline-block';
 }
 
 /* =====================================================================
