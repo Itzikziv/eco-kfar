@@ -90,8 +90,12 @@ with sync_playwright() as p:
     t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
     t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
     check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
+    check('גרסה 1' in t1.inner_text('#teamTabs'), 'the game tab shows the version')
+    t1.screenshot(path=f'{SHOTS}/1a-team-game-tab.png', full_page=True)
 
     print('2b. escape-race questions: the team writes them in the card')
+    t1.click('#teamTabs .tab[data-tab=questions]')
+    check(t1.is_visible('#qCard') and not t1.is_visible('#gameCard'), 'team area: tabs for the game and the questions')
     t1.click('#qNew'); t1.wait_for_selector('#qStep1', state='visible')
     check(t1.locator('#qBucketCards .bcard').count() == 4, 'step 1: four bucket cards with explanations')
     t1.click('#qBucketCards .bcard:has-text("קריאת קוד")'); t1.wait_for_selector('#qStep2', state='visible')
@@ -156,6 +160,7 @@ with sync_playwright() as p:
     others = server('teamLogin', codes['team2'])['result']['questions']['list']
     check(others == [], "a team doesn't see other teams' questions")
     t1.screenshot(path=f'{SHOTS}/1-team-page.png', full_page=True)
+    t1.click('#teamTabs .tab[data-tab=game]')
     check(not t1.is_visible('#gameTitle'), 'after the first upload the card shows the current state, sections closed')
     # edit the details only: no file, the version stays
     t1.click('#gameDetailsSum'); t1.fill('#gameTitle', 'פגעו במטרה 2')

@@ -16,7 +16,20 @@
   .homeBtn { display:inline-block; margin-bottom:8px; text-decoration:none; font-weight:700; font-size:16px; padding:6px 12px;
              border-radius:10px; border:2px solid currentColor; color:var(--cyan); }
   .panel { background:var(--card); border-radius:14px; padding:18px; margin:14px 0; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:16px; }
+  .cards { display:block; }
+  .cards > .card { display:none; }
+  .cards > .card.on { display:block; }
+  .tabs { display:flex; gap:6px; margin:18px 0 0; border-bottom:2px solid #2f2a5c; }
+  .tab { background:none; border:none; border-bottom:3px solid transparent; margin:0 0 -2px; padding:12px 18px; border-radius:0;
+         color:var(--dim); font-size:18px; font-weight:700; cursor:pointer; }
+  .tab small { font-weight:400; font-size:13px; color:var(--dim); margin-inline-start:6px; }
+  .tab.on[data-tab=game] { color:var(--neon); border-bottom-color:var(--neon); }
+  .tab.on[data-tab=questions] { color:var(--green); border-bottom-color:var(--green); }
+  .cards > .card { border-top-left-radius:0; border-top-right-radius:0; border-top:none; }
+  .cards > .card > h2 { display:none; }             /* the tab says it */
+  .gameSecs { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+  .gameSecs .sec { margin-top:12px; }
+  @media (max-width:800px) { .gameSecs { grid-template-columns:1fr; } }
   .card { background:var(--card); border:2px solid var(--cyan); border-radius:14px; padding:16px; }
   .card.room { border-color:var(--green); }
   .card.room h2 { color:var(--green); }
@@ -145,6 +158,10 @@
       </div>
     </div>
 
+    <div class="tabs" id="teamTabs">
+      <button class="tab" data-tab="game">🎮 המשחק <small>(לא חובה) · <span id="tabGameInfo"></span></small></button>
+      <button class="tab" data-tab="questions">🔐 השאלות לחדר הבריחה <small>(חובה) · <span id="tabQInfo"></span></small></button>
+    </div>
     <div class="cards">
       <!-- GAME -->
       <div class="card game" id="gameCard">
@@ -152,6 +169,7 @@
         <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
         <div class="status" id="gameStatus"></div>
 
+        <div class="gameSecs">
         <details class="sec" id="gameDetailsSec">
           <summary id="gameDetailsSum"></summary>
           <label>שם המשחק</label>
@@ -177,6 +195,7 @@
           <button id="gameBtn" onclick="upload('game')">העלאה</button>
           <div class="msg" id="gameMsg"></div>
         </details>
+        </div>
       </div>
 
       <!-- QUESTIONS (the escape race) -->
@@ -349,9 +368,24 @@ function render(v) {
 
   card('game', v.game, s.freezeGames);
   renderQuestions(v.questions, s.freezeRooms);
+  $('tabGameInfo').textContent = v.game ? 'גרסה ' + v.game.version : 'לא הועלה';
+  $('tabQInfo').textContent = v.questions.list.length ? v.questions.list.length + ' שאלות' : 'עוד אין';
 }
 
 const NAMES = { game: 'המשחק', room: 'החדר' };
+
+// two tabs: the game, and the escape-race questions
+function showTab(name) {
+  if (name !== 'game' && name !== 'questions') name = 'game';
+  document.querySelectorAll('#teamTabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  $('gameCard').classList.toggle('on', name === 'game');
+  $('qCard').classList.toggle('on', name === 'questions');
+  try { localStorage.setItem('csday.teamTab', name); } catch (e) {}
+}
+document.querySelectorAll('#teamTabs .tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
+let startTab = 'game';
+try { startTab = localStorage.getItem('csday.teamTab') || 'game'; } catch (e) {}
+showTab(startTab);
 const shown = { game: null, room: null };     // 'new' or 'exists': what the card showed last time
 
 // A card has two parts: the details, and the file.
