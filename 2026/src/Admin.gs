@@ -17,6 +17,7 @@ function adminGetData(code) {
     return {
       type: i.type, id: i.id, team: i.team, teamName: names[i.team] || i.team,
       title: i.title, icon: i.icon, version: i.version, updated: i.updated, status: i.status, aiLog: i.aiLog,
+      story: i.story, credits: i.credits,
       answer: a ? a.answer : '', fragment: a ? a.fragment : '',
       url: base + '?' + i.type + '=' + i.id + '&t=' + token,
       plays: i.type === 'game'

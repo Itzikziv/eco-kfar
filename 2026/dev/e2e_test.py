@@ -85,6 +85,8 @@ with sync_playwright() as p:
     check('הכחולים' in t1.inner_text('#teamName'), 'team page shows the team name')
     t1.set_input_files('#gameFile', game_file)
     t1.fill('#gameTitle', 'פגעו במטרה'); t1.fill('#gameIcon', '🎯'); t1.fill('#gameDesc', 'לחצו על העיגול')
+    t1.fill('#gameStory', 'חייזר קטן מחפש את הדרך הביתה.')
+    t1.fill('#gameCredits', 'דנה: הסיפור\nעומר: הבקשות ל-AI')
     t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
     t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
     check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
@@ -238,6 +240,17 @@ with sync_playwright() as p:
     big.keyboard.press('s'); big.wait_for_timeout(1500)
     check('Red Team' in big.inner_text('#race') and big.is_visible('#scoresMode'), 'big screen: scoreboard with the race')
     big.screenshot(path=f'{SHOTS}/12-show-scores.png')
+
+    print('11. the game guide')
+    gd = new_page(390, 800)
+    gd.goto(BASE + '?page=guide-game'); gd.wait_for_timeout(500)
+    txt = gd.inner_text('body')
+    check(all(x in txt for x in ['התחרות', 'מי עושה מה', 'קובץ אחד בלבד', 'YOUR GAME STARTS HERE', 'gameOver(score)']), 'guide page has all the sections')
+    check(gd.get_attribute('#dlGame', 'href').endswith('?download=game'), 'guide links to the template download')
+    gd.screenshot(path=f'{SHOTS}/13-guide-phone.png', full_page=True)
+    tv = server('teamLogin', codes['team1'])['result']['game']
+    check(tv['story'].startswith('חייזר') and 'עומר' in tv['credits'], 'story and "who did what" are saved')
+    check('guide-game' in t1.get_attribute('#guideLink', 'href'), 'team area links to the guide')
     browser.close()
 
 print('\nsheet reads:', stats()['counters'])

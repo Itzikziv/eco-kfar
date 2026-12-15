@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך בונים משחק לארקייד</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0d0b1f; --card:#1a1640; --neon:#ff3cac; --cyan:#2bd2ff; --green:#33ff66; --gold:#ffd23f;
+          --red:#ff5c7a; --text:#f2f0ff; --dim:#9a94c9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; line-height:1.65; font-size:17px; }
+  .wrap { max-width:860px; margin:0 auto; padding:18px 18px 60px; }
+  h1 { font-size:clamp(30px,6vw,46px); margin:8px 0 4px; color:var(--neon); text-shadow:0 0 12px var(--neon); line-height:1.15; }
+  h2 { font-size:25px; margin:34px 0 8px; color:var(--cyan); scroll-margin-top:12px; }
+  h3 { font-size:19px; margin:18px 0 4px; color:var(--gold); }
+  a { color:var(--cyan); }
+  .dim { color:var(--dim); }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+  code { font-family:"Courier New", monospace; background:#0006; padding:1px 6px; border-radius:5px; direction:ltr; unicode-bidi:isolate; }
+  .homeBtn { display:inline-block; text-decoration:none; font-weight:700; font-size:16px; padding:6px 12px;
+             border-radius:10px; border:2px solid currentColor; color:var(--cyan); }
+  .toc { background:var(--card); border-radius:12px; padding:12px 18px; margin:16px 0; }
+  .toc ol { margin:4px 0; padding-inline-start:22px; }
+  .box { background:var(--card); border-radius:12px; padding:14px 18px; margin:12px 0; }
+  .box.gold { border-inline-start:5px solid var(--gold); }
+  .box.green { border-inline-start:5px solid var(--green); }
+  .box.red { border-inline-start:5px solid var(--red); }
+  table { border-collapse:collapse; width:100%; margin:8px 0; }
+  th, td { border-bottom:1px solid #2f2a5c; padding:8px; text-align:right; vertical-align:top; overflow-wrap:anywhere; }
+  @media (max-width:600px) { th, td { padding:6px 4px; font-size:15px; } }
+  th { color:var(--dim); font-size:15px; }
+  .btn { display:inline-block; font:inherit; font-weight:700; font-size:17px; padding:9px 18px; border-radius:10px; border:none;
+         background:var(--cyan); color:#000; text-decoration:none; cursor:pointer; margin:6px 0; }
+  .btn.alt { background:transparent; color:var(--cyan); border:2px solid var(--cyan); }
+  pre { background:#06050f; border:1px solid #2f2a5c; border-radius:10px; padding:14px; white-space:pre-wrap; margin:6px 0;
+        font-family:"Rubik", Arial, sans-serif; font-size:16px; }
+  pre.code { font-family:"Courier New", monospace; direction:ltr; text-align:left; font-size:14px; }
+  .copyRow { display:flex; gap:10px; align-items:center; }
+  .copied { color:var(--green); font-weight:700; }
+  ul, ol { padding-inline-start:22px; }
+  li { margin:3px 0; }
+  .steps li { margin:8px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
+  <h1>🎮 איך בונים משחק לארקייד</h1>
+  <div class="dim">הוראות לצוותים · יום מדעי המחשב</div>
+
+  <div class="toc">
+    <b>בדף הזה</b>
+    <ol>
+      <li><a href="#what">מה זה, ולמה</a></li>
+      <li><a href="#competition">התחרות: על מה מדרגים</a></li>
+      <li><a href="#expected">מה צריך להגיש</a></li>
+      <li><a href="#team">מי עושה מה בצוות</a></li>
+      <li><a href="#rules">הכללים והגבולות</a></li>
+      <li><a href="#start">מתחילים: קובץ ופרומפט</a></li>
+      <li><a href="#upload">העלאה ובדיקה</a></li>
+      <li><a href="#platform">איך המשחק מדבר עם האתר</a></li>
+      <li><a href="#tips">טיפים ושאלות</a></li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <h2 id="what">1. מה זה, ולמה</h2>
+  <p>ביום מדעי המחשב נפתח <b>ארקייד</b>: אתר עם המשחקים שבנו הצוותים. כולם יכולים לשחק בהם בטלפון או במחשב, ולכל משחק יש טבלת שיאים.
+     בניית משחק <b>לא חובה</b>. צוות שבונה משחק נכנס לתחרות המשחקים.</p>
+  <div class="box green">
+    <b>המטרות שלנו:</b>
+    <ul>
+      <li><b>עבודת צוות:</b> כל אחד בצוות לוקח חלק, לא רק מי שהכי טוב במחשבים.</li>
+      <li><b>עבודה עם AI:</b> ללמוד לבקש, לבדוק ולתקן. ה-AI כותב הרבה מהקוד, אתם מחליטים מה בונים ובודקים שזה עובד.</li>
+      <li><b>יצירתיות:</b> רעיון מקורי, סיפור, עיצוב, הפתעות.</li>
+    </ul>
+    <b>לא בודקים כאן כישורי תכנות.</b> משחק פשוט עם רעיון טוב וסיפור טוב יכול לנצח משחק מסובך.
+  </div>
+
+  <!-- 2 -->
+  <h2 id="competition">2. התחרות: על מה מדרגים</h2>
+  <p>ביום עצמו כולם משחקים ומדרגים. אלה הקריטריונים (הפרטים הסופיים יפורסמו לפני היום):</p>
+  <table>
+    <tr><th>קריטריון</th><th>מה בודקים</th></tr>
+    <tr><td>💡 <b>יצירתיות</b></td><td>רעיון מקורי, משהו שלא ראינו. עדיף רעיון קטן ומקורי מהעתק של משחק מפורסם.</td></tr>
+    <tr><td>🎉 <b>כיף</b></td><td>בא לשחק עוד סיבוב? ברור מה עושים? יש אתגר?</td></tr>
+    <tr><td>📖 <b>הסיפור והעיצוב</b></td><td>יש למשחק עולם, דמות, סיפור? הוא נראה ונשמע טוב?</td></tr>
+    <tr><td>🤝 <b>עבודת צוות</b></td><td>כל אחד בצוות תרם משהו. כותבים את זה ב"מי עשה מה".</td></tr>
+    <tr><td>🤖 <b>שימוש ב-AI</b></td><td>יומן ה-AI: מה ביקשתם, מה עבד, מה ה-AI עשה לא נכון ואיך תיקנתם.</td></tr>
+  </table>
+
+  <!-- 3 -->
+  <h2 id="expected">3. מה צריך להגיש</h2>
+  <p>את הכול מעלים באזור הצוותים, בכרטיס "המשחק":</p>
+  <table>
+    <tr><th>מה</th><th>פירוט</th></tr>
+    <tr><td><b>קובץ המשחק</b></td><td>קובץ HTML אחד שנבנה מהתבנית (ראו סעיף 6).</td></tr>
+    <tr><td><b>שם ואייקון</b></td><td>שם קצר ואימוג'י אחד. הם מופיעים על "מכונת המשחק" בארקייד.</td></tr>
+    <tr><td><b>איך משחקים</b></td><td>משפט אחד.</td></tr>
+    <tr><td><b>הסיפור של המשחק</b></td><td>2–4 משפטים: מה העולם, מי הגיבור, למה כדאי לשחק. אפשר בהומור.</td></tr>
+    <tr><td><b>מי עשה מה</b></td><td>שורה לכל אחד בצוות: מה הוא או היא תרמו.</td></tr>
+    <tr><td><b>יומן AI</b></td><td>באיזה כלי השתמשתם, 2–3 הבקשות שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם.</td></tr>
+  </table>
+  <div class="box gold">
+    <b>משחק טוב לארקייד:</b> סיבוב קצר (חצי דקה עד 3 דקות), ניקוד ברור (מספר), ומשהו שגורם לרצות לנסות שוב ולשבור שיא.
+  </div>
+  <p><b>מועד אחרון להעלאה:</b> <span id="deadline">כמה ימים לפני האירוע (המורה יודיע/תודיע)</span>. אחרי זה המורה סוגר/ת את ההעלאה ובודק/ת את המשחקים.</p>
+
+  <!-- 4 -->
+  <h2 id="team">4. מי עושה מה בצוות</h2>
+  <p>הצעה לחלוקה בצוות של 5. אפשר לשנות, אבל לכל אחד צריך להיות תפקיד:</p>
+  <table>
+    <tr><th>תפקיד</th><th>מה עושים</th></tr>
+    <tr><td>📖 <b>מספר/ת הסיפור</b></td><td>הרעיון, העולם והדמויות. כותב/ת את הסיפור ואת הטקסטים במשחק.</td></tr>
+    <tr><td>🎨 <b>מעצב/ת</b></td><td>צבעים, דמויות (אימוג'י, ציור ב-SVG), צלילים, איך המסכים נראים.</td></tr>
+    <tr><td>🤖 <b>לוחש/ת ל-AI</b></td><td>כותב/ת את הבקשות ל-AI, מעדכן/ת את הקובץ ומנהל/ת את יומן ה-AI.</td></tr>
+    <tr><td>🔍 <b>בודק/ת</b></td><td>משחק/ת שוב ושוב, בטלפון ובמחשב, מחפש/ת באגים ומתאר/ת אותם במדויק.</td></tr>
+    <tr><td>⚖️ <b>מאזן/ת המשחק</b></td><td>מהירות, קושי, ניקוד: שהמשחק לא קל מדי ולא קשה מדי. מנהל/ת את רשימת המשימות.</td></tr>
+  </table>
+  <p class="dim">כולם משחקים, כולם נותנים רעיונות. "מי עשה מה" מספר את זה לשופטים.</p>
+
+  <!-- 5 -->
+  <h2 id="rules">5. הכללים והגבולות</h2>
+  <div class="box red">
+    <ul>
+      <li><b>קובץ אחד בלבד:</b> כל ה-HTML, ה-CSS וה-JavaScript באותו קובץ, עד <b>1MB</b>.</li>
+      <li><b>בלי קבצים מבחוץ:</b> בלי תמונות, צלילים, פונטים או ספריות מאתרים אחרים. אפשר אימוג'י, ציור ב-canvas או SVG, וצלילים שנוצרים בקוד (Web Audio).</li>
+      <li><b>מתחילים מהתבנית</b>, ומשנים רק את החלק שמתחת ל-<code>YOUR GAME STARTS HERE</code>. את החלק שכתוב עליו <code>SHELL</code> לא משנים.</li>
+      <li>בסוף כל סיבוב קוראים ל-<code>gameOver(score)</code> <b>פעם אחת</b>. הניקוד הוא מספר.</li>
+      <li><b>עובד בטלפון:</b> משתמשים ב-<code>pointerdown</code> ולא ב-<code>click</code>, והמסך יכול להיות צר.</li>
+      <li>הטקסטים שהשחקן רואה <b>בעברית</b>.</li>
+      <li>בלי <code>google.script</code>, בלי שליחת מידע לאתרים אחרים, ובלי לבקש מהשחקן פרטים אישיים.</li>
+      <li>תוכן שמתאים לבית ספר.</li>
+    </ul>
+  </div>
+
+  <!-- 6 -->
+  <h2 id="start">6. מתחילים: קובץ ופרומפט</h2>
+  <h3>הקובץ</h3>
+  <p>התבנית כבר כוללת משחק קטן שעובד: <b>"פגעו במטרה"</b> (לחצו על העיגול כמה שיותר פעמים ב-15 שניות). הורידו אותה, פתחו אותה בלחיצה כפולה ושחקו. ככה רואים איך משחק בנוי, ואחר כך מחליפים אותו ברעיון שלכם.</p>
+  <a class="btn" id="dlGame" href="templates/game.html" target="_blank">⬇ הורדת תבנית המשחק</a>
+
+  <h3>הפרומפט הראשון</h3>
+  <p>פותחים כלי AI (כל כלי שתבחרו), <b>מצרפים את קובץ התבנית</b>, ומדביקים את זה אחרי שממלאים את מה שבסוגריים:</p>
+  <pre id="prompt1">מצורפת תבנית HTML של משחק לארקייד בית ספרי. בנה בתוכה משחק חדש.
+
+הרעיון: [תארו את המשחק במשפט או שניים: מה רואים, מה השחקן עושה, איך מנצחים או מפסידים]
+הסיפור: [מי הגיבור, איפה זה קורה]
+איך מקבלים נקודות: [למשל: כל פגיעה +1 / כמה זמן שרדת / כמה מהר סיימת]
+סיבוב נמשך בערך: [למשל: 60 שניות / עד שנגמרים 3 חיים]
+סגנון: [למשל: ניאון בחושך / מצויר וצבעוני / פיקסלים של פעם]
+
+הכללים (חובה):
+- שנה רק את החלק שמתחת ל-YOUR GAME STARTS HERE. אל תשנה את החלק של SHELL.
+- המשחק מתחיל בפונקציה setupGame(area), ומצייר בתוך area.
+- בסוף הסיבוב קרא ל-gameOver(score) פעם אחת בלבד. score הוא מספר.
+- הצג ניקוד וזמן עם hud(text1, text2).
+- חייב לעבוד בטלפון: השתמש ב-pointerdown ולא ב-click.
+- הכול בקובץ אחד: בלי תמונות, צלילים או ספריות מבחוץ. אפשר אימוג'י, canvas, SVG ו-Web Audio.
+- כל הטקסטים שהשחקן רואה בעברית.
+- עדכן את gameTitle ואת gameHelp בשם המשחק ובהסבר קצר.
+
+החזר את הקובץ המלא.</pre>
+  <div class="copyRow"><button class="btn alt" onclick="copy('prompt1', this)">העתקה</button></div>
+
+  <h3>הבקשות הבאות: מתקנים ומשפרים</h3>
+  <p>כמעט אף משחק לא יוצא טוב בפעם הראשונה. משחקים, ואז מבקשים <b>דבר אחד בכל פעם</b>:</p>
+  <pre id="prompt2">כשאני [מה עשיתי], קורה [מה קרה], אבל ציפיתי ש[מה היה צריך לקרות]. תקן רק את זה, ואל תשנה שום דבר אחר. החזר את הקובץ המלא.</pre>
+  <div class="copyRow"><button class="btn alt" onclick="copy('prompt2', this)">העתקה</button></div>
+  <p>עוד רעיונות לבקשות:</p>
+  <ul>
+    <li>"תעשה שהמשחק ילך ויהיה קשה יותר ככל שהזמן עובר."</li>
+    <li>"תוסיף צלילים קצרים עם Web Audio: כשמקבלים נקודה, וכשמפסידים."</li>
+    <li>"במסך של הטלפון [מה לא עובד]. תתקן שזה יעבוד גם במסך צר."</li>
+    <li>"תסביר לי במילים פשוטות איך עובד החלק של [משהו בקוד]." (כדי שתבינו מה בניתם)</li>
+  </ul>
+  <div class="box gold">
+    <b>טיפ:</b> שמרו עותק של כל גרסה שעובדת (<code>game-v1.html</code>, <code>game-v2.html</code>…). אם ה-AI שבר משהו, חוזרים לגרסה הקודמת.
+  </div>
+
+  <!-- 7 -->
+  <h2 id="upload">7. העלאה ובדיקה</h2>
+  <ol class="steps">
+    <li><b>בודקים במחשב:</b> לחיצה כפולה על הקובץ. המשחק עובד, אבל הניקוד לא נשמר. זה בסדר.</li>
+    <li><b>נכנסים לאזור הצוותים</b> עם קוד הצוות: <a id="teamLink" href="team.html">אזור הצוותים</a>.</li>
+    <li>בכרטיס <b>"המשחק"</b> בוחרים את הקובץ, ממלאים את כל השדות ולוחצים <b>"העלאה"</b>.</li>
+    <li>לוחצים <b>"▶ בדיקה"</b>. רק הצוות שלכם רואה את המשחק. בודקים שהניקוד נשמר (מופיע "מצב בדיקה ✔"). בבדיקה הניקוד לא נכנס לטבלת השיאים.</li>
+    <li><b>בודקים גם בטלפון:</b> נכנסים לאזור הצוותים מהטלפון ולוחצים "בדיקה".</li>
+    <li>מתקנים ומעלים שוב, כמה פעמים שצריך. כל העלאה היא גרסה חדשה.</li>
+  </ol>
+  <p>ביום האירוע המורה פותח/ת את הארקייד, ואז כולם רואים את המשחק ומשחקים בו.</p>
+
+  <!-- 8 -->
+  <h2 id="platform">8. איך המשחק מדבר עם האתר</h2>
+  <p>לא חייבים להבין את זה כדי לבנות משחק (התבנית עושה את זה בשבילכם), אבל טוב לדעת:</p>
+  <div class="box">
+    <div><code>setupGame(area)</code> <span class="dim">· התבנית קוראת לפונקציה שלכם</span></div>
+    <div>כשהשחקן לוחץ "התחילו". <code>area</code> הוא אזור ריק בגודל המסך: שם מציירים את המשחק. היא נקראת מחדש בכל סיבוב, אז מאפסים בה הכול.</div>
+  </div>
+  <div class="box">
+    <div><code>gameOver(score)</code> <span class="dim">· אתם קוראים לה</span></div>
+    <div>מסיימת את הסיבוב, מציגה את הניקוד ושומרת אותו באתר. אפשר להוסיף הודעה קצרה מתחת לניקוד:</div>
+    <pre class="code">gameOver(score, 'כל הכבוד!');</pre>
+  </div>
+  <div class="box">
+    <div><code>hud(text1, text2)</code> <span class="dim">· אתם קוראים לה</span></div>
+    <div>מציגה שני טקסטים בראש המסך, למשל ניקוד וזמן.</div>
+  </div>
+  <div class="box">
+    <div><code>PLATFORM</code> <span class="dim">· האתר מוסיף אותו לדף</span></div>
+    <div>רק התבנית משתמשת בו, כדי לשמור ניקוד. <b>אל תשתמשו בו בעצמכם.</b></div>
+  </div>
+  <p><b>בלחיצה כפולה במחשב</b> אין <code>PLATFORM</code>: המשחק עובד, אבל לא שומר. <b>באתר</b> הניקוד נשמר בטבלת השיאים. לפני פתיחת הארקייד, או כשאתם בודקים את המשחק של עצמכם, הוא נשמר רק כ"בדיקה".</p>
+  <p>שלד של משחק, הכי פשוט שיש:</p>
+  <pre class="code">function setupGame(area) {
+  area.innerHTML = '';          // start clean every round
+  let score = 0;
+  // ... draw into area, listen to 'pointerdown', update score ...
+  hud('ניקוד: ' + score, '');
+  // when the round ends:
+  gameOver(score);              // exactly once
+}</pre>
+
+  <!-- 9 -->
+  <h2 id="tips">9. טיפים ושאלות</h2>
+  <h3>ה-AI שינה גם את החלק של SHELL, ועכשיו משהו לא עובד</h3>
+  <p>בקשו: "החזר את החלק של SHELL בדיוק כמו בתבנית המקורית". או העתיקו את החלק הזה מהתבנית בעצמכם.</p>
+  <h3>ההעלאה נכשלת ב"אין קריאה ל-gameOver"</h3>
+  <p>המשחק חייב לקרוא ל-<code>gameOver(score)</code> בסוף הסיבוב. בקשו מה-AI להוסיף את זה.</p>
+  <h3>הניקוד לא מופיע בטבלת השיאים</h3>
+  <p>לפני פתיחת הארקייד, וכשאתם בודקים את המשחק של עצמכם, הניקוד נשמר רק כבדיקה. ביום האירוע ניקוד של שחקנים אחרים ייכנס לטבלה.</p>
+  <h3>הקובץ גדול מדי</h3>
+  <p>כנראה ה-AI הכניס תמונה כטקסט ארוך (base64). בקשו ממנו לצייר אותה ב-SVG או להשתמש באימוג'י.</p>
+  <h3>מותר להשתמש ברעיון של משחק קיים?</h3>
+  <p>להשראה כן. אבל תנו לו טוויסט משלכם: סיפור אחר, חוק חדש, עולם אחר. בלי דמויות ושמות של משחקים מפורסמים.</p>
+  <div class="box green">יש שאלה? פנו למורה. ובהצלחה! 🚀</div>
+</div>
+
+<script>
+function copy(id, btn) {
+  const text = document.getElementById(id).textContent;
+  const done = () => { btn.textContent = 'הועתק ✔'; setTimeout(() => btn.textContent = 'העתקה', 2000); };
+  const fallback = () => {          // inside Apps Script the clipboard API can be blocked
+    const r = document.createRange(); r.selectNodeContents(document.getElementById(id));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand('copy') ? done() : (btn.textContent = 'סמנו והעתיקו (Ctrl+C)'); }
+    catch (e) { btn.textContent = 'סמנו והעתיקו (Ctrl+C)'; }
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+if (typeof google !== 'undefined' && google.script && google.script.run) {
+  google.script.run.withSuccessHandler(url => {
+    document.getElementById('homeBtn').href = url;
+    document.getElementById('dlGame').href = url + '?download=game';
+    document.getElementById('teamLink').href = url + '?page=team';
+  }).getBaseUrl();
+}
+</script>
+</body>
+</html>

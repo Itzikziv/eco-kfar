@@ -24,7 +24,7 @@
 const SHEET_HEADERS = {
   Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
-             'fileId', 'version', 'updated', 'status', 'aiLog'],
+             'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],
   Scores:   ['time', 'game', 'player', 'score', 'test', 'hidden'],
   Attempts: ['time', 'team', 'room', 'guess', 'correct', 'test'],

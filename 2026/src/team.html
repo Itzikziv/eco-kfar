@@ -83,7 +83,8 @@
     <div class="cards">
       <!-- GAME -->
       <div class="card game">
-        <h2>🎮 המשחק <span class="tag">בונוס</span></h2>
+        <h2>🎮 המשחק <span class="tag">לא חובה</span></h2>
+        <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
         <div class="status" id="gameStatus"></div>
         <label>קובץ המשחק <small>(קובץ ‎.html אחד)</small></label>
         <input type="file" id="gameFile" accept=".html,.htm,text/html">
@@ -94,6 +95,10 @@
         <label>משפט אחד: איך משחקים?</label>
         <input type="text" id="gameDesc" maxlength="140">
         <label><input type="checkbox" id="gameLower"> ניקוד נמוך יותר הוא טוב יותר <small>(למשל זמן תגובה)</small></label>
+        <label>הסיפור של המשחק <small>2–4 משפטים: מה העולם, מי הגיבור, למה כדאי לשחק</small></label>
+        <textarea id="gameStory" maxlength="600" style="min-height:70px"></textarea>
+        <label>מי עשה מה <small>שורה לכל אחד בצוות: מה הוא או היא תרמו</small></label>
+        <textarea id="gameCredits" maxlength="600" style="min-height:70px" placeholder="דנה: הסיפור והטקסטים&#10;עומר: הבקשות ל-AI&#10;…"></textarea>
         <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
         <textarea id="gameAi" maxlength="4000"></textarea>
         <button id="gameBtn" onclick="upload('game')">העלאה</button>
@@ -210,6 +215,8 @@ function card(type, item, frozen) {
       $('gameIcon').value = item.icon || '';
       $('gameDesc').value = item.description || '';
       $('gameLower').checked = !!item.lowerIsBetter;
+      $('gameStory').value = item.story || '';
+      $('gameCredits').value = item.credits || '';
     }
   }
   if (type === 'room') $('roomAnswer').placeholder = item && item.hasAnswer ? 'שמורה. השאירו ריק כדי לא לשנות' : '';
@@ -230,6 +237,8 @@ function upload(type) {
     meta.icon = $('gameIcon').value.trim();
     meta.description = $('gameDesc').value.trim();
     meta.lowerIsBetter = $('gameLower').checked;
+    meta.story = $('gameStory').value.trim();
+    meta.credits = $('gameCredits').value.trim();
   } else {
     meta.answer = $('roomAnswer').value.trim();
     if (!meta.answer && !(view.room && view.room.hasAnswer)) return say('חסרה התשובה.', 'bad');
@@ -257,6 +266,7 @@ if (ON_SITE) {
     $('homeBtn').href = url;
     $('dlGame').href = url + '?download=game';
     $('dlRoom').href = url + '?download=room';
+    $('guideLink').href = url + '?page=guide-game';
   }, () => {});
   const saved = store.get();
   if (saved) { $('codeInput').value = saved; login(); }

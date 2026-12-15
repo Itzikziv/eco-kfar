@@ -45,7 +45,7 @@
       <p>פתרו את החדרים ופרצו את הדלת האחרונה</p>
     </a>
   </div>
-  <div class="foot"><a id="toTeam" href="team.html">אזור הצוותים</a> · <a id="toAdmin" href="admin.html">מורים</a></div>
+  <div class="foot"><a id="toTeam" href="team.html">אזור הצוותים</a> · <a id="toGuide" href="guide-game.html">איך בונים משחק</a> · <a id="toAdmin" href="admin.html">מורים</a></div>
 
 <script>
   // Inside Apps Script, point the cards at the web app's own pages.
@@ -55,6 +55,7 @@
       document.getElementById('toArcade').href = url + '?page=arcade';
       document.getElementById('toEscape').href = url + '?page=escape';
       document.getElementById('toTeam').href = url + '?page=team';
+      document.getElementById('toGuide').href = url + '?page=guide-game';
       document.getElementById('toAdmin').href = url + '?page=admin';
     }).getBaseUrl();
   }

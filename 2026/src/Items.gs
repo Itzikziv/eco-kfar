@@ -22,7 +22,8 @@ function items_() {
     lowerIsBetter: r.lowerIsBetter === true || r.lowerIsBetter === 'TRUE',
     fileId: String(r.fileId), version: Number(r.version) || 1,
     updated: r.updated ? new Date(r.updated).toISOString() : '',
-    status: String(r.status || 'live'), aiLog: String(r.aiLog || ''), row: r._row
+    status: String(r.status || 'live'), aiLog: String(r.aiLog || ''),
+    story: String(r.story || ''), credits: String(r.credits || ''), row: r._row
   })));
 }
 
@@ -93,7 +94,7 @@ function teamLogin(code) {
   return teamView_(requireTeam_(code));
 }
 
-// meta: { title, icon, description, lowerIsBetter, answer, aiLog }
+// meta: { title, icon, description, lowerIsBetter, answer, aiLog, story, credits }
 function uploadItem(code, type, meta, html) {
   const team = requireTeam_(code);
   const s = settings_();
@@ -117,6 +118,7 @@ function uploadItem(code, type, meta, html) {
   const id = team.id;
 
   withLock_(() => {
+    addMissingHeaders_(sheet_('Items'), SHEET_HEADERS.Items);   // sheets made by an older version
     const items = readRows_('Items');
     const row = items.find(r => String(r.id) === id && String(r.type) === type);
     const values = {
@@ -125,6 +127,8 @@ function uploadItem(code, type, meta, html) {
       description: cellText_(String(meta.description || '').trim().slice(0, 140)),
       lowerIsBetter: !!meta.lowerIsBetter,
       aiLog: cellText_(String(meta.aiLog || '').slice(0, 4000)),
+      story: cellText_(String(meta.story || '').trim().slice(0, 600)),
+      credits: cellText_(String(meta.credits || '').trim().slice(0, 600)),
       updated: new Date()
     };
 
@@ -167,7 +171,7 @@ function teamView_(team) {
     if (!i) return null;
     const out = {
       id: i.id, title: i.title, icon: i.icon, description: i.description, lowerIsBetter: i.lowerIsBetter,
-      version: i.version, updated: i.updated, status: i.status, aiLog: i.aiLog,
+      version: i.version, updated: i.updated, status: i.status, aiLog: i.aiLog, story: i.story, credits: i.credits,
       testUrl: base + '?' + type + '=' + i.id + '&t=' + makeToken_(team.id, type + ':' + i.id)
     };
     if (type === 'room') out.hasAnswer = !!answers_()[i.id];

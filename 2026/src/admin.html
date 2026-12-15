@@ -242,7 +242,7 @@ function render(d) {
 
   // items
   $('itemsTable').innerHTML = d.items.length
-    ? '<tr><th>צוות</th><th>סוג</th><th>שם</th><th>גרסה</th><th>תשובה · חלק</th><th>משחקים/ניסיונות</th><th>מצב</th><th>יומן AI</th></tr>' +
+    ? '<tr><th>צוות</th><th>סוג</th><th>שם</th><th>גרסה</th><th>תשובה · חלק</th><th>משחקים/ניסיונות</th><th>מצב</th><th>הצוות כתב</th></tr>' +
       d.items.map(i => `<tr>
         <td>${esc(i.teamName)}</td>
         <td>${i.type === 'game' ? '🎮 משחק' : '🔐 חדר'}</td>
@@ -254,7 +254,8 @@ function render(d) {
         <td>${i.status === 'hidden' ? '<span class="pill hidden">מוסתר</span>' : '<span class="pill open">גלוי</span>'}
             <button class="small ghost" onclick="setStatus('${i.type}','${esc(i.id)}','${i.status === 'hidden' ? 'live' : 'hidden'}')">
               ${i.status === 'hidden' ? 'הצגה' : 'הסתרה'}</button></td>
-        <td>${i.aiLog ? `<details><summary>קריאה</summary><div class="ai">${esc(i.aiLog)}</div></details>` : '<span class="dim">—</span>'}</td>
+        <td>${[['הסיפור', i.story], ['מי עשה מה', i.credits], ['יומן AI', i.aiLog]].filter(x => x[1])
+               .map(([t, v]) => `<details><summary>${t}</summary><div class="ai">${esc(v)}</div></details>`).join('') || '<span class="dim">—</span>'}</td>
       </tr>`).join('')
     : '<tr><td class="dim">עוד לא הועלה כלום.</td></tr>';
 
