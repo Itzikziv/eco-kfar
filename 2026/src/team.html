@@ -226,7 +226,10 @@
       <div class="card room wide" id="qCard">
         <h2>🔐 השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
         <div class="dim"><span id="qHowMany">כותבים שאלות</span> ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
-        <a id="qGuideLink" href="guide-questions.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך כותבים שאלה טובה</a>
+        <div style="display:flex;gap:18px;flex-wrap:wrap">
+          <a id="qGuideLink" href="guide-questions.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך כותבים שאלה טובה</a>
+          <a id="learnLink" href="learn-codes.html" target="_blank" style="color:var(--cyan);font-weight:700">🔐 לומדים צפנים: קיסר, מורס, בינארי, ASCII ועוד</a>
+        </div>
         <div class="qBuckets" id="qBuckets"></div>
         <div id="qList"></div>
         <button id="qNew" onclick="editQuestion(null)">+ שאלה חדשה</button>
@@ -400,6 +403,7 @@ function render(v) {
 }
 
 const NAMES = { game: 'המשחק', room: 'החדר' };
+let learnUrl = 'learn-codes.html';      // the cipher course (the full link once the page knows its address)
 
 // ---------- the team's logo and members (the name and the group photo stay with the teacher) ----------
 $('logoFile').onchange = () => {
@@ -735,6 +739,7 @@ function renderGuide(id) {
     <h4>${b.icon} מה זו שאלת "${escHtml(b.name)}"?</h4><div>${ui.what}</div>
     <h4>איך כותבים</h4><ol>${ui.steps.map(x => `<li>${x}</li>`).join('')}</ol>
     <h4>💡 טיפ</h4><div>${ui.tip}</div>
+    ${id === 'codes' ? `<div style="margin-top:8px">📚 <a href="${learnUrl}" target="_blank" style="color:var(--cyan)">לומדים צפנים</a>: כל השיטות, עם דוגמאות וכלים לנסות.</div>` : ''}
     <h4>דוגמה</h4>
     <div class="ex">
       <b>${escHtml(ex.title)}</b>
@@ -911,6 +916,8 @@ if (ON_SITE) {
     $('dlGame').href = url + '?download=game';
     $('guideLink').href = url + '?page=guide-game';
     $('qGuideLink').href = url + '?page=guide-questions';
+    $('learnLink').href = url + '?page=learn-codes';
+    learnUrl = url + '?page=learn-codes';
   }, () => {});
   const saved = store.get();
   if (saved) { $('codeInput').value = saved; login(); }

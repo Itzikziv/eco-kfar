@@ -147,6 +147,7 @@ with sync_playwright() as p:
     check('צריך להגיע ל' in t1.inner_text('#qPreview'), 'the view shows the numbers and the target')
     t1.click('#qList .qItem >> nth=1 >> button:has-text("מחיקה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 1")
     t1.click('#qNew'); t1.click('#qBucketCards .bcard:has-text("קודים וצפנים")')
+    check('learn-codes' in t1.eval_on_selector('#qGuide a', 'a => a.href'), 'the codes guide in the editor links to the course')
     t1.screenshot(path=f'{SHOTS}/1c-questions-codes.png', full_page=True)
     t1.click('#qEditor button:has-text("ביטול") >> nth=-1')
     check('ההודעה המוצפנת' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'answer': 'a', 'hints': ['h']}).get('error', ''),
@@ -409,6 +410,7 @@ with sync_playwright() as p:
     check(gq.evaluate('document.documentElement.scrollWidth') <= 390, 'questions guide fits a phone')
     gq.screenshot(path=f'{SHOTS}/13b-guide-questions-phone.png', full_page=True)
     check('guide-questions' in t1.get_attribute('#qGuideLink', 'href'), 'the questions tab links to the guide')
+    check('learn-codes' in t1.get_attribute('#learnLink', 'href'), 'the questions tab links to the cipher course')
 
     print('11a. the cipher course')
     lc = new_page(390, 800)
