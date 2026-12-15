@@ -66,6 +66,19 @@
   .bit small { display:block; color:var(--gold); font-weight:700; font-size:14px; }
   .sum { font-size:20px; margin-top:10px; }
   .sum b { color:var(--gold); font-size:26px; }
+  table.pv { border-collapse:separate; border-spacing:4px; direction:ltr; margin:6px 0; }
+  table.pv th { color:var(--gold); font-size:14px; font-weight:700; padding:2px 8px; text-align:center; }
+  table.pv th small { display:block; color:var(--dim); font-weight:400; font-size:12px; }
+  ol.steps li { margin:4px 0; }
+  ol.steps b { color:var(--green); font-family:"Courier New", monospace; font-size:18px; }
+  table.pv td { background:#12331f; border-radius:8px; text-align:center; font:700 22px "Courier New", monospace; padding:4px 10px; color:var(--dim); }
+  table.pv td.on { background:var(--green); color:#03140a; }
+  @media (max-width:600px) { table.pv th { font-size:12px; padding:2px 3px; } table.pv td { font-size:18px; padding:3px 5px; } }
+  .calc { font-family:"Courier New", monospace; font-size:18px; background:#040a06; border-radius:8px; padding:6px 12px; display:inline-block; }
+  .count { display:grid; grid-template-columns:repeat(9, 1fr); gap:4px; direction:ltr; max-width:560px; }
+  .count div { background:#12331f; border-radius:8px; text-align:center; font-family:"Courier New", monospace; padding:4px 0; font-size:15px; }
+  .count b { display:block; color:var(--gold); font-size:13px; }
+  @media (max-width:600px) { .count { grid-template-columns:repeat(5, 1fr); } }
   .tip { background:#0a1a10; border-radius:10px; padding:8px 12px; margin-top:10px; font-size:15px; }
 </style>
 </head>
@@ -175,10 +188,49 @@
   <section id="binary">
     <span class="lvl hard">מאתגר</span>
     <h2>5. בינארי (בסיס 2)</h2>
-    <p><b>הרעיון:</b> המחשב יודע רק שני מצבים: יש זרם (1) ואין זרם (0). כך הוא כותב כל מספר בעזרת 0 ו-1 בלבד.</p>
-    <p>במספרים רגילים (בסיס 10) לכל מקום יש ערך: אחדות, עשרות, מאות. בבינארי הערך <b>מכפיל את עצמו</b> בכל מקום:
-       <bdi dir="ltr"><b>1, 2, 4, 8, 16, 32, 64, 128</b></bdi>.
-       כדי לקרוא מספר בינארי, <b>מחברים את הערכים של המקומות שבהם יש 1</b>.</p>
+
+    <h3>קודם: איך אנחנו כותבים מספרים (בסיס 10)</h3>
+    <p>יש לנו 10 ספרות (0 עד 9). כשנגמרות הספרות, עוברים למקום הבא: אחרי 9 בא 10.
+       <b>לכל מקום יש ערך, וכל מקום שווה פי 10 מהמקום שמימינו:</b> אחדות, עשרות, מאות.</p>
+    <table class="pv">
+      <tr><th>100<small>מאות</small></th><th>10<small>עשרות</small></th><th>1<small>אחדות</small></th></tr>
+      <tr><td>3</td><td>5</td><td>2</td></tr>
+    </table>
+    <p class="calc"><bdi dir="ltr">352 = 3×100 + 5×10 + 2×1</bdi></p>
+
+    <h3>בינארי: אותו רעיון, רק עם 2 ספרות</h3>
+    <p>בבינארי יש רק <b>2 ספרות: 0 ו-1</b>. לכן <b>כל מקום שווה פי 2 מהמקום שמימינו</b>:
+       <bdi dir="ltr">1, 2, 4, 8, 16, 32, 64, 128</bdi>. ספרה בינארית אחת נקראת <b>ביט</b>.</p>
+    <p><b>כדי לקרוא מספר בינארי</b> כותבים את הערכים מעל הספרות, ומחברים את הערכים שמעל כל 1:</p>
+    <table class="pv">
+      <tr><th>128</th><th>64</th><th>32</th><th>16</th><th>8</th><th>4</th><th>2</th><th>1</th></tr>
+      <tr><td>0</td><td>0</td><td>0</td><td>0</td><td class="on">1</td><td class="on">1</td><td>0</td><td class="on">1</td></tr>
+    </table>
+    <p class="calc"><bdi dir="ltr">00001101 = 8 + 4 + 1 = 13</bdi></p>
+
+    <h3>למה דווקא 0 ו-1?</h3>
+    <p>המחשב בנוי ממיליארדי מתגים זעירים, וכל מתג יכול להיות רק <b>דלוק (1)</b> או <b>כבוי (0)</b>.
+       8 ביטים ביחד נקראים <b>בייט</b>, ואפשר לכתוב בהם כל מספר מ-0 עד 255.</p>
+
+    <h3>סופרים בבינארי</h3>
+    <p>בדיוק כמו מד הקילומטרים במכונית, רק שאחרי 1 כבר "נגמרות הספרות" ועוברים למקום הבא:</p>
+    <div class="count">
+      <div><b>0</b>0</div><div><b>1</b>1</div><div><b>2</b>10</div><div><b>3</b>11</div><div><b>4</b>100</div>
+      <div><b>5</b>101</div><div><b>6</b>110</div><div><b>7</b>111</div><div><b>8</b>1000</div>
+    </div>
+
+    <h3>הפוך: ממספר לבינארי</h3>
+    <p>לוקחים את הערך <b>הכי גדול שנכנס</b>, מחסירים, וממשיכים עם מה שנשאר:</p>
+    <p>למשל, <b>13</b>:</p>
+    <ol class="steps">
+      <li>16 גדול מ-13, לא נכנס. גם 32, 64 ו-128 לא. ← <b>0</b> בכולם</li>
+      <li>8 נכנס ב-13 ← <b>1</b>, ונשאר 5</li>
+      <li>4 נכנס ב-5 ← <b>1</b>, ונשאר 1</li>
+      <li>2 לא נכנס ב-1 ← <b>0</b></li>
+      <li>1 נכנס ב-1 ← <b>1</b>, ונשאר 0. סיימנו!</li>
+    </ol>
+    <p class="calc"><bdi dir="ltr">13 = 00001101</bdi></p>
+
     <div class="example">
       <div class="row"><span class="big">00000101</span><span class="arrow">←</span><span class="big">4 + 1 = 5</span></div>
       <div class="row"><span class="big">00101010</span><span class="arrow">←</span><span class="big">?</span><span class="dim">(זה האתגר)</span></div>
