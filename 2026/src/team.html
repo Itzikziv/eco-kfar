@@ -183,8 +183,8 @@
     </div>
 
     <div class="tabs" id="teamTabs">
-      <button class="tab" data-tab="game">🎮 המשחק <small>(לא חובה) · <span id="tabGameInfo"></span></small></button>
-      <button class="tab" data-tab="questions">🔐 השאלות לחדר הבריחה <small>(חובה) · <span id="tabQInfo"></span></small></button>
+      <button class="tab" data-tab="game">🎮 המשחק <small id="tabGameInfo"></small></button>
+      <button class="tab" data-tab="questions">🔐 השאלות לחדר הבריחה <small id="tabQInfo"></small></button>
     </div>
     <div class="cards">
       <!-- GAME -->
@@ -394,7 +394,7 @@ function render(v) {
 
   card('game', v.game, s.freezeGames);
   renderQuestions(v.questions, s.freezeRooms);
-  $('tabGameInfo').textContent = v.game ? 'גרסה ' + v.game.version : 'לא הועלה';
+  $('tabGameInfo').textContent = v.game ? 'הועלה ✔' : 'עוד לא הועלה';
   $('tabQInfo').textContent = v.questions.list.length ? v.questions.list.length + ' שאלות' : 'עוד אין';
 }
 

@@ -90,7 +90,7 @@ with sync_playwright() as p:
     t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
     t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
     check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
-    check('גרסה 1' in t1.inner_text('#teamTabs'), 'the game tab shows the version')
+    check('הועלה ✔' in t1.inner_text('#teamTabs'), 'the game tab shows it was uploaded')
     t1.screenshot(path=f'{SHOTS}/1a-team-game-tab.png', full_page=True)
 
     print('2b. escape-race questions: the team writes them in the card')
