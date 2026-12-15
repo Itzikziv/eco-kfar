@@ -40,6 +40,13 @@
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .notice { border-inline-start:4px solid var(--gold); padding:6px 12px; background:#0d0b1f; border-radius:6px; margin:6px 0; }
   .downloads a { color:var(--cyan); }
+  .sec { background:#0d0b1f; border-radius:10px; padding:4px 12px 12px; margin-top:12px; }
+  .sec > summary { cursor:pointer; font-weight:700; font-size:17px; padding:8px 0 4px; color:var(--text); }
+  .sec[open] > summary { color:var(--cyan); }
+  .status .title { font-size:22px; font-weight:900; }
+  .status .line { color:var(--dim); font-size:14px; }
+  .dirty { box-shadow:0 0 0 3px var(--gold); }
+  .card.new .keep, .card.new button[id$="Save"] { display:none; }
 </style>
 </head>
 <body>
@@ -82,42 +89,64 @@
 
     <div class="cards">
       <!-- GAME -->
-      <div class="card game">
+      <div class="card game" id="gameCard">
         <h2>🎮 המשחק <span class="tag">לא חובה</span></h2>
         <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
         <div class="status" id="gameStatus"></div>
-        <label>קובץ המשחק <small>(קובץ ‎.html אחד)</small></label>
-        <input type="file" id="gameFile" accept=".html,.htm,text/html">
-        <label>שם המשחק</label>
-        <input type="text" id="gameTitle" maxlength="40">
-        <label>משפט אחד: איך משחקים?</label>
-        <input type="text" id="gameDesc" maxlength="140">
-        <label><input type="checkbox" id="gameLower"> ניקוד נמוך יותר הוא טוב יותר <small>(למשל זמן תגובה)</small></label>
-        <label>הסיפור של המשחק <small>2–4 משפטים: מה העולם, מי הגיבור, למה כדאי לשחק</small></label>
-        <textarea id="gameStory" maxlength="600" style="min-height:70px"></textarea>
-        <label>מי עשה מה <small>שורה לכל אחד בצוות: מה הוא או היא תרמו</small></label>
-        <textarea id="gameCredits" maxlength="600" style="min-height:70px" placeholder="דנה: הסיפור והטקסטים&#10;עומר: הבקשות ל-AI&#10;…"></textarea>
-        <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
-        <textarea id="gameAi" maxlength="4000"></textarea>
-        <button id="gameBtn" onclick="upload('game')">העלאה</button>
-        <div class="msg" id="gameMsg"></div>
+
+        <details class="sec" id="gameDetailsSec">
+          <summary id="gameDetailsSum"></summary>
+          <label>שם המשחק</label>
+          <input type="text" id="gameTitle" maxlength="40">
+          <label>משפט אחד: איך משחקים?</label>
+          <input type="text" id="gameDesc" maxlength="140">
+          <label><input type="checkbox" id="gameLower"> ניקוד נמוך יותר הוא טוב יותר <small>(למשל זמן תגובה)</small></label>
+          <label>הסיפור של המשחק <small>2–4 משפטים: מה העולם, מי הגיבור, למה כדאי לשחק</small></label>
+          <textarea id="gameStory" maxlength="600" style="min-height:70px"></textarea>
+          <label>מי עשה מה <small>שורה לכל אחד בצוות: מה הוא או היא תרמו</small></label>
+          <textarea id="gameCredits" maxlength="600" style="min-height:70px" placeholder="דנה: הסיפור והטקסטים&#10;עומר: הבקשות ל-AI&#10;…"></textarea>
+          <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
+          <textarea id="gameAi" maxlength="4000"></textarea>
+          <button id="gameSave" onclick="saveDetails('game')">שמירת פרטים</button>
+          <div class="msg" id="gameDetailsMsg"></div>
+        </details>
+
+        <details class="sec" id="gameFileSec">
+          <summary id="gameFileSum"></summary>
+          <label>קובץ המשחק <small>(קובץ ‎.html אחד)</small></label>
+          <input type="file" id="gameFile" accept=".html,.htm,text/html">
+          <div class="dim keep">הפרטים לא משתנים, רק הקובץ.</div>
+          <button id="gameBtn" onclick="upload('game')">העלאה</button>
+          <div class="msg" id="gameMsg"></div>
+        </details>
       </div>
 
       <!-- ROOM -->
-      <div class="card room">
+      <div class="card room" id="roomCard">
         <h2>🔐 חדר הבריחה <span class="tag">חובה</span></h2>
         <div class="status" id="roomStatus"></div>
-        <label>קובץ החדר <small>(קובץ ‎.html אחד)</small></label>
-        <input type="file" id="roomFile" accept=".html,.htm,text/html">
-        <label>שם החדר</label>
-        <input type="text" id="roomTitle" maxlength="40">
-        <label>התשובה <small>אותיות גדולות/קטנות ורווחים לא משנים. אף פעם לא בתוך הקובץ!</small></label>
-        <input type="password" id="roomAnswer" maxlength="60" class="ltr" autocomplete="off">
-        <label><input type="checkbox" onchange="roomAnswer.type = this.checked ? 'text' : 'password'"> הצגת התשובה</label>
-        <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
-        <textarea id="roomAi" maxlength="4000"></textarea>
-        <button id="roomBtn" onclick="upload('room')">העלאה</button>
-        <div class="msg" id="roomMsg"></div>
+
+        <details class="sec" id="roomDetailsSec">
+          <summary id="roomDetailsSum"></summary>
+          <label>שם החדר</label>
+          <input type="text" id="roomTitle" maxlength="40">
+          <label>התשובה <small>אותיות גדולות/קטנות ורווחים לא משנים. אף פעם לא בתוך הקובץ!</small></label>
+          <input type="password" id="roomAnswer" maxlength="60" class="ltr" autocomplete="off">
+          <label><input type="checkbox" onchange="roomAnswer.type = this.checked ? 'text' : 'password'"> הצגת התשובה</label>
+          <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
+          <textarea id="roomAi" maxlength="4000"></textarea>
+          <button id="roomSave" onclick="saveDetails('room')">שמירת פרטים</button>
+          <div class="msg" id="roomDetailsMsg"></div>
+        </details>
+
+        <details class="sec" id="roomFileSec">
+          <summary id="roomFileSum"></summary>
+          <label>קובץ החדר <small>(קובץ ‎.html אחד)</small></label>
+          <input type="file" id="roomFile" accept=".html,.htm,text/html">
+          <div class="dim keep">הפרטים והתשובה לא משתנים, רק הקובץ.</div>
+          <button id="roomBtn" onclick="upload('room')">העלאה</button>
+          <div class="msg" id="roomMsg"></div>
+        </details>
       </div>
     </div>
   </div>
@@ -181,35 +210,46 @@ function render(v) {
   card('room', v.room, s.freezeRooms);
 }
 
+const NAMES = { game: 'המשחק', room: 'החדר' };
+const shown = { game: null, room: null };     // 'new' or 'exists': what the card showed last time
+
+// A card has two parts: the details, and the file.
+//   new (nothing uploaded yet): both open, as steps 1 and 2, one upload button for everything
+//   exists: the current state on top; "edit details" and "upload a new version" open when needed
 function card(type, item, frozen) {
+  const state = item ? 'exists' : 'new';
+  const c = $(type + 'Card');
+  c.classList.toggle('new', !item);
+  $(type + 'DetailsSum').textContent = item ? '✏️ עריכת הפרטים' : '1. הפרטים';
+  $(type + 'FileSum').textContent = item ? '⬆️ העלאת גרסה חדשה של ' + NAMES[type] : '2. הקובץ';
+  if (shown[type] !== state) {                   // first time, or right after the first upload
+    $(type + 'DetailsSec').open = !item;
+    $(type + 'FileSec').open = !item;
+    shown[type] = state;
+  }
+
   const st = $(type + 'Status');
   st.innerHTML = '';
+  const add = (text, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.textContent = text; st.appendChild(d); return d; };
   if (!item) {
-    st.textContent = 'עוד לא הועלה.';
+    add('עוד לא הועלה. ממלאים את הפרטים, בוחרים קובץ ולוחצים "העלאה".');
   } else {
-    const line = document.createElement('div');
-    line.textContent = '✔ גרסה ' + item.version + ' · עודכנה ' + when(item.updated);
-    st.appendChild(line);
-    if (type === 'room') {
-      const a = document.createElement('div');
-      a.className = item.hasAnswer ? 'ok' : 'bad';
-      a.textContent = item.hasAnswer ? 'התשובה שמורה.' : 'חסרה תשובה: החדר לא ייכנס למרוץ.';
-      st.appendChild(a);
-    }
-    if (item.status === 'hidden') {
-      const h = document.createElement('div');
-      h.className = 'warn';
-      h.textContent = 'המורה הסתיר/ה את ה' + (type === 'game' ? 'משחק' : 'חדר') + ' מהלובי. דברו עם המורה.';
-      st.appendChild(h);
-    }
+    add(item.title, 'title');
+    if (item.description) add(item.description);
+    add('גרסה ' + item.version + ' · עודכן ' + when(item.updated), 'line');
+    if (type === 'room') add(item.hasAnswer ? 'התשובה שמורה.' : 'חסרה תשובה: החדר לא ייכנס למרוץ.', item.hasAnswer ? 'ok' : 'bad');
+    if (item.status === 'hidden') add('המורה הסתיר/ה את ' + NAMES[type] + ' מהלובי. דברו עם המורה.', 'warn');
     const t = document.createElement('a');
     t.className = 'btn alt'; t.target = '_blank'; t.rel = 'noopener'; t.href = item.testUrl;
     t.textContent = '▶ בדיקה (רק אתם רואים)';
     st.appendChild(t);
+  }
 
-    $(type + 'Title').value = item.title;
-    $(type + 'Ai').value = item.aiLog || '';
-    if (type === 'game') {
+  // fill the details from the server (not while the team is typing in them)
+  if (!$(type + 'Save').classList.contains('dirty')) {
+    $(type + 'Title').value = item ? item.title : $(type + 'Title').value;
+    $(type + 'Ai').value = item ? (item.aiLog || '') : $(type + 'Ai').value;
+    if (type === 'game' && item) {
       $('gameDesc').value = item.description || '';
       $('gameLower').checked = !!item.lowerIsBetter;
       $('gameStory').value = item.story || '';
@@ -217,19 +257,15 @@ function card(type, item, frozen) {
     }
   }
   if (type === 'room') $('roomAnswer').placeholder = item && item.hasAnswer ? 'שמורה. השאירו ריק כדי לא לשנות' : '';
+
   $(type + 'Btn').disabled = !!frozen;
-  $(type + 'Btn').textContent = frozen ? 'ההעלאה נסגרה' : (item ? 'העלאת גרסה חדשה' : 'העלאה');
+  $(type + 'Save').disabled = !!frozen;
+  $(type + 'Btn').textContent = frozen ? 'סגור' : (item ? 'העלאת הגרסה החדשה' : 'העלאה');
+  if (frozen) $(type + 'Save').textContent = 'סגור';
 }
 
-function upload(type) {
-  const msg = $(type + 'Msg');
-  const say = (text, cls) => { msg.className = 'msg ' + (cls || ''); msg.textContent = text; };
-  const file = $(type + 'File').files[0];
-  if (!file) return say('בחרו קובץ.', 'bad');
-  if (!/\.html?$/i.test(file.name)) return say('צריך קובץ ‎.html', 'bad');
-  if (file.size > 900000) return say('הקובץ גדול מדי (עד 1MB). אולי יש בו תמונות?', 'bad');
+function detailsFromForm(type) {
   const meta = { title: $(type + 'Title').value.trim(), aiLog: $(type + 'Ai').value };
-  if (!meta.title) return say('חסר שם.', 'bad');
   if (type === 'game') {
     meta.description = $('gameDesc').value.trim();
     meta.lowerIsBetter = $('gameLower').checked;
@@ -237,9 +273,43 @@ function upload(type) {
     meta.credits = $('gameCredits').value.trim();
   } else {
     meta.answer = $('roomAnswer').value.trim();
-    if (!meta.answer && !(view.room && view.room.hasAnswer)) return say('חסרה התשובה.', 'bad');
   }
-  if (!meta.aiLog.trim()) say('טיפ: מלאו את יומן ה-AI. הוא חלק מהתחרות.', 'warn');
+  return meta;
+}
+
+function sayIn(id) {
+  return (text, cls) => { $(id).className = 'msg ' + (cls || ''); $(id).textContent = text; };
+}
+
+function saveDetails(type) {
+  const say = sayIn(type + 'DetailsMsg');
+  const meta = detailsFromForm(type);
+  if (!meta.title) return say('חסר שם.', 'bad');
+  const btn = $(type + 'Save');
+  btn.disabled = true;
+  say('שומר…');
+  run('saveItemDetails', [code, type, meta], v => {
+    btn.disabled = false;
+    btn.classList.remove('dirty');
+    if (type === 'room') $('roomAnswer').value = '';
+    render(v);
+    say('הפרטים נשמרו ✔', 'ok');
+  }, e => { btn.disabled = false; say(e, 'bad'); });
+}
+
+function upload(type) {
+  const say = sayIn(type + 'Msg');
+  const first = !(view && view[type]);
+  const file = $(type + 'File').files[0];
+  if (!file) return say('בחרו קובץ.', 'bad');
+  if (!/\.html?$/i.test(file.name)) return say('צריך קובץ ‎.html', 'bad');
+  if (file.size > 900000) return say('הקובץ גדול מדי (עד 1MB). אולי יש בו תמונות?', 'bad');
+  let meta = null;                       // a new version: only the file
+  if (first) {                           // the first upload: the details too
+    meta = detailsFromForm(type);
+    if (!meta.title) return say('חסר שם (בחלק 1).', 'bad');
+    if (type === 'room' && !meta.answer) return say('חסרה התשובה (בחלק 1).', 'bad');
+  }
 
   const reader = new FileReader();
   reader.onload = () => {
@@ -249,13 +319,23 @@ function upload(type) {
     run('uploadItem', [code, type, meta, String(reader.result)], v => {
       btn.disabled = false;
       $(type + 'File').value = '';
-      if (type === 'room') $('roomAnswer').value = '';
+      if (first) { $(type + 'Save').classList.remove('dirty'); if (type === 'room') $('roomAnswer').value = ''; }
       render(v);
       say('הועלה ✔ גרסה ' + v[type].version + '. לחצו "בדיקה" כדי לנסות.', 'ok');
+      if (!first && $(type + 'Save').classList.contains('dirty')) {
+        say('הועלה ✔ גרסה ' + v[type].version + '. שימו לב: יש שינויים בפרטים שעוד לא נשמרו.', 'warn');
+      }
     }, e => { btn.disabled = false; say(e, 'bad'); });
   };
   reader.readAsText(file, 'UTF-8');
 }
+
+// Typing in the details marks "save" until it's saved
+['game', 'room'].forEach(type => {
+  $(type + 'DetailsSec').addEventListener('input', () => {
+    if (view && view[type]) { $(type + 'Save').classList.add('dirty'); sayIn(type + 'DetailsMsg')('יש שינויים שלא נשמרו', 'warn'); }
+  });
+});
 
 if (ON_SITE) {
   run('getBaseUrl', [], url => {

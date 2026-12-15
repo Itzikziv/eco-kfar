@@ -98,10 +98,19 @@ with sync_playwright() as p:
     t1.click('#roomBtn'); t1.wait_for_function("document.getElementById('roomMsg').textContent.includes('הועלה')")
     check('התשובה שמורה' in t1.inner_text('#roomStatus'), 'room uploaded with an answer')
     t1.screenshot(path=f'{SHOTS}/1-team-page.png', full_page=True)
-    # second version
-    t1.set_input_files('#gameFile', game_file); t1.click('#gameBtn')
+    check(not t1.is_visible('#gameTitle'), 'after the first upload the card shows the current state, sections closed')
+    # edit the details only: no file, the version stays
+    t1.click('#gameDetailsSum'); t1.fill('#gameTitle', 'פגעו במטרה 2')
+    check(t1.get_attribute('#gameSave', 'class') == 'dirty', 'typing marks "save" as not saved')
+    t1.click('#gameSave'); t1.wait_for_function("document.getElementById('gameDetailsMsg').textContent.includes('נשמרו')")
+    check('פגעו במטרה 2' in t1.inner_text('#gameStatus') and 'גרסה 1' in t1.inner_text('#gameStatus'), 'details saved without a new version')
+    t1.fill('#gameTitle', 'פגעו במטרה'); t1.click('#gameSave'); t1.wait_for_function("document.getElementById('gameStatus').textContent.includes('פגעו במטרה') && !document.getElementById('gameStatus').textContent.includes('במטרה 2')")
+    # a new version: only the file, the details stay
+    t1.click('#gameFileSum'); t1.set_input_files('#gameFile', game_file); t1.click('#gameBtn')
     t1.wait_for_function("document.getElementById('gameStatus').textContent.includes('גרסה 2')")
-    check(True, 'new version uploads as version 2')
+    tv = server('teamLogin', codes['team1'])['result']['game']
+    check(tv['version'] == 2 and tv['title'] == 'פגעו במטרה' and tv['story'].startswith('חייזר'), 'new version keeps the details')
+    check('error' in server('saveItemDetails', codes['team2'], 'game', {'title': 'x'}), "can't save details before the first upload")
 
     for name, ans in [('team2', 'BYTE'), ('team3', 'GREEN')]:
         r = server('uploadItem', codes[name], 'room', {'title': 'חדר ' + name, 'answer': ans}, open(room_files[name]).read())
@@ -196,7 +205,7 @@ with sync_playwright() as p:
     pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
     check('פגעו במטרה' not in pub.inner_text('#grid'), 'hidden game leaves the arcade')
     adm.check('#freezeRooms'); adm.click('button:has-text("שמירה") >> nth=0'); adm.wait_for_timeout(400)
-    check('נסגרה' in server('uploadItem', codes['team1'], 'room', {'title': 'x'}, room_tpl).get('error', ''), 'frozen: room uploads refused')
+    check('נסגר' in server('uploadItem', codes['team1'], 'room', {'title': 'x'}, room_tpl).get('error', ''), 'frozen: room uploads refused')
     adm.screenshot(path=f'{SHOTS}/7-admin.png', full_page=True)
 
     print('9. downloads and phone size')

@@ -94,18 +94,62 @@ function teamLogin(code) {
   return teamView_(requireTeam_(code));
 }
 
-// meta: { title, icon, description, lowerIsBetter, answer, aiLog, story, credits }
+// The team area has two actions for a game or a room:
+//   uploadItem       the HTML file. The first time, together with the details (meta).
+//                    After that, only the file: the details stay as they are.
+//   saveItemDetails  the details only (name, description, story, answer...), no file.
+// meta: { title, description, lowerIsBetter, story, credits, aiLog, answer }
+
 function uploadItem(code, type, meta, html) {
   const team = requireTeam_(code);
+  checkCanUpload_(type);
+  html = String(html || '');
+  checkHtml_(type, html);
+  const id = team.id;
+
+  withLock_(() => {
+    addMissingHeaders_(sheet_('Items'), SHEET_HEADERS.Items);   // sheets made by an older version
+    const row = readRows_('Items').find(r => String(r.id) === id && String(r.type) === type);
+    if (row) {                                                  // a new version: only the file changes
+      DriveApp.getFileById(String(row.fileId)).setContent(html);
+      setCell_('Items', row._row, 'version', (Number(row.version) || 1) + 1);
+      setCell_('Items', row._row, 'updated', new Date());
+      if (meta) writeDetails_(type, id, row._row, meta);       // (older pages send the details too)
+    } else {                                                    // the first upload: file + details
+      const values = detailValues_(type, meta || {});
+      if (type === 'room') saveAnswer_(id, (meta || {}).answer, true);
+      const file = DriveApp.getFolderById(secret_('FOLDER_ID')).createFile(type + '-' + id + '.html', html, MimeType.HTML);
+      const all = Object.assign(values, { id, type, team: id, fileId: file.getId(), version: 1, status: 'live',
+                                          updated: new Date(), icon: type === 'game' ? '🎮' : '🚪' });
+      sheet_('Items').appendRow(SHEET_HEADERS.Items.map(h => all[h] === undefined ? '' : all[h]));
+    }
+  });
+  uncache_('items', 'answers', 'arcade', 'escape');
+  return teamView_(team);
+}
+
+function saveItemDetails(code, type, meta) {
+  const team = requireTeam_(code);
+  checkCanUpload_(type);
+  withLock_(() => {
+    addMissingHeaders_(sheet_('Items'), SHEET_HEADERS.Items);
+    const row = readRows_('Items').find(r => String(r.id) === team.id && String(r.type) === type);
+    if (!row) throw new Error('קודם מעלים את הקובץ');
+    writeDetails_(type, team.id, row._row, meta || {});
+    setCell_('Items', row._row, 'updated', new Date());
+  });
+  uncache_('items', 'answers', 'arcade', 'escape');
+  return teamView_(team);
+}
+
+function checkCanUpload_(type) {
   const s = settings_();
   if (type !== 'game' && type !== 'room') throw new Error('סוג לא מוכר: ' + type);
-  if (type === 'game' && s.freezeGames) throw new Error('ההעלאה של משחקים נסגרה');
-  if (type === 'room' && s.freezeRooms) throw new Error('ההעלאה של חדרים נסגרה');
+  if (type === 'game' && s.freezeGames) throw new Error('ההעלאה והעריכה של משחקים נסגרו');
+  if (type === 'room' && s.freezeRooms) throw new Error('ההעלאה והעריכה של חדרים נסגרו');
+}
 
-  meta = meta || {};
-  html = String(html || '');
-  const title = String(meta.title || '').trim().slice(0, 40);
-  if (!title) throw new Error('חסר שם');
+function checkHtml_(type, html) {
   if (html.length > MAX_HTML) throw new Error('הקובץ גדול מדי (עד 1MB). אולי יש בו תמונות? השתמשו באימוג\'י או ב-SVG קטן.');
   if (!/<html|<body|<script|<div/i.test(html)) throw new Error('זה לא נראה כמו קובץ HTML');
   if (type === 'game' && !/gameOver\s*\(/.test(html)) {
@@ -114,53 +158,45 @@ function uploadItem(code, type, meta, html) {
   if (type === 'room' && !/PLATFORM\.checkAnswer/.test(html)) {
     throw new Error('החדר לא שולח תשובה דרך PLATFORM.checkAnswer. התחילו מהתבנית של החדר.');
   }
-  const answer = String(meta.answer || '').trim().slice(0, 60);
-  const id = team.id;
+}
 
-  withLock_(() => {
-    addMissingHeaders_(sheet_('Items'), SHEET_HEADERS.Items);   // sheets made by an older version
-    const items = readRows_('Items');
-    const row = items.find(r => String(r.id) === id && String(r.type) === type);
-    const values = {
-      title: cellText_(title),
-      icon: String(meta.icon || '').trim().slice(0, 8) || (type === 'game' ? '🎮' : '🚪'),
-      description: cellText_(String(meta.description || '').trim().slice(0, 140)),
-      lowerIsBetter: !!meta.lowerIsBetter,
-      aiLog: cellText_(String(meta.aiLog || '').slice(0, 4000)),
-      story: cellText_(String(meta.story || '').trim().slice(0, 600)),
-      credits: cellText_(String(meta.credits || '').trim().slice(0, 600)),
-      updated: new Date()
-    };
+// The details, cleaned, as sheet values. Throws if the name is missing.
+function detailValues_(type, meta) {
+  const title = String(meta.title || '').trim().slice(0, 40);
+  if (!title) throw new Error('חסר שם');
+  const v = { title: cellText_(title), aiLog: cellText_(String(meta.aiLog || '').slice(0, 4000)) };
+  if (type === 'game') {
+    v.description = cellText_(String(meta.description || '').trim().slice(0, 140));
+    v.lowerIsBetter = !!meta.lowerIsBetter;
+    v.story = cellText_(String(meta.story || '').trim().slice(0, 600));
+    v.credits = cellText_(String(meta.credits || '').trim().slice(0, 600));
+  }
+  return v;
+}
 
-    if (type === 'room') {
-      const answers = readRows_('Answers');
-      const mine = answers.find(r => String(r.room) === id);
-      if (!mine && !answer) throw new Error('חסרה התשובה של החדר');
-      if (answer) {
-        if (mine) {
-          setCell_('Answers', mine._row, 'answer', cellText_(answer));
-        } else {
-          const used = answers.map(r => String(r.fragment));
-          const free = CODE_CHARS.split('').filter(c => !used.includes(c));
-          const fragment = free[Math.floor(Math.random() * free.length)] || randomCode_(2);
-          sheet_('Answers').appendRow([id, cellText_(answer), fragment]);
-        }
-      }
-    }
+function writeDetails_(type, id, row, meta) {
+  const v = detailValues_(type, meta);
+  Object.keys(v).forEach(h => setCell_('Items', row, h, v[h]));
+  if (type === 'room') saveAnswer_(id, meta.answer, false);
+}
 
-    if (row) {
-      DriveApp.getFileById(String(row.fileId)).setContent(html);
-      values.version = (Number(row.version) || 1) + 1;
-      Object.keys(values).forEach(h => setCell_('Items', row._row, h, values[h]));
-    } else {
-      const folder = DriveApp.getFolderById(secret_('FOLDER_ID'));
-      const file = folder.createFile(type + '-' + id + '.html', html, MimeType.HTML);
-      const all = Object.assign({}, values, { id, type, team: id, fileId: file.getId(), version: 1, status: 'live' });
-      sheet_('Items').appendRow(SHEET_HEADERS.Items.map(h => all[h] === undefined ? '' : all[h]));
-    }
-  });
-  uncache_('items', 'answers', 'arcade', 'escape');
-  return teamView_(team);
+// An empty answer keeps the old one. required: the room must end up with an answer.
+function saveAnswer_(id, answer, required) {
+  answer = String(answer || '').trim().slice(0, 60);
+  const answers = readRows_('Answers');
+  const mine = answers.find(r => String(r.room) === id);
+  if (!answer) {
+    if (required && !mine) throw new Error('חסרה התשובה של החדר');
+    return;
+  }
+  if (mine) {
+    setCell_('Answers', mine._row, 'answer', cellText_(answer));
+  } else {
+    const used = answers.map(r => String(r.fragment));
+    const free = CODE_CHARS.split('').filter(c => !used.includes(c));
+    const fragment = free[Math.floor(Math.random() * free.length)] || randomCode_(2);
+    sheet_('Answers').appendRow([id, cellText_(answer), fragment]);
+  }
 }
 
 function teamView_(team) {
