@@ -77,7 +77,7 @@ src/                exactly what goes to Apps Script
   Race.gs           rooms, answers, hints, points, reset
   Admin.gs          the teacher page
   Media.gs          team logos and group photos, the big screen's data
-  Examples.gs       the list of example games and rooms
+  Examples.gs       the list of example games
   platform.html     the PLATFORM object
   home.html, team.html, admin.html, show.html, race.html, guide-game.html, arcade/lobby.html
   templates/        the game template for teams
