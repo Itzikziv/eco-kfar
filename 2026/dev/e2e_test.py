@@ -430,6 +430,9 @@ with sync_playwright() as p:
         lc.fill(f'#{sec} .challenge input', ans); lc.click(f'#{sec} .challenge button')
         check(wrong and 'נכון' in lc.inner_text(f'#{sec} .challenge .msg'), f'challenge "{sec}": wrong refused, "{ans}" accepted')
     check(lc.locator('#toc a.done').count() == 7, 'all 7 marked done in the menu')
+    url_before = lc.url
+    lc.evaluate('window.scrollTo(0, 0)'); lc.click('#toc a[href="#ascii"]'); lc.wait_for_timeout(800)
+    check(lc.url == url_before and lc.evaluate('window.scrollY') > 1000, 'menu links scroll in the page (no navigation)')
     check(lc.evaluate('document.documentElement.scrollWidth') <= 390, 'the course fits a phone')
     lc.screenshot(path=f'{SHOTS}/13c-learn-codes-phone.png', full_page=True)
 

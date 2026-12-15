@@ -248,6 +248,16 @@ if (typeof google !== 'undefined' && google.script && google.script.run) {
     document.getElementById('learnLink2').href = url + '?page=learn-codes';
   }).getBaseUrl();
 }
+
+// In-page links (#section): scroll inside the page. Apps Script runs pages in a frame with
+// <base target="_top">, so a plain "#..." link would send the whole browser to the frame's address.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  e.preventDefault();
+  const el = document.getElementById(a.getAttribute('href').slice(1));
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 </script>
 </body>
 </html>
