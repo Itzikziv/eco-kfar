@@ -84,7 +84,7 @@ with sync_playwright() as p:
     t1 = team_page(codes['team1'])
     check('הכחולים' in t1.inner_text('#teamName'), 'team page shows the team name')
     t1.set_input_files('#gameFile', game_file)
-    t1.fill('#gameTitle', 'פגעו במטרה'); t1.fill('#gameIcon', '🎯'); t1.fill('#gameDesc', 'לחצו על העיגול')
+    t1.fill('#gameTitle', 'פגעו במטרה'); t1.fill('#gameDesc', 'לחצו על העיגול')
     t1.fill('#gameStory', 'חייזר קטן מחפש את הדרך הביתה.')
     t1.fill('#gameCredits', 'דנה: הסיפור\nעומר: הבקשות ל-AI')
     t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
@@ -240,6 +240,11 @@ with sync_playwright() as p:
     big.keyboard.press('s'); big.wait_for_timeout(1500)
     check('Red Team' in big.inner_text('#race') and big.is_visible('#scoresMode'), 'big screen: scoreboard with the race')
     big.screenshot(path=f'{SHOTS}/12-show-scores.png')
+
+    server('adminSetStatus', ADMIN, 'game', 't01', 'live'); flush()
+    pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(900)
+    check(pub.locator('.cab:not(.example) .icon img').count() == 1, 'arcade cabinet shows the team logo')
+    pub.screenshot(path=f'{SHOTS}/14-arcade-logo.png', full_page=True)
 
     print('11. the game guide')
     gd = new_page(390, 800)

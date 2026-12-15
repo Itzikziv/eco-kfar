@@ -90,8 +90,6 @@
         <input type="file" id="gameFile" accept=".html,.htm,text/html">
         <label>שם המשחק</label>
         <input type="text" id="gameTitle" maxlength="40">
-        <label>אייקון <small>(אימוג׳י אחד)</small></label>
-        <input type="text" id="gameIcon" maxlength="8" style="max-width:90px;text-align:center">
         <label>משפט אחד: איך משחקים?</label>
         <input type="text" id="gameDesc" maxlength="140">
         <label><input type="checkbox" id="gameLower"> ניקוד נמוך יותר הוא טוב יותר <small>(למשל זמן תגובה)</small></label>
@@ -212,7 +210,6 @@ function card(type, item, frozen) {
     $(type + 'Title').value = item.title;
     $(type + 'Ai').value = item.aiLog || '';
     if (type === 'game') {
-      $('gameIcon').value = item.icon || '';
       $('gameDesc').value = item.description || '';
       $('gameLower').checked = !!item.lowerIsBetter;
       $('gameStory').value = item.story || '';
@@ -234,7 +231,6 @@ function upload(type) {
   const meta = { title: $(type + 'Title').value.trim(), aiLog: $(type + 'Ai').value };
   if (!meta.title) return say('חסר שם.', 'bad');
   if (type === 'game') {
-    meta.icon = $('gameIcon').value.trim();
     meta.description = $('gameDesc').value.trim();
     meta.lowerIsBetter = $('gameLower').checked;
     meta.story = $('gameStory').value.trim();

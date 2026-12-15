@@ -19,6 +19,7 @@
     .cab { background:var(--card); border:2px solid var(--cyan); border-radius:14px;
            padding:16px; box-shadow:0 0 14px rgba(43,210,255,.25); display:flex; flex-direction:column; }
     .icon { font-size:48px; text-align:center; }
+    .icon img { width:84px; height:84px; object-fit:contain; border-radius:14px; }
     .title { font-size:22px; font-weight:700; text-align:center; margin:6px 0 2px; }
     .group { color:var(--dim); text-align:center; font-size:14px; }
     .group img { width:26px; height:26px; object-fit:contain; vertical-align:middle; border-radius:6px; margin-inline-end:4px; }
@@ -97,9 +98,9 @@
         : '<div class="empty">אין עדיין תוצאות. היו הראשונים!</div>';
       return `
         <div class="cab${g.example ? ' example' : ''}">
-          <div class="icon">${esc(g.icon)}</div>
+          <div class="icon">${!g.example && logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : esc(g.example ? g.icon : '🎮')}</div>
           <div class="title"><bdi>${esc(g.title)}</bdi></div>
-          <div class="group">${g.example ? 'משחק לדוגמה' : (logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : '') + 'נבנה ע"י <bdi>' + esc(g.group) + '</bdi>'}</div>
+          <div class="group">${g.example ? 'משחק לדוגמה' : 'נבנה ע"י <bdi>' + esc(g.group) + '</bdi>'}</div>
           <div class="desc">${esc(g.description)}</div>
           <a class="play" href="${esc(g.url)}" target="_blank" rel="noopener">▶ שחקו</a>
           <div class="board"><h4>5 המובילים</h4>${top}</div>

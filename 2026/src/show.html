@@ -239,7 +239,7 @@ function renderScores() {
     ? `<div class="countdown">${esc(countdownText(arcade.opensAt) || 'עוד לא נפתח')}</div>`
     : games.length
       ? '<div class="games">' + games.slice(0, 10).map(g => `<div class="game">
-          <div class="t">${esc(g.icon)} <bdi>${esc(g.title)}</bdi></div>
+          <div class="t"><bdi>${esc(g.title)}</bdi></div>
           <div class="lead">${g.top[0] ? '<bdi>' + esc(g.top[0].player) + '</bdi> · <span class="ltr">' + esc(g.top[0].score) + '</span>' : '—'}</div>
           <div class="by">${logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : ''}<bdi>${esc(g.group)}</bdi> · ${g.plays} משחקים</div>
         </div>`).join('') + '</div>'
