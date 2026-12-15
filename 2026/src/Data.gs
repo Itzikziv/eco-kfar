@@ -67,7 +67,8 @@ function settings_() {
       escapeOpen: p.ESCAPE_OPEN || '',
       freezeGames: p.FREEZE_GAMES === '1',      // no more game uploads
       freezeRooms: p.FREEZE_ROOMS === '1',
-      showExamples: p.SHOW_EXAMPLES !== '0'     // example games/rooms in the lobbies
+      showExamples: p.SHOW_EXAMPLES !== '0',    // example games/rooms in the lobbies
+      shortLink: p.SHORT_LINK || ''             // optional short link to the team area, printed on the code cards
     };
   });
 }

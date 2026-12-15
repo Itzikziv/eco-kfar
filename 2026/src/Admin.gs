@@ -41,7 +41,7 @@ function adminGetData(code) {
   };
 }
 
-// s: { arcadeOpen, escapeOpen (ISO or ''), freezeGames, freezeRooms, showExamples }
+// s: { arcadeOpen, escapeOpen (ISO or ''), freezeGames, freezeRooms, showExamples, shortLink }
 function adminSaveSettings(code, s) {
   requireAdmin_(code);
   const iso = v => {
@@ -55,10 +55,20 @@ function adminSaveSettings(code, s) {
     ESCAPE_OPEN: iso(s.escapeOpen),
     FREEZE_GAMES: s.freezeGames ? '1' : '0',
     FREEZE_ROOMS: s.freezeRooms ? '1' : '0',
-    SHOW_EXAMPLES: s.showExamples ? '1' : '0'
+    SHOW_EXAMPLES: s.showExamples ? '1' : '0',
+    SHORT_LINK: shortLink_(s.shortLink)
   });
   clearAllCache_();
   return adminGetData(code);
+}
+
+// '' or a full link: "tinyurl.com/x" becomes "https://tinyurl.com/x"
+function shortLink_(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  if (!/^https?:\/\/[^\s<>"]+\.[^\s<>"]+$/i.test(v)) throw new Error('קישור לא תקין: ' + v);
+  return v;
 }
 
 // lines: one team per line: "name" or "name | members". Adds new teams; doesn't touch existing ones.

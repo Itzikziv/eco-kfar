@@ -4,6 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
   :root { --bg:#f6f7fb; --card:#fff; --line:#dfe2ec; --text:#1d2033; --dim:#6b7090; --accent:#5b4bdb;
           --green:#1f9d55; --red:#d64545; --gold:#b7791f; }
@@ -38,10 +39,15 @@
   #cards { display:none; }
   @media print {
     body { background:#fff; padding:0; }
-    .wrap > *:not(#cards) { display:none !important; }
+    .wrap > *:not(#cards), #msg { display:none !important; }
     #cards { display:grid !important; grid-template-columns:1fr 1fr; gap:10px; }
-    .tcard { border:2px dashed #999; border-radius:10px; padding:16px; break-inside:avoid; }
+    .tcard { border:2px dashed #999; border-radius:10px; padding:16px; break-inside:avoid;
+             display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; }
     .tcard .code { font-size:34px; }
+    .tcard a.go { display:inline-block; margin-top:10px; padding:8px 16px; border-radius:8px; background:#5b4bdb; color:#fff;
+                  font-weight:700; font-size:16px; text-decoration:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .tcard .short { font-size:14px; margin-top:6px; }
+    .tcard .qr svg { width:110px; height:110px; display:block; }
   }
 </style>
 </head>
@@ -78,6 +84,12 @@
           <label><input type="checkbox" id="freezeGames"> לסגור העלאה של משחקים</label>
           <label><input type="checkbox" id="freezeRooms"> לסגור העלאה של חדרים</label>
           <label><input type="checkbox" id="showExamples"> להציג את הדוגמאות בלובי</label>
+        </div>
+        <div>
+          <label>קישור קצר לאזור הצוותים <span class="dim">(לא חובה)</span></label>
+          <input type="text" id="shortLink" class="ltr" placeholder="tinyurl.com/csday-team">
+          <div class="dim">יוצרים ב-tinyurl.com או ב-bit.ly קישור קצר אל:<br><span class="ltr" id="teamUrl" style="word-break:break-all"></span><br>
+            הוא יודפס על כרטיסי הקוד במקום הקישור הארוך.</div>
         </div>
       </div>
       <div class="row" style="margin-top:10px">
@@ -161,6 +173,8 @@ function render(d) {
   $('freezeGames').checked = s.freezeGames;
   $('freezeRooms').checked = s.freezeRooms;
   $('showExamples').checked = s.showExamples;
+  $('shortLink').value = s.shortLink || '';
+  $('teamUrl').textContent = d.baseUrl + '?page=team';
   $('pillGame').innerHTML = d.open.game ? '<span class="pill open">פתוח</span>' : '<span class="pill closed">סגור</span>';
   $('pillRoom').innerHTML = d.open.room ? '<span class="pill open">התחיל</span>' : '<span class="pill closed">לא התחיל</span>';
   const b = d.baseUrl;
@@ -181,12 +195,20 @@ function render(d) {
       <td><button class="small" onclick="saveTeam('${esc(t.id)}')">שמירה</button>
           <button class="small ghost" onclick="newCode('${esc(t.id)}')">קוד חדש</button></td>
     </tr>`).join('');
+  // Code cards (printed). The link is clickable in the PDF, the short link is easy to type, the QR is for phones.
+  const teamUrl = s.shortLink || (b + '?page=team');
+  const shown = s.shortLink.replace(/^https?:\/\//, '');
+  const qr = qrSvg(teamUrl);
   $('cards').innerHTML = d.teams.map(t => `<div class="tcard">
-      <div style="font-size:22px;font-weight:900">${esc(t.name)}</div>
-      <div>${esc(t.members)}</div>
-      <div style="margin-top:8px">קוד הצוות:</div>
-      <div class="code ltr">${esc(t.code)}</div>
-      <div style="margin-top:8px;font-size:13px">אזור הצוותים: <span class="ltr">${esc(b)}?page=team</span></div>
+      <div>
+        <div style="font-size:22px;font-weight:900">${esc(t.name)}</div>
+        <div>${esc(t.members)}</div>
+        <div style="margin-top:8px">קוד הצוות:</div>
+        <div class="code ltr">${esc(t.code)}</div>
+        <a class="go" href="${esc(teamUrl)}">כניסה לאזור הצוותים ←</a>
+        ${s.shortLink ? `<div class="short">או הקלידו: <b class="ltr">${esc(shown)}</b></div>` : ''}
+      </div>
+      <div class="qr">${qr}</div>
     </div>`).join('');
 
   // items
@@ -218,10 +240,18 @@ function render(d) {
     : '<tr><td class="dim">אין עדיין ניקודים.</td></tr>';
 }
 
+// A QR code as SVG, or '' if the QR library didn't load
+function qrSvg(text) {
+  if (typeof qrcode === 'undefined') return '';
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2 }); }
+  catch (e) { return ''; }
+}
+
 function settingsFromForm() {
   const iso = v => v ? new Date(v).toISOString() : '';   // the browser's local time → ISO
   return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value),
-           freezeGames: $('freezeGames').checked, freezeRooms: $('freezeRooms').checked, showExamples: $('showExamples').checked };
+           freezeGames: $('freezeGames').checked, freezeRooms: $('freezeRooms').checked, showExamples: $('showExamples').checked,
+           shortLink: $('shortLink').value.trim() };
 }
 function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
 function openNow(field) {
