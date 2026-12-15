@@ -270,7 +270,7 @@
                 </div>
 
                 <div class="row" style="margin-top:12px">
-                  <button onclick="saveQ()">שמירה</button>
+                  <button id="qSaveBtn" onclick="saveQ()">שמירה</button>
                   <button class="btn alt" onclick="closeEditor()">ביטול</button>
                 </div>
                 <div class="msg" id="qEditMsg"></div>
@@ -768,12 +768,16 @@ function saveQ() {
   } else if (!q.answer) return say('חסרה התשובה (בחלק "רק לכם ולמורה").', 'bad');
   if (!q.level) return say('בחרו רמה (בחלק "רק לכם ולמורה").', 'bad');
   if (q.bucket === 'solve' && !q.solution.trim()) return say('חסרה התוכנית שחישבה את התשובה.', 'bad');
+  const btn = $('qSaveBtn');
+  if (btn.disabled) return;
+  btn.disabled = true;
   say('שומר…');
   run('saveQuestion', [code, q], v => {
+    btn.disabled = false;
     closeEditor();
     render(v);
     sayIn('qMsg')('השאלה נשמרה ✔', 'ok');
-  }, e => say(e, 'bad'));
+  }, e => { btn.disabled = false; say(e, 'bad'); });
 }
 
 function deleteQ(q) {

@@ -148,6 +148,9 @@ with sync_playwright() as p:
     check('ההודעה המוצפנת' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'answer': 'a', 'hints': ['h']}).get('error', ''),
           'a codes question needs the encrypted message (server)')
     for i in range(2): server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x%d' % i, 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']})
+    dup = {'bucket': 'codes', 'level': 1, 'title': 'x0', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']}
+    n_before = len(server('teamLogin', codes['team1'])['result']['questions']['list'])
+    check(len(server('saveQuestion', codes['team1'], dup)['result']['questions']['list']) == n_before, 'saving the same new question twice keeps one copy')
     check('3' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']}).get('error', ''),
           'a 4th question is refused')
     others = server('teamLogin', codes['team2'])['result']['questions']['list']

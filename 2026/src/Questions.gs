@@ -218,6 +218,9 @@ function saveQuestion(code, q) {
     const sh = questionSheet_();
     const mine = readRows_('Questions').filter(r => String(r.team) === team.id);
     let row = q.id ? mine.find(r => String(r.id) === String(q.id)) : null;
+    if (!q.id) {   // a double click on "save": the same new question again → update it, don't add a copy
+      row = mine.find(r => String(r.bucket) === v.bucket && String(r.title) === v.title && String(r.text) === v.text) || null;
+    }
     if (q.id && !row) throw new Error('השאלה לא נמצאה');
     const max = settings_().maxQuestions;
     if (!row && max && mine.length >= max) throw new Error('אפשר לכתוב עד ' + max + ' שאלות');
