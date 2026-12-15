@@ -182,6 +182,7 @@
   #toast { position:fixed; bottom:18px; left:18px; background:var(--dark); color:#fff; padding:10px 16px; border-radius:10px;
            opacity:0; transition:.2s; pointer-events:none; z-index:6; }
   #toast.on { opacity:1; }
+  #codeView { position:fixed; inset:0; background:#17142faa; display:none; place-items:center; z-index:9; }
   #viewer { position:fixed; inset:0; background:#000c; display:none; place-items:center; z-index:9; cursor:zoom-out; }
   #viewer img { max-width:92vw; max-height:92vh; border-radius:10px; }
   input[type=file].hiddenFile { display:none; }
@@ -376,6 +377,14 @@
 </div>
 <div id="toast"></div>
 <div id="viewer" onclick="this.style.display='none'"><img alt=""></div>
+<div id="codeView" onclick="if (event.target === this) this.style.display='none'">
+  <div class="card" style="max-width:760px;width:92vw">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3 id="codeTitle" style="margin:0"></h3>
+      <button class="btn ghost small" onclick="$('codeView').style.display='none'">סגירה</button></div>
+    <pre id="codeBody" style="background:#17142f;color:#e8e6ff;border-radius:10px;padding:14px;direction:ltr;text-align:left;
+      font-family:'Courier New',monospace;font-size:14px;max-height:65vh;overflow:auto;margin:12px 0 0"></pre>
+  </div>
+</div>
 <input type="file" class="hiddenFile" id="filePick" accept="image/*">
 <div id="cards"></div>
 
@@ -731,12 +740,21 @@ function renderRace() {
         <div class="small">${t.order ? '🏆' : t.rank}</div>
         <div><div class="t">${esc(t.name)}</div></div>
         <div class="rq">${t.room.length ? t.room.map(q => `<span class="${q.solved ? 'ok' : ''}" title="${esc(q.title)} · נכתבה ע״י ${esc(q.team)}">
-            ${bucket(q.bucket).icon} ${esc(q.title)} ${LEVELS[q.level]}${q.hints ? ' · 💡' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + '✗' : ''}</span>`).join('')
+            ${bucket(q.bucket).icon} ${esc(q.title)} ${LEVELS[q.level]}${q.hints ? ' · 💡' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + '✗' : ''}${q.code
+              ? ` · <button class="link" onclick="showCode('${esc(t.id)}','${esc(q.id)}')">📄 הקוד</button>` : ''}</span>`).join('')
             : '<span class="warnq">אין חדר עדיין</span>'}</div>
         <div class="small">${t.room.reduce((a, q) => a + q.level, 0) || '—'}</div>
         <div class="bigpts" title="מנעולים ${t.points.locks} · בריחה ${t.points.escape} · סדר ${t.points.order} · רמזים ${t.points.hints} · שאלות ${t.points.wrote} · לא נפתרו ${t.points.unsolved}">${t.total}</div>
       </div>`).join('')
     : '<div class="empty">אין צוותים.</div>';
+}
+// the code a team shared for a "solve with code" question
+function showCode(teamId, qid) {
+  const t = data.race.teams.find(x => x.id === teamId), q = t && t.room.find(x => x.id === qid);
+  if (!q) return;
+  $('codeTitle').textContent = t.name + ' · ' + q.title;
+  $('codeBody').textContent = q.code;
+  $('codeView').style.display = 'grid';
 }
 function buildRooms(all) {
   if (all && !confirm('לבנות מחדש את כל החדרים? אם המרוץ כבר התחיל, צוותים יקבלו שאלות אחרות.')) return;

@@ -29,7 +29,7 @@ const SHEET_HEADERS = {
   Questions: ['id', 'team', 'bucket', 'level', 'title', 'text', 'code', 'image', 'answer', 'alsoAccept',
               'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated', 'answerType', 'numbers'],
   Rooms:    ['team', 'q1', 'q2', 'q3', 'q4', 'built'],
-  RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct'],
+  RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct', 'code'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],

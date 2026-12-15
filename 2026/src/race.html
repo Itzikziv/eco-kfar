@@ -67,6 +67,9 @@
   .expr .nums { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
   .expr .nums span { min-width:42px; text-align:center; font-size:22px; font-weight:900; background:#12331f; border-radius:10px; padding:6px 10px; }
   .expr .goal { font-size:18px; } .expr .goal b { color:var(--gold); font-size:24px; }
+  .share { margin-top:14px; }
+  .share textarea { width:100%; min-height:110px; font:15px "Courier New", monospace; direction:ltr; text-align:left; padding:10px;
+                    border-radius:10px; border:1px solid var(--line); background:#040a06; color:var(--text); }
   .ops { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   .ops button { padding:6px 14px; font-size:20px; background:#12331f; color:var(--text); border:1px solid var(--line); }
   .hint { background:#2a2410; border:1px solid #5a4b17; color:#ffe7a0; border-radius:10px; padding:8px 12px; margin:6px 0; }
@@ -228,6 +231,7 @@ function renderQuestion() {
   if (!q) { $('question').style.display = 'none'; return; }
   const box = $('question');
   const typed = $('guess') ? $('guess').value : '';
+  const typedCode = $('shareCode') ? $('shareCode').value : null;
   box.style.display = '';
   box.innerHTML = `
     <div class="head"><span>${q.icon} ${esc(q.bucketName)}</span><span>${STARS(q.level)}</span></div>
@@ -248,6 +252,13 @@ function renderQuestion() {
          ${q.expr ? `<div class="ops">${['+', '−', '×', '÷', '(', ')'].map(o => `<button type="button" onclick="typeOp('${o}')">${o}</button>`).join('')}
            <button type="button" onclick="typeOp('⌫')">⌫</button></div>` : ''}
          <div class="msg" id="answerMsg"></div>`}
+    ${q.bucket === 'solve' ? `<div class="share">
+        <div class="dim" style="font-size:14px">📄 הקוד שלכם <b>(לא חובה)</b>: אם תרצו, הדביקו כאן את התוכנית שפתרה את השאלה.
+          ${q.solved ? '' : 'היא נשלחת יחד עם התשובה.'}</div>
+        <textarea id="shareCode" spellcheck="false" placeholder="int sum = 0;&#10;for (...) { ... }"></textarea>
+        ${q.solved ? `<button class="alt" style="margin-top:6px" onclick="shareCode()">שמירת הקוד</button>` : ''}
+        <div class="msg" id="shareMsg">${q.myCode ? '<span class="ok">✔ הקוד נשמר</span>' : ''}</div>
+      </div>` : ''}
     <div class="hints">
       ${q.hints.map((h, i) => `<div class="hint">💡 רמז ${i + 1}: ${esc(h)}</div>`).join('')}
       ${!q.solved && q.hints.length < q.hintsTotal && data.status === 'open'
@@ -255,6 +266,7 @@ function renderQuestion() {
     </div>
     ${q.tries ? `<div class="dim" style="margin-top:8px;font-size:14px">ניסיונות: ${q.tries}</div>` : ''}`;
   if ($('guess')) { $('guess').value = typed; }
+  if ($('shareCode')) $('shareCode').value = typedCode !== null && typedCode !== '' ? typedCode : q.myCode || '';
   if (q.hasImage && !images[q.id]) {
     call('raceImage', token, q.id).then(url => { images[q.id] = url; if (open === q.id) renderQuestion(); });
   }
@@ -265,13 +277,21 @@ function answer() {
   if (!g || data.status !== 'open') return;
   const id = open;
   $('answerMsg').className = 'msg'; $('answerMsg').textContent = 'בודק…';
-  call('raceAnswer', token, id, g).then(d => {
+  const shared = $('shareCode') ? $('shareCode').value : '';
+  call('raceAnswer', token, id, g, shared).then(d => {
     render(d);
     if (!d.correct && $('answerMsg')) {
       $('answerMsg').className = 'msg bad'; $('answerMsg').textContent = '❌ ' + (d.why || 'לא נכון. נסו שוב.');
       $('guess').value = g; $('guess').select();
     }
   }).catch(e => { $('answerMsg').className = 'msg bad'; $('answerMsg').textContent = e; });
+}
+
+function shareCode() {
+  const c = $('shareCode').value.trim();
+  if (!c) return;
+  $('shareMsg').className = 'msg'; $('shareMsg').textContent = 'שומר…';
+  call('raceShareCode', token, open, c).then(render).catch(e => { $('shareMsg').className = 'msg bad'; $('shareMsg').textContent = e; });
 }
 
 // operator buttons for phones (expression questions)

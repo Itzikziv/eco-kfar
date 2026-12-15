@@ -108,9 +108,11 @@ function raceState_() {
     const teams = teams_().map(t => {
       const room = (rooms[t.id] || []).filter(id => qs[id]);
       const mine = log.filter(r => String(r.team) === t.id && room.includes(String(r.question)));
-      const solved = {}, hints = {}, tries = {};
+      const solved = {}, hints = {}, tries = {}, codes = {};
       mine.forEach(r => {
         const q = String(r.question);
+        if (r.code) codes[q] = String(r.code);            // the last code the team shared
+        if (r.kind === 'code') return;
         if (r.kind === 'hint') hints[q] = (hints[q] || 0) + 1;
         else {
           tries[q] = (tries[q] || 0) + 1;
@@ -119,7 +121,7 @@ function raceState_() {
       });
       const done = room.length > 0 && room.every(id => solved[id]);
       const escapedAt = done ? room.map(id => solved[id]).sort().pop() : '';
-      return { id: t.id, name: t.name, room, solved, hints, tries, escapedAt };
+      return { id: t.id, name: t.name, room, solved, hints, tries, codes, escapedAt };
     });
 
     // escape order
@@ -193,7 +195,7 @@ function getRace(token) {
     return { id, bucket: q.bucket, icon: b.icon, bucketName: b.name, level: q.level, title: q.title, text: q.text,
              code: q.code, hasImage: !!q.image, hintsTotal: q.hints.length, hints: q.hints.slice(0, used),
              expr: q.answerType === 'expr' ? { numbers: parseNumbers_(q.numbers), target: q.answer } : null,
-             solved: !!t.solved[id], tries: t.tries[id] || 0 };
+             solved: !!t.solved[id], tries: t.tries[id] || 0, myCode: t.codes[id] || '' };
   });
   return out;
 }
@@ -206,7 +208,8 @@ function raceImage(token, qid) {
   return q ? questionImage_(q) : '';
 }
 
-function raceAnswer(token, qid, guess) {
+// code: optional, "solve with code" questions: the program the team used
+function raceAnswer(token, qid, guess, code) {
   const me = raceTeam_(token);
   const state = raceState_();
   if (state.status === 'before') throw new Error('המרוץ עוד לא התחיל');
@@ -217,13 +220,31 @@ function raceAnswer(token, qid, guess) {
   const q = questions_().find(x => x.id === qid);
   const check = q.answerType === 'expr' ? checkExpr_(guess, q.numbers, q.answer) : { ok: isRightAnswer_(q, guess), why: '' };
   const correct = check.ok;
-  withLock_(() => raceLogSheet_().appendRow([new Date(), me, qid, 'try', cellText_(String(guess || '').slice(0, 60)), correct]));
+  code = q.bucket === 'solve' ? String(code || '').replace(/\s+$/, '').slice(0, 5000) : '';
+  withLock_(() => raceLogSheet_().appendRow([new Date(), me, qid, 'try', cellText_(String(guess || '').slice(0, 60)), correct, cellText_(code)]));
+  if (code) uncache_('race');
   if (correct) uncache_('race');
   const out = getRace(token);
   out.correct = correct;
   out.why = check.why;
   if (!correct) out.room.forEach(r => { if (r.id === qid) r.tries++; });
   return out;
+}
+
+// Share (or update) the code for a "solve with code" question, also after it's solved.
+function raceShareCode(token, qid, code) {
+  const me = raceTeam_(token);
+  const state = raceState_();
+  if (state.status === 'before') throw new Error('המרוץ עוד לא התחיל');
+  const t = state.teams.find(x => x.id === me);
+  if (!t.room.includes(qid)) throw new Error('השאלה לא בחדר שלכם');
+  const q = questions_().find(x => x.id === qid);
+  if (q.bucket !== 'solve') throw new Error('אפשר לשתף קוד רק בשאלות "פותרים עם קוד"');
+  code = String(code || '').replace(/\s+$/, '').slice(0, 5000);
+  if (!code) throw new Error('הקוד ריק');
+  withLock_(() => raceLogSheet_().appendRow([new Date(), me, qid, 'code', '', '', cellText_(code)]));
+  uncache_('race');
+  return getRace(token);
 }
 
 function raceHint(token, qid) {
@@ -260,7 +281,7 @@ function adminRaceData_() {
       rank: board.findIndex(b => b.id === t.id) + 1,
       room: t.room.map(id => qs[id] ? { id, bucket: qs[id].bucket, title: qs[id].title, level: qs[id].level,
                                         team: qs[id].team, solved: !!t.solved[id], hints: t.hints[id] || 0,
-                                        tries: t.tries[id] || 0 } : null).filter(Boolean)
+                                        tries: t.tries[id] || 0, code: t.codes[id] || '' } : null).filter(Boolean)
     }))
   };
 }

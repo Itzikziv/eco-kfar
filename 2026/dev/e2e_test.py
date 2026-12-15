@@ -263,9 +263,18 @@ with sync_playwright() as p:
     e2.screenshot(path=f'{SHOTS}/5c-race-24.png', full_page=True)
     for i, q in enumerate(room):
         e2.evaluate("id => { if (open !== id) openQuestion(id); }", q['id']); e2.wait_for_selector('#guess')
+        if q['bucket'] == 'solve':
+            check(e2.is_visible('#shareCode'), '"solve with code": an optional box for the team\'s code')
+            e2.fill('#shareCode', 'int s = 0; // our solution')
         e2.fill('#guess', ' ' + answers[q['id']].lower() + ' '); e2.click('#question button:has-text("בדיקה")')
         e2.wait_for_function(f"document.querySelectorAll('#locks .lock.solved').length == {i + 1}")
     check(e2.is_visible('#door') and 'ברחתם' in e2.inner_text('#door'), 'all 4 locks: the door opens')
+    rq = [q for t in server('adminGetData', ADMIN)['result']['race']['teams'] if t['name'] == 'Red Team' for q in t['room'] if q['bucket'] == 'solve'][0]
+    check(rq['code'] == 'int s = 0; // our solution', 'the shared code reaches the teacher')
+    sq = [q for q in room if q['bucket'] == 'solve'][0]
+    r = server('raceShareCode', tok2, sq['id'], 'int s = 1; // better')
+    check([q for q in r['result']['room'] if q['id'] == sq['id']][0]['myCode'] == 'int s = 1; // better', 'code can be updated after solving')
+    check('error' in server('raceShareCode', tok2, [q for q in room if q['bucket'] != 'solve'][0]['id'], 'x'), 'code only for "solve with code" questions')
     me = server('getRace', tok2)['result']['me']
     check(me['order'] == 1 and me['points'] == {'locks': 40, 'escape': 10, 'order': 10, 'hints': -2, 'wrote': 9, 'unsolved': 0},
           'points: 40 locks + 10 escape + 10 first − 2 hint + 9 questions = %d' % me['total'])
