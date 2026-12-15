@@ -246,7 +246,7 @@ function render(d) {
       d.items.map(i => `<tr>
         <td>${esc(i.teamName)}</td>
         <td>${i.type === 'game' ? '🎮 משחק' : '🔐 חדר'}</td>
-        <td><a href="${esc(i.url)}" target="_blank">${esc(i.icon)} ${esc(i.title)}</a></td>
+        <td><a href="${esc(i.url)}" target="_blank">${logos[i.team] ? `<img src="${logos[i.team]}" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle">` : ''} ${esc(i.title)}</a></td>
         <td>${i.version}<div class="dim">${when(i.updated)}</div></td>
         <td>${i.type === 'room' ? `<span class="code ltr">${esc(i.answer) || '<span class="pill closed">חסרה</span>'}</span> · <b class="ltr">${esc(i.fragment)}</b>
              ${i.answer ? `<button class="small ghost" onclick="editAnswer('${esc(i.id)}')">שינוי</button>` : ''}` : ''}</td>
