@@ -160,6 +160,14 @@
   .bucketPick button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:3px 8px; font-size:12px; color:var(--dim); }
   .bucketPick button.on { background:var(--accent2); border-color:#cbc6fa; color:var(--accent); font-weight:700; }
 
+  /* ---------- race ---------- */
+  .racerows .row { grid-template-columns:40px minmax(130px,1fr) minmax(320px,3fr) 70px 90px; }
+  .rq { display:flex; gap:6px; flex-wrap:wrap; }
+  .rq span { font-size:12px; padding:4px 8px; border-radius:8px; background:var(--soft); color:var(--text); border:1px solid var(--line); }
+  .rq span.ok { background:var(--green2); border-color:#b8e6c8; color:var(--green); font-weight:700; }
+  .rq span.warnq { background:var(--red2); border-color:#f3c4c4; color:var(--red); }
+  .bigpts { font-size:20px; font-weight:900; color:var(--accent); }
+
   /* ---------- scores ---------- */
   .scores .row { grid-template-columns:120px minmax(150px,1.4fr) minmax(120px,1fr) 110px 90px 90px; }
 
@@ -226,6 +234,7 @@
       <button class="tab" data-tab="teams">👥 צוותים <span class="n" id="nTeams">0</span></button>
       <button class="tab" data-tab="games">🎮 משחקים <span class="n" id="nGames">0</span></button>
       <button class="tab" data-tab="questions">🔐 שאלות <span class="n" id="nQuestions">0</span></button>
+      <button class="tab" data-tab="race">🏁 מרוץ</button>
       <button class="tab" data-tab="scores">🏆 ניקודים <span class="n" id="nScores">0</span></button>
     </div>
 
@@ -241,9 +250,14 @@
             <button class="btn ghost small" onclick="openNow('arcadeOpen')">עכשיו</button>
           </div>
           <div class="field time">
-            <div class="lbl">🔐 מרוץ החדרים</div>
+            <div class="lbl">🔐 תחילת המרוץ</div>
             <input type="datetime-local" id="escapeOpen">
             <button class="btn ghost small" onclick="openNow('escapeOpen')">עכשיו</button>
+          </div>
+          <div class="field time">
+            <div class="lbl">🏁 סיום המרוץ <small style="display:inline">(אחרי הסיום אי אפשר לענות)</small></div>
+            <input type="datetime-local" id="escapeEnd">
+            <button class="btn ghost small" onclick="openNow('escapeEnd')">עכשיו</button>
           </div>
         </div>
 
@@ -319,6 +333,23 @@
         <input type="text" class="search" id="qSearch" placeholder="חיפוש בשאלות…" oninput="renderQuestions()">
       </div>
       <div class="rows qrows" id="qRows"></div>
+    </section>
+
+    <!-- RACE -->
+    <section class="pane" id="pane-race">
+      <div class="toolbar">
+        <div id="raceSummary" class="dim"></div>
+        <div class="grow"></div>
+        <button class="btn" onclick="buildRooms(false)">🏗 בניית חדרים</button>
+        <button class="btn ghost" onclick="buildRooms(true)">🔀 בנייה מחדש של כל החדרים</button>
+        <button class="btn ghost" onclick="openNow('escapeEnd')">🏁 סיום עכשיו</button>
+        <button class="btn danger" onclick="resetRace()">↺ איפוס המרוץ</button>
+      </div>
+      <div class="note">
+        <b>חזרה לפני היום:</b> בונים חדרים ובודקים אותם כאן, פותחים את המרוץ, משחקים עם כמה צוותים, ובסוף "איפוס המרוץ".
+        האיפוס מוחק רק את החדרים, התשובות והזמנים של המרוץ: הצוותים והשאלות נשארים. צוות לניסיון מוחקים בלשונית "צוותים".
+      </div>
+      <div class="rows racerows" id="raceRows"></div>
     </section>
 
     <!-- SCORES -->
@@ -419,7 +450,8 @@ function render(d) {
   const chip = (cls, text) => `<span class="chip ${cls}"><i></i>${text}</span>`;
   $('strip').innerHTML = [
     d.open.game ? chip('on', 'הארקייד פתוח') : chip(s.arcadeOpen ? 'wait' : 'off', s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור'),
-    d.open.room ? chip('on', 'מרוץ החדרים התחיל') : chip(s.escapeOpen ? 'wait' : 'off', s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע'),
+    d.race.status === 'ended' ? chip('off', 'המרוץ נגמר') : d.race.status === 'open' ? chip('on', 'מרוץ החדרים התחיל')
+      : chip(s.escapeOpen ? 'wait' : 'off', s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע'),
     chip(s.freezeGames ? 'off' : 'on', s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה'),
     chip(s.freezeRooms ? 'off' : 'on', s.freezeRooms ? 'כתיבת שאלות סגורה' : 'כתיבת שאלות פתוחה')
   ].join('');
@@ -427,6 +459,7 @@ function render(d) {
   // settings form
   $('arcadeOpen').value = toLocalInput(s.arcadeOpen);
   $('escapeOpen').value = toLocalInput(s.escapeOpen);
+  $('escapeEnd').value = toLocalInput(s.escapeEnd);
   $('uploadGames').checked = !s.freezeGames;
   $('uploadRooms').checked = !s.freezeRooms;
   $('showExamples').checked = s.showExamples;
@@ -442,7 +475,7 @@ function renderLists() {
   $('nGames').textContent = d.items.filter(i => i.type === 'game').length;
   $('nQuestions').textContent = d.questions.length;
   $('nScores').textContent = d.scores.filter(r => !r.test).length;
-  renderTeams(); renderGames(); renderQuestionFilters(); renderQuestions(); renderScoreFilter(); renderScores(); renderCards();
+  renderTeams(); renderGames(); renderQuestionFilters(); renderQuestions(); renderRace(); renderScoreFilter(); renderScores(); renderCards();
 }
 
 const logoBox = (team, name, cls) => logos[team] ? `<img src="${logos[team]}" alt="">`
@@ -450,18 +483,20 @@ const logoBox = (team, name, cls) => logos[team] ? `<img src="${logos[team]}" al
 const match = (q, ...fields) => !q || fields.some(f => String(f || '').toLowerCase().includes(q));
 
 // ---------- settings ----------
-['arcadeOpen', 'escapeOpen', 'uploadGames', 'uploadRooms', 'showExamples', 'shortLink'].forEach(id =>
+['arcadeOpen', 'escapeOpen', 'escapeEnd', 'uploadGames', 'uploadRooms', 'showExamples', 'shortLink'].forEach(id =>
   $(id).addEventListener('input', () => $('saveBar').classList.add('on')));
 
 function settingsFromForm() {
   const iso = v => v ? new Date(v).toISOString() : '';   // the browser's local time → ISO
-  return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value),
+  return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value), escapeEnd: iso($('escapeEnd').value),
            freezeGames: !$('uploadGames').checked, freezeRooms: !$('uploadRooms').checked,
            showExamples: $('showExamples').checked, shortLink: $('shortLink').value.trim() };
 }
 function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
 function openNow(field) {
-  if (!confirm(field === 'arcadeOpen' ? 'לפתוח את הארקייד לכולם עכשיו?' : 'להתחיל את מרוץ החדרים עכשיו?')) return;
+  const ask = { arcadeOpen: 'לפתוח את הארקייד לכולם עכשיו?', escapeOpen: 'להתחיל את מרוץ החדרים עכשיו?',
+                escapeEnd: 'לסיים את המרוץ עכשיו? אחרי הסיום אי אפשר לענות.' }[field];
+  if (!confirm(ask)) return;
   $(field).value = toLocalInput(new Date().toISOString());
   saveSettings();
 }
@@ -511,6 +546,7 @@ function renderTeams() {
         <button class="btn ghost small" onclick="editing='${id}';renderTeams()">✏️ עריכה</button>
         <button class="btn ghost small" onclick="printCards('${id}')">🖨 כרטיס</button>
         <button class="btn ghost small" onclick="newCode('${id}')">🔑 קוד חדש</button>
+        <button class="btn ghost small" style="color:var(--red);border-color:#f3c4c4" onclick="deleteTeam('${id}')">🗑 מחיקה</button>
       </div>
     </div>`;
   }).join('') : `<div class="empty">${data.teams.length ? 'לא נמצא צוות.' : 'עוד אין צוותים. לחצו "+ הוספת צוותים".'}</div>`;
@@ -668,6 +704,43 @@ function toggleQ(id) {
     run('adminGetQuestionImage', id).then(url => { qImages[id] = url; renderQuestions(); });
   }
   renderQuestions();
+}
+
+// ---------- the race ----------
+function renderRace() {
+  const r = data.race;
+  const st = { before: 'עוד לא התחיל', open: 'פתוח', ended: 'נגמר' }[r.status];
+  const sums = r.teams.filter(t => t.room.length).map(t => t.room.reduce((a, q) => a + q.level, 0));
+  const short = r.teams.filter(t => t.room.length && t.room.length < 4).length;
+  $('raceSummary').innerHTML = `המרוץ: <b>${st}</b> · חדרים: ${r.built} מתוך ${r.teams.length} צוותים` +
+    (sums.length ? ` · רמת חדר: ${Math.min(...sums)}–${Math.max(...sums)}` : '') +
+    (short ? ` · <span style="color:var(--red)">${short} חדרים עם פחות מ-4 שאלות (חסרות שאלות בקטגוריה)</span>` : '');
+  const list = r.teams.slice().sort((a, b) => a.rank - b.rank);
+  $('raceRows').innerHTML = list.length
+    ? '<div class="row head"><div>#</div><div>צוות</div><div>החדר</div><div>רמה</div><div>נקודות</div></div>' +
+      list.map(t => `<div class="row">
+        <div class="small">${t.order ? '🏆' : t.rank}</div>
+        <div><div class="t">${esc(t.name)}</div></div>
+        <div class="rq">${t.room.length ? t.room.map(q => `<span class="${q.solved ? 'ok' : ''}" title="${esc(q.title)} · נכתבה ע״י ${esc(q.team)}">
+            ${bucket(q.bucket).icon} ${esc(q.title)} ${LEVELS[q.level]}${q.hints ? ' · 💡' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + '✗' : ''}</span>`).join('')
+            : '<span class="warnq">אין חדר עדיין</span>'}</div>
+        <div class="small">${t.room.reduce((a, q) => a + q.level, 0) || '—'}</div>
+        <div class="bigpts" title="מנעולים ${t.points.locks} · בריחה ${t.points.escape} · סדר ${t.points.order} · רמזים ${t.points.hints} · שאלות ${t.points.wrote} · לא נפתרו ${t.points.unsolved}">${t.total}</div>
+      </div>`).join('')
+    : '<div class="empty">אין צוותים.</div>';
+}
+function buildRooms(all) {
+  if (all && !confirm('לבנות מחדש את כל החדרים? אם המרוץ כבר התחיל, צוותים יקבלו שאלות אחרות.')) return;
+  act('adminBuildRooms', all);
+}
+function resetRace() {
+  if (!confirm('לאפס את המרוץ? החדרים, התשובות והרמזים של המרוץ יימחקו, והמרוץ יחזור ל"לא התחיל". הצוותים והשאלות נשארים.')) return;
+  act('adminResetRace');
+}
+function deleteTeam(id) {
+  const t = data.teams.find(x => x.id === id);
+  if (!confirm('למחוק את הצוות "' + t.name + '"? גם השאלות שלו יימחקו. אי אפשר לבטל.')) return;
+  act('adminDeleteTeam', id);
 }
 
 function toggleBucket(teamId, b) {

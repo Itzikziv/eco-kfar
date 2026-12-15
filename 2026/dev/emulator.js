@@ -29,6 +29,7 @@ class Sheet {
   getName() { return this.name; }
   appendRow(r) { this.rows.push(r.map(storeValue)); return this; }
   deleteRow(n) { this.rows.splice(n - 1, 1); return this; }
+  deleteRows(n, k) { this.rows.splice(n - 1, k); return this; }
   getLastRow() { return this.rows.length; }
   setFrozenRows() {}
   getDataRange() {

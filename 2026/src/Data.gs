@@ -16,6 +16,8 @@
  *   Attempts  every escape-room guess
  *   Escapes   teams that opened the final door
  *   Questions the escape-race questions the teams write (with answers: TEACHER ONLY)
+ *   Rooms     each team's room in the race: 4 question ids
+ *   RaceLog   every answer and every hint in the race
  *
  * SPEED: Apps Script runs at most 30 requests at the same time for the
  * account that deploys it. So pages and lobbies never read the sheet
@@ -26,6 +28,8 @@ const SHEET_HEADERS = {
   Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo', 'buckets'],
   Questions: ['id', 'team', 'bucket', 'level', 'title', 'text', 'code', 'image', 'answer', 'alsoAccept',
               'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated'],
+  Rooms:    ['team', 'q1', 'q2', 'q3', 'q4', 'built'],
+  RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],
@@ -68,6 +72,7 @@ function settings_() {
     return {
       arcadeOpen: p.ARCADE_OPEN || '',          // ISO time, '' = not set (closed)
       escapeOpen: p.ESCAPE_OPEN || '',
+      escapeEnd: p.ESCAPE_END || '',           // the race ends: no more answers
       freezeGames: p.FREEZE_GAMES === '1',      // no more game uploads
       freezeRooms: p.FREEZE_ROOMS === '1',
       showExamples: p.SHOW_EXAMPLES !== '0',    // example games/rooms in the lobbies
@@ -159,7 +164,7 @@ function uncache_(...keys) {
 }
 
 function clearAllCache_() {
-  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape', 'questions');
+  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape', 'questions', 'race');
 }
 
 // Big texts (uploaded HTML files) are cached in pieces: one cache value is limited to 100KB.

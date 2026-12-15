@@ -39,12 +39,6 @@ def write_tmp(name, text):
     return p
 
 game_html = open(os.path.join(ROOT, 'templates/game.html')).read()
-room_tpl = open(os.path.join(ROOT, 'templates/room.html')).read()
-room_files = {
-    'team1': write_tmp('room1.html', room_tpl.replace("const TITLE = 'חדר 0: הדלת';", "const TITLE = 'חדר הכחולים';")),
-    'team2': write_tmp('room2.html', open(os.path.join(ROOT, 'examples/rooms/caesar.html')).read()),
-    'team3': write_tmp('room3.html', open(os.path.join(ROOT, 'examples/rooms/binary.html')).read()),
-}
 game_file = write_tmp('game1.html', game_html)
 
 with sync_playwright() as p:
@@ -96,9 +90,6 @@ with sync_playwright() as p:
     t1.fill('#gameAi', 'Claude. "make the target smaller each time". It forgot pointerdown; we fixed it.')
     t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
     check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
-    # (the old HTML rooms: still used by the race until it is rebuilt around the questions)
-    r = server('uploadItem', codes['team1'], 'room', {'title': 'חדר הכחולים', 'answer': 'open sesame'}, open(room_files['team1']).read())
-    check(r['result']['room']['hasAnswer'], 'team1 room uploaded with an answer')
 
     print('2b. escape-race questions: the team writes them in a form')
     t1.click('#qNew'); t1.wait_for_selector('#qEditor', state='visible')
@@ -148,12 +139,9 @@ with sync_playwright() as p:
     check(tv['version'] == 2 and tv['title'] == 'פגעו במטרה' and tv['story'].startswith('חייזר'), 'new version keeps the details')
     check('error' in server('saveItemDetails', codes['team2'], 'game', {'title': 'x'}), "can't save details before the first upload")
 
-    for name, ans in [('team2', 'BYTE'), ('team3', 'GREEN')]:
-        r = server('uploadItem', codes[name], 'room', {'title': 'חדר ' + name, 'answer': ans}, open(room_files[name]).read())
-        check('result' in r and r['result']['room']['hasAnswer'], f'{name} room uploaded')
     bad = server('uploadItem', codes['team2'], 'game', {'title': 'x'}, '<html><body>no game here</body></html>')
     check('gameOver' in bad.get('error', ''), 'a game file without gameOver() is refused')
-    check(server('uploadItem', 'NOPE12', 'room', {'title': 'x'}, room_tpl).get('error') == 'קוד הצוות לא נכון', 'wrong team code is refused')
+    check(server('uploadItem', 'NOPE12', 'game', {'title': 'x'}, game_html).get('error') == 'קוד הצוות לא נכון', 'wrong team code is refused')
 
     print('3. before the opening: hidden from everyone else')
     flush()
@@ -195,49 +183,66 @@ with sync_playwright() as p:
     check('Omer' in grid and 'דנה' not in grid, 'leaderboard: the real score, not the test score')
     pub.screenshot(path=f'{SHOTS}/3-arcade-open.png', full_page=True)
 
-    print('6. escape lobby before the race')
+    print('6. the race: questions, rooms, before the start')
+    Q = lambda b, lvl, t, ans: {'bucket': b, 'level': lvl, 'title': t, 'text': 'שאלה ' + t, 'answer': ans,
+                                'hints': ['רמז א', 'רמז ב'], 'solution': 'code' if b == 'solve' else ''}
+    for name, qs in [('team2', [Q('codes', 2, 'צופן', 'BYTE'), Q('logic', 1, 'סדרה', '30'), Q('solve', 3, 'סכום', '214216')]),
+                     ('team3', [Q('read', 2, 'לולאה', '15'), Q('logic', 2, 'גילים', 'dana'), Q('solve', 2, 'ספרות', '7')])]:
+        for q in qs:
+            check('result' in server('saveQuestion', codes[name], q), f'{name} writes "{q["title"]}"')
     e2 = new_page(430, 900)
     e2.goto(BASE + '?page=escape')
-    e2.fill('#teamCode', codes['team2']); e2.click('button:has-text("כניסה")'); e2.wait_for_selector('#meLine', state='visible')
-    check('Red Team' in e2.inner_text('#meLine'), 'team logs in to the escape lobby')
-    check(e2.is_visible('#closed') and not e2.is_visible('#raceSection'), 'race rooms hidden before the start')
-    check('החדר שלכם' in e2.inner_text('#mine'), 'own room shown for testing')
-    e2.screenshot(path=f'{SHOTS}/4-escape-before.png', full_page=True)
+    e2.fill('#codeInput', codes['team2']); e2.click('button:has-text("כניסה")'); e2.wait_for_selector('#teamBox', state='visible')
+    check('Red Team' in e2.inner_text('#teamName'), 'team logs in to the race')
+    check(e2.is_visible('#before') and not e2.is_visible('#raceBox'), 'before the start: rules, no questions')
+    tok2 = server('raceLogin', codes['team2'])['result']['token']
+    check(server('getRace', tok2)['result']['room'] == [], 'the room stays hidden before the start')
+    e2.screenshot(path=f'{SHOTS}/4-race-before.png', full_page=True)
+    adm.click('.tab[data-tab=race]'); adm.click('button:has-text("בניית חדרים")'); adm.wait_for_timeout(500)
+    race = server('adminGetData', ADMIN)['result']['race']
+    check(race['built'] == 3 and all(len(t['room']) == 4 for t in race['teams']), 'teacher builds 3 rooms of 4 questions')
+    check(all(q['team'] != t['id'] for t in race['teams'] for q in t['room']), "no team gets its own question")
+    check(all(sorted(q['bucket'] for q in t['room']) == ['codes', 'logic', 'read', 'solve'] for t in race['teams']), 'one question from each bucket')
+    adm.screenshot(path=f'{SHOTS}/5-admin-race.png', full_page=True)
 
     print('7. the race')
-    adm.click('.field:has(#escapeOpen) button'); adm.wait_for_timeout(500)
+    adm.click('.tab[data-tab=settings]'); adm.click('.field:has(#escapeOpen) button'); adm.wait_for_timeout(500)
     flush()
-    e2.reload(); e2.wait_for_selector('#raceSection', state='visible')
-    rooms = e2.inner_text('#rooms')
-    check('חדר הכחולים' in rooms and 'חדר team3' in rooms and 'חדר team2' not in rooms, 'race shows the other teams\' rooms, not its own')
-    links = e2.eval_on_selector_all('#rooms a', 'as => as.map(a => a.href)')
-    frags = []
-    for url, wrong, right in [(links[0], 'abc', 'Open Sesame'), (links[1], 'BLUE', 'green')]:
-        r = new_page(430, 900); r.goto(url); r.wait_for_timeout(300)
-        check('Red Team' in r.inner_text('#teamLine'), 'room shows the playing team')
-        r.fill('#guess', wrong); r.click('text=שלחו'); r.wait_for_function("document.getElementById('result').textContent.includes('נדחתה')")
-        r.fill('#guess', right); r.click('text=שלחו'); r.wait_for_selector('.fragment')
-        frags.append(r.inner_text('.fragment'))
-        if len(frags) == 1: r.screenshot(path=f'{SHOTS}/5-room-solved.png', full_page=True)
-    check(all(len(f) == 1 for f in frags), 'fragments received: ' + ''.join(frags))
-    # a room token only works for its own room
-    t_room1 = re.search(r'[?&]t=([^&]+)', links[0]).group(1)
-    r = server('checkAnswer', 't03', t_room1, 'GREEN')
-    check('error' in r, "a token for one room doesn't work in another room")
-    check('error' in server('checkMaster', t_room1, ''.join(frags)), "a room token can't open the final door")
+    e2.reload(); e2.wait_for_selector('#raceBox', state='visible')
+    check(e2.locator('#locks .lock').count() == 4, 'the team sees 4 locks')
+    answers = {q['id']: q['answer'] for q in server('adminGetData', ADMIN)['result']['questions']}
+    check('"answer"' not in json.dumps(server('getRace', tok2)['result']), 'no answers reach the race page')
+    room = server('getRace', tok2)['result']['room']
+    e2.click('#locks .lock >> nth=0'); e2.wait_for_selector('#guess')
+    e2.fill('#guess', 'wrong'); e2.click('#question button:has-text("בדיקה")')
+    e2.wait_for_function("document.getElementById('answerMsg') && document.getElementById('answerMsg').textContent.includes('לא נכון')")
+    check(True, 'a wrong answer is refused')
+    e2.click('#question button:has-text("רמז 1")'); e2.wait_for_function("document.querySelector('#question .hint')")
+    check('רמז 1:' in e2.inner_text('#question .hint'), 'a hint opens')
+    e2.screenshot(path=f'{SHOTS}/5b-race-question.png', full_page=True)
+    for i, q in enumerate(room):
+        if i: e2.click(f'#locks .lock >> nth={i}'); e2.wait_for_selector('#guess')
+        e2.fill('#guess', ' ' + answers[q['id']].lower() + ' '); e2.click('#question button:has-text("בדיקה")')
+        e2.wait_for_function(f"document.querySelectorAll('#locks .lock.solved').length == {i + 1}")
+    check(e2.is_visible('#door') and 'ברחתם' in e2.inner_text('#door'), 'all 4 locks: the door opens')
+    me = server('getRace', tok2)['result']['me']
+    check(me['order'] == 1 and me['points'] == {'locks': 40, 'escape': 10, 'order': 10, 'hints': -2, 'wrote': 9, 'unsolved': 0},
+          'points: 40 locks + 10 escape + 10 first − 2 hint + 9 questions = %d' % me['total'])
+    e2.screenshot(path=f'{SHOTS}/6-race-done.png', full_page=True)
+    tok1 = server('raceLogin', codes['team1'])['result']['token']
+    r1 = server('getRace', tok1)['result']['room']
+    server('raceAnswer', tok1, r1[0]['id'], answers[r1[0]['id']])
+    not_mine = [q['id'] for q in room if q['id'] not in [x['id'] for x in r1]]
+    if not_mine: check('error' in server('raceAnswer', tok1, not_mine[0], 'x'), "a team can't answer a question outside its room")
+    check('error' in server('raceAnswer', 'bad.race.token', r1[1]['id'], 'x'), 'a fake token is refused')
     flush()
-    e2.reload(); e2.wait_for_selector('#doorSection', state='visible')
-    e2.fill('#code', 'ZZ'); e2.click('text=פתחו'); e2.wait_for_function("document.getElementById('doorMsg').textContent.includes('נדחתה')")
-    e2.fill('#code', ''.join(frags).lower()); e2.click('text=פתחו'); e2.wait_for_function("document.getElementById('doorMsg').textContent.includes('ברחתם')")
-    check(True, 'final door opens with the right master code')
-    e2.wait_for_timeout(500)
-    check('ברחו' in e2.inner_text('#board'), 'board shows the escape')
-    e2.screenshot(path=f'{SHOTS}/6-escape-done.png', full_page=True)
+    board = server('getRaceBoard')['result']['board']
+    check([b['name'] for b in board][:2] == ['Red Team', 'הכחולים'], 'board: ordered by points')
 
     print('8. teacher controls')
     adm.reload(); adm.wait_for_selector('#dash', state='visible')
     adm.click('.tab[data-tab=questions]')
-    check('מה מודפס בסוף?' in adm.inner_text('#qRows') and adm.inner_text('#nQuestions') == '3', 'questions tab lists the questions')
+    check('מה מודפס בסוף?' in adm.inner_text('#qRows') and adm.inner_text('#nQuestions') == '9', 'questions tab lists the questions')
     adm.click('#qRows button:has-text("תצוגה") >> nth=0'); adm.wait_for_timeout(200)
     check('חברו 1+2+3+4' in adm.inner_text('#qRows .qv.on') or 'h' in adm.inner_text('#qRows .qv.on'), 'teacher sees the answer and hints')
     adm.screenshot(path=f'{SHOTS}/0-admin-questions.png', full_page=True)
@@ -263,11 +268,10 @@ with sync_playwright() as p:
     adm.click('.tab[data-tab=scores]'); adm.wait_for_timeout(200)
     check('Omer' in adm.inner_text('#scoreRows') and 'דנה' not in adm.inner_text('#scoreRows'), 'scores tab: real scores, tests hidden')
     adm.click('label.sw:has(#showTests) span'); check('דנה' in adm.inner_text('#scoreRows'), 'scores tab: tests on request')
-    check('נסגר' in server('uploadItem', codes['team1'], 'room', {'title': 'x'}, room_tpl).get('error', ''), 'frozen: room uploads refused')
     adm.screenshot(path=f'{SHOTS}/7-admin.png', full_page=True)
 
     print('9. downloads and phone size')
-    check('PLATFORM.checkAnswer' in get('/exec?download=room') and 'gameOver' in get('/exec?download=game'), 'templates download')
+    check('gameOver' in get('/exec?download=game'), 'game template downloads')
     home = new_page(390, 800); home.goto(BASE); home.screenshot(path=f'{SHOTS}/8-home-phone.png', full_page=True)
 
     print('10. logos, group photos and the big screen')
@@ -298,11 +302,11 @@ with sync_playwright() as p:
     ph = server('showGetPhoto', ADMIN, 't01')['result']
     check(ph.startswith('data:image/jpeg'), 'teacher gets the photo (JPEG, %d chars)' % len(ph))
     check(all('data:image/jpeg' not in json.dumps(server(f, *a)['result']) for f, a in
-              [('getArcadeData', []), ('getEscapeData', ['']), ('getTeamLogos', [])]), 'photo never reaches the public lobbies')
+              [('getArcadeData', []), ('getRaceBoard', []), ('getTeamLogos', [])]), 'photo never reaches the public lobbies')
     t1.reload(); t1.wait_for_selector('#dash', state='visible')
     check(t1.is_visible('#teamLogo') and t1.is_visible('#teamPhoto'), 'team area shows its own logo and photo')
     e2.reload(); e2.wait_for_timeout(800)
-    check(e2.locator('#board img.tlogo').count() + e2.locator('#rooms img.tlogo').count() >= 1, 'escape lobby shows the logo')
+    check(e2.locator('#board img').count() >= 1, 'race board shows the logo')
     big = new_page(1600, 900)
     big.goto(BASE + '?page=show#teams')
     big.fill('#codeInput', ADMIN); big.click('#login button'); big.wait_for_timeout(1800)
@@ -339,6 +343,23 @@ with sync_playwright() as p:
     tv = server('teamLogin', codes['team1'])['result']['game']
     check(tv['story'].startswith('חייזר') and 'עומר' in tv['credits'], 'story and "who did what" are saved')
     check('guide-game' in t1.get_attribute('#guideLink', 'href'), 'team area links to the guide')
+
+    print('12. the end of the race, and the reset after a dry run')
+    adm.reload(); adm.wait_for_selector('#dash', state='visible'); adm.click('.tab[data-tab=race]')
+    adm.click('#pane-race button:has-text("סיום עכשיו")'); adm.wait_for_timeout(500)
+    check('המרוץ נגמר' in adm.inner_text('#strip'), 'teacher ends the race')
+    check('נגמר' in server('raceAnswer', tok1, r1[1]['id'], answers[r1[1]['id']]).get('error', ''), 'no answers after the end')
+    flush()
+    board = server('getRaceBoard')['result']['board']
+    check(any(b['points']['unsolved'] < 0 for b in board), 'after the end: −3 for questions nobody solved')
+    adm.click('#pane-race button:has-text("איפוס המרוץ")'); adm.wait_for_timeout(500)
+    d = server('adminGetData', ADMIN)['result']
+    check(d['race']['status'] == 'before' and d['race']['built'] == 0 and len(d['questions']) == 9 and len(d['teams']) == 3,
+          'reset: race back to the start, teams and questions kept')
+    check(all(b['points']['locks'] == 0 for b in server('getRaceBoard')['result']['board']), 'reset: no race points left')
+    adm.click('.tab[data-tab=teams]'); adm.click('#teamGrid .team >> nth=2 >> button:has-text("מחיקה")'); adm.wait_for_timeout(500)
+    d = server('adminGetData', ADMIN)['result']
+    check(len(d['teams']) == 2 and len(d['questions']) == 6, 'deleting a practice team removes its questions')
     browser.close()
 
 print('\nsheet reads:', stats()['counters'])

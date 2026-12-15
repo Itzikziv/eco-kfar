@@ -1,17 +1,15 @@
 <script>
 /* =====================================================================
-   PLATFORM — injected by the platform into every game and room page.
-   This is the ONLY way a game or a room talks to the platform.
+   PLATFORM — injected by the platform into every game page.
+   This is the ONLY way a game talks to the platform.
    (Opened by double-click on your computer, PLATFORM doesn't exist.)
 
-   PLATFORM.kind        'game' or 'room'
-   PLATFORM.id          the game/room id
+   PLATFORM.kind        'game'
+   PLATFORM.id          the game id
    PLATFORM.test        true = test mode: nothing counts
-   PLATFORM.teamName    rooms: the team that is playing ('' if none)
    PLATFORM.lobbyUrl    link back to the lobby
 
    PLATFORM.saveScore(player, score, done)   games: done(error, { test })
-   PLATFORM.checkAnswer(guess, done)         rooms: done(error, { correct, fragment })
    ===================================================================== */
 (function () {
   var cfg = window.__PLATFORM_CFG || {};
@@ -34,9 +32,6 @@
     lobbyUrl: cfg.lobbyUrl,
     saveScore: function (player, score, done) {
       call('submitScore', [cfg.id, String(player || ''), Number(score), cfg.token], done);
-    },
-    checkAnswer: function (guess, done) {
-      call('checkAnswer', [cfg.id, cfg.token, String(guess || '')], done);
     }
   });
 

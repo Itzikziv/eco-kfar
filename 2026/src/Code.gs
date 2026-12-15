@@ -4,23 +4,22 @@
  * One web app serves every page:
  *   <url>                    home page
  *   <url>?page=arcade        arcade lobby
- *   <url>?page=escape        escape-room lobby
+ *   <url>?page=escape        the escape race (team code)
  *   <url>?page=team          team area: upload and test (team code)
  *   <url>?page=admin         teacher page (teacher code)
  *   <url>?page=guide-game    the instructions for building a game
  *   <url>?page=show          the big screen: team slideshow + live scoreboard (teacher code)
  *   <url>?game=<id>          a game   (&t=<token> for a team's own test link)
- *   <url>?room=<id>          a room   (&t=<token>, given by the escape lobby)
- *   <url>?download=game|room the starting template, as a file
+ *   <url>?download=game      the game template, as a file
  *
- * Every game and room page gets the PLATFORM object (platform.html) injected
+ * Every game page gets the PLATFORM object (platform.html) injected
  * at the top of its <head>. That object is the only way a game or room talks
  * to the platform. See student/README.md.
  */
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.download === 'game' || p.download === 'room') {
+  if (p.download === 'game') {
     // the starting templates, as files to download
     return ContentService.createTextOutput(HtmlService.createHtmlOutputFromFile('templates/' + p.download).getContent())
       .setMimeType(ContentService.MimeType.TEXT)
@@ -28,9 +27,8 @@ function doGet(e) {
   }
   let out;
   if (p.game) out = servePiece_('game', p.game, p.t);
-  else if (p.room) out = servePiece_('room', p.room, p.t);
   else if (p.page === 'arcade') out = page_('arcade/lobby', 'הארקייד');
-  else if (p.page === 'escape') out = page_('escape/lobby', 'בריחה מהמעבדה');
+  else if (p.page === 'escape') out = page_('race', 'בריחה מהמעבדה');
   else if (p.page === 'team') out = page_('team', 'אזור הצוותים');
   else if (p.page === 'admin') out = page_('admin', 'עמוד המורה');
   else if (p.page === 'show') out = page_('show', 'יום מדעי המחשב');

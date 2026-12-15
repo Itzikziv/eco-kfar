@@ -137,7 +137,7 @@
 
 <div class="mode" id="scoresMode">
   <div id="scores">
-    <div class="race"><h2>🔐 מרוץ החדרים</h2><div id="race"></div></div>
+    <div class="race"><h2>🔐 מרוץ החדרים · נקודות</h2><div id="race"></div></div>
     <div class="arcade"><h2>🎮 מובילי הארקייד</h2><div id="arcade"></div></div>
   </div>
 </div>
@@ -260,8 +260,7 @@ function renderTeam(t, i, n) {
     $('name').textContent = t.name;
     $('members').textContent = t.members.split(/\s*,\s*/).filter(Boolean).join(' · ');
     const g = games.find(x => x.team === t.id);
-    const r = escape && escape.rooms.find(x => x.team === t.id);
-    $('made').textContent = [g ? '🎮 ' + g.title : '', r ? '🔐 ' + r.title : ''].filter(Boolean).join('   ');
+    $('made').textContent = g ? '🎮 ' + g.title : '';
     dots('tdots', i, n);
   }));
 }
@@ -299,7 +298,7 @@ function when(iso) {
 
 // ---------- scoreboard ----------
 function refreshScores() {
-  Promise.all([call('getEscapeData', ''), call('getArcadeData')]).then(([e, a]) => {
+  Promise.all([call('getRaceBoard'), call('getArcadeData')]).then(([e, a]) => {
     escape = e; arcade = a;
     renderScores();
   }).catch(() => {});
@@ -321,15 +320,16 @@ function renderScores() {
   if (!escape || !arcade) return;
   // the race
   let race = '';
-  if (!escape.open) race = `<div class="countdown">${esc(countdownText(escape.opensAt) || 'עוד לא התחיל')}</div>`;
-  const rows = escape.board.slice(0, 10);
+  if (escape.status === 'before') race = `<div class="countdown">${esc(countdownText(escape.opensAt) || 'עוד לא התחיל')}</div>`;
+  if (escape.status === 'ended') race = '<div class="countdown">🏁 המרוץ נגמר</div>';
+  const rows = escape.status === 'before' ? [] : escape.board.slice(0, 10);
   race += rows.length
     ? rows.map((t, i) => `<div class="rowT ${t.escaped ? 'escaped' : ''}">
-        <div class="rank">${t.escaped ? '🏆' : i + 1}</div>${logoTag(t.id, t.name)}
-        <div class="n"><bdi>${esc(t.name)}</bdi></div>
-        <div class="bar"><i style="width:${t.total ? Math.round(100 * t.count / t.total) : 0}%"></i></div>
-        <div class="cnt">${t.escaped ? t.minutes + ' דק׳' : t.count + '/' + t.total}</div></div>`).join('')
-    : (escape.open ? '<div class="empty">אף קבוצה עוד לא פתרה חדר.</div>' : '');
+        <div class="rank">${i + 1}</div>${logoTag(t.id, t.name)}
+        <div class="n"><bdi>${esc(t.name)}</bdi>${t.escaped ? ' 🏆' : ''}</div>
+        <div class="bar"><i style="width:${t.size ? Math.round(100 * t.locks / t.size) : 0}%"></i></div>
+        <div class="cnt">${t.total}</div></div>`).join('')
+    : '';
   $('race').innerHTML = race;
 
   // arcade leaders: the best score of each team game

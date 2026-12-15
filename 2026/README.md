@@ -7,7 +7,7 @@ on the site itself; the files go to the teacher's Drive, never to this repo.
 |---|---|
 | `<web app URL>` | Home |
 | `<web app URL>?page=arcade` | Arcade lobby: game cabinets + live top 5 |
-| `<web app URL>?page=escape` | Escape lobby: team login, rooms, live board, the final door |
+| `<web app URL>?page=escape` | The escape race: team login, 4 locks, hints, live points |
 | `<web app URL>?page=team` | Team area: upload and test (team code) |
 | `<web app URL>?page=admin` | Teacher page (teacher code) |
 | `<web app URL>?page=show` | The big screen, for the projector (teacher code) |
@@ -32,8 +32,12 @@ on the site itself; the files go to the teacher's Drive, never to this repo.
 - **Hidden until the opening.** Two opening times: the arcade and the escape race.
   Before an opening, a team sees only its own game/room (from the team area), with a "test mode" badge,
   and nothing it does counts. The teacher sees everything, always.
-- **The race.** A team plays every other team's room. Its master code = the fragments of those rooms,
-  in the order the lobby shows them. The time counts from the race opening.
+- **The escape race.** Teams write 1–3 questions each (form in the team area, 4 buckets; see
+  `cs_day_2027/ESCAPE_DESIGN.md` in the teaching project). The teacher builds the rooms (or they are built when the
+  race opens): one question per bucket, never the team's own, the same total level. Teams answer on `?page=escape`.
+  Points: +10 a lock, +10 escaping, escape order 10…1, −2 a hint, +3 a question written (up to 3), −3 a question nobody
+  solved (after the race ends). The teacher's race tab shows every room and its progress, ends the race, and resets
+  it after a dry run (teams and questions stay).
 - **Teacher controls.** Opening times (or "open now"), closing uploads (games and rooms separately),
   showing or hiding the example games/rooms, hiding a game/room, changing a room's answer,
   hiding a score (rude name or cheating), reading each team's AI log.
@@ -69,14 +73,15 @@ src/                exactly what goes to Apps Script
   Teams.gs          teams, codes, signed tokens
   Items.gs          uploads (Drive), who sees what, the team area
   Arcade.gs         scores, the arcade lobby
-  Escape.gs         answers, the escape lobby, the final door
+  Questions.gs      the race questions: the team form, buckets, the teacher's review
+  Race.gs           rooms, answers, hints, points, reset
   Admin.gs          the teacher page
   Media.gs          team logos and group photos, the big screen's data
   Examples.gs       the list of example games and rooms
   platform.html     the PLATFORM object
-  home.html, team.html, admin.html, show.html, arcade/lobby.html, escape/lobby.html
-  templates/        the starting templates for teams
-  examples/         example games and rooms (public: their answers are in Examples.gs)
+  home.html, team.html, admin.html, show.html, race.html, guide-game.html, arcade/lobby.html
+  templates/        the game template for teams
+  examples/         example games
 student/README.md   the rules for students (Hebrew)
 dev/                local emulator + end-to-end test (not pushed)
 ```

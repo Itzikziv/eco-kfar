@@ -37,6 +37,7 @@ function adminGetData(code) {
                                buckets: t.buckets })),
     buckets: BUCKETS,
     questions: adminQuestionsData_(),
+    race: adminRaceData_(),
     items,
     scores: scores.slice(-300).reverse().map(r => ({
       row: r._row, time: r.time ? new Date(r.time).toISOString() : '', game: String(r.game),
@@ -45,7 +46,7 @@ function adminGetData(code) {
   };
 }
 
-// s: { arcadeOpen, escapeOpen (ISO or ''), freezeGames, freezeRooms, showExamples, shortLink }
+// s: { arcadeOpen, escapeOpen, escapeEnd (ISO or ''), freezeGames, freezeRooms, showExamples, shortLink }
 function adminSaveSettings(code, s) {
   requireAdmin_(code);
   const iso = v => {
@@ -57,6 +58,7 @@ function adminSaveSettings(code, s) {
   PropertiesService.getScriptProperties().setProperties({
     ARCADE_OPEN: iso(s.arcadeOpen),
     ESCAPE_OPEN: iso(s.escapeOpen),
+    ESCAPE_END: iso(s.escapeEnd),
     FREEZE_GAMES: s.freezeGames ? '1' : '0',
     FREEZE_ROOMS: s.freezeRooms ? '1' : '0',
     SHOW_EXAMPLES: s.showExamples ? '1' : '0',
