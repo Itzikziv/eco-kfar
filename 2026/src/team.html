@@ -238,8 +238,8 @@
                   </div>
                   <div class="qanswer"><input type="text" id="edAnswerDemo" placeholder="כאן הפותרים יקלידו את התשובה" disabled><button disabled>בדיקה</button></div>
                   <div class="edHints">
-                    <div class="edLbl">💡 רמזים: הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
-                    <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (חובה)">
+                    <div class="edLbl">💡 רמזים (לא חובה, עד 3): הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
+                    <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (לא חובה)">
                     <input type="text" id="qHint2" maxlength="300" placeholder="רמז 2 (לא חובה)">
                     <input type="text" id="qHint3" maxlength="300" placeholder="רמז 3 (לא חובה)">
                   </div>
@@ -761,7 +761,6 @@ function saveQ() {
   if (!q.title) return say('חסרה כותרת (בראש הכרטיס).', 'bad');
   if (!q.text) return say('חסר נוסח השאלה (בכרטיס).', 'bad');
   if (ui.code && ui.code.required && !q.code.trim()) return say('חסר: ' + ui.code.label.replace(/^\S+\s/, '') + '.', 'bad');
-  if (!q.hints.length) return say('צריך לפחות רמז אחד (בכרטיס, למטה).', 'bad');
   if (q.answerType === 'expr') {
     if (!q.numbers) return say('חסרים המספרים (בכרטיס).', 'bad');
     if (!q.answer) return say('חסר המספר שצריך להגיע אליו (בכרטיס).', 'bad');
@@ -797,7 +796,7 @@ function questionHtml(q, img) {
       <div class="dim" style="font-size:13px">כל מספר בדיוק פעם אחת · מותר + − × ÷ וסוגריים</div></div>` : ''}
     ${img ? `<img src="${img}" alt="">` : ''}
     <div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>
-    <div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>`;
+    ${q.hints.length ? `<div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>` : ''}`;
 }
 function showPreview(q, img) {
   $('qPreview').innerHTML = questionHtml(q, img);

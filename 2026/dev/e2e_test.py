@@ -402,8 +402,9 @@ with sync_playwright() as p:
     d = server('adminGetData', ADMIN)['result']
     check(len(d['teams']) == 2 and len(d['questions']) == 6, 'deleting a practice team removes its questions')
     adm.click('.tab[data-tab=settings]'); adm.fill('#maxQuestions', ''); adm.click('label.sw:has(#uploadRooms) span'); adm.click('#saveBtn'); adm.wait_for_timeout(400)
-    r = server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'מילואים', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']})
+    r = server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'מילואים', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': []})
     check('result' in r and len(r['result']['questions']['list']) == 4 and r['result']['questions']['max'] == 0, 'no limit: a 4th question is accepted')
+    check(r['result']['questions']['list'][-1]['hints'] == [], 'a question without hints is accepted')
     browser.close()
 
 print('\nsheet reads:', stats()['counters'])
