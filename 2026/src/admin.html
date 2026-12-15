@@ -3,145 +3,322 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
-  :root { --bg:#f6f7fb; --card:#fff; --line:#dfe2ec; --text:#1d2033; --dim:#6b7090; --accent:#5b4bdb;
-          --green:#1f9d55; --red:#d64545; --gold:#b7791f; }
+  :root {
+    --bg:#f4f5fa; --card:#fff; --line:#e4e6ef; --text:#1d2033; --dim:#6b7090; --soft:#f0f1f8;
+    --accent:#5b4bdb; --accent2:#efedff; --green:#1f9d55; --green2:#e3f6ea; --red:#d64545; --red2:#fdeaea;
+    --gold:#b7791f; --gold2:#fff4e0; --dark:#17142f;
+    --r:14px; --shadow:0 1px 2px #1d203308, 0 4px 14px #1d20330d;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; padding:16px; font-size:15px; }
-  .wrap { max-width:1200px; margin:0 auto; }
-  h1 { margin:0 0 4px; font-size:30px; }
-  h2 { margin:0 0 10px; font-size:20px; }
-  .dim { color:var(--dim); }
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
-  label { display:block; font-weight:700; margin-top:6px; }
-  input[type=text], input[type=datetime-local], textarea { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:7px; width:100%; }
-  textarea { min-height:110px; }
-  button { font:inherit; font-weight:700; border:none; border-radius:8px; padding:7px 14px; cursor:pointer; background:var(--accent); color:#fff; }
-  button.small { padding:3px 9px; font-size:13px; }
-  button.ghost { background:transparent; color:var(--accent); border:1px solid var(--accent); }
-  button.danger { background:var(--red); }
-  table { border-collapse:collapse; width:100%; }
-  th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:right; vertical-align:top; }
-  th { background:#f0f1f7; font-size:13px; color:var(--dim); }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; font-size:15px; }
   .ltr { direction:ltr; unicode-bidi:isolate; }
-  .code { font-family:"Courier New", monospace; font-weight:700; letter-spacing:2px; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:700; }
-  .pill.open { background:#e3f6ea; color:var(--green); } .pill.closed { background:#fdeaea; color:var(--red); }
-  .pill.hidden { background:#fff4e0; color:var(--gold); } .pill.test { background:#eef; color:var(--accent); }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  #msg { position:fixed; bottom:14px; left:14px; background:#1d2033; color:#fff; padding:8px 14px; border-radius:8px; display:none; }
-  details summary { cursor:pointer; color:var(--accent); }
-  .ai { white-space:pre-wrap; background:#f6f7fb; padding:8px; border-radius:6px; max-width:420px; }
-  .scroll { overflow-x:auto; }
-  .img { display:flex; gap:6px; align-items:center; white-space:nowrap; }
-  .img img { width:40px; height:40px; object-fit:contain; border-radius:6px; background:#f0f1f7; }
-  .img .none { width:40px; height:40px; border-radius:6px; background:#f0f1f7; display:inline-grid; place-items:center; color:var(--dim); }
-  .img label { display:inline; margin:0; font-weight:400; }
-  .img input[type=file] { display:none; }
-  .linklike { color:var(--accent); cursor:pointer; text-decoration:underline; font-size:13px; }
+  .dim { color:var(--dim); }
+  .mono { font-family:"Courier New", monospace; font-weight:700; letter-spacing:2px; }
+  button { font:inherit; cursor:pointer; }
+  input[type=text], input[type=datetime-local], textarea, select {
+    font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--text); }
+  input:focus, textarea:focus, select:focus { outline:2px solid var(--accent2); border-color:var(--accent); }
+
+  /* ---------- buttons ---------- */
+  .btn { border:none; border-radius:9px; padding:8px 14px; font-weight:700; background:var(--accent); color:#fff; white-space:nowrap; }
+  .btn.ghost { background:transparent; color:var(--accent); border:1px solid #d6d2fb; }
+  .btn.ghost:hover { background:var(--accent2); }
+  .btn.small { padding:4px 10px; font-size:13px; }
+  .btn.danger { background:var(--red); }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .link { background:none; border:none; padding:0; color:var(--accent); font-size:13px; text-decoration:underline; }
+
+  /* ---------- top bar ---------- */
+  .top { background:var(--dark); color:#fff; padding:12px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  .brand { font-size:20px; font-weight:900; white-space:nowrap; }
+  .brand span { font-weight:400; font-size:14px; color:#b7b3e0; margin-inline-start:8px; }
+  .nav { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+  .nav a { color:#dcd9ff; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:20px; background:#ffffff12; }
+  .nav a:hover { background:#ffffff26; color:#fff; }
+  .top .btn.ghost { color:#dcd9ff; border-color:#ffffff33; }
+
+  /* ---------- status strip + tabs ---------- */
+  .wrap { max-width:1240px; margin:0 auto; padding:0 24px 90px; }
+  .strip { display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 6px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; font-size:14px; font-weight:500;
+          background:var(--card); border:1px solid var(--line); }
+  .chip i { width:9px; height:9px; border-radius:50%; background:var(--dim); font-style:normal; }
+  .chip.on i { background:var(--green); box-shadow:0 0 0 3px var(--green2); }
+  .chip.off i { background:var(--red); box-shadow:0 0 0 3px var(--red2); }
+  .chip.wait i { background:var(--gold); box-shadow:0 0 0 3px var(--gold2); }
+  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:14px 0 18px; overflow-x:auto; }
+  .tab { background:none; border:none; padding:11px 16px; font-size:15px; font-weight:500; color:var(--dim);
+         border-bottom:3px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+  .tab:hover { color:var(--text); }
+  .tab.on { color:var(--accent); border-bottom-color:var(--accent); font-weight:700; }
+  .tab .n { display:inline-block; min-width:22px; padding:0 6px; margin-inline-start:6px; border-radius:10px;
+            background:var(--soft); color:var(--dim); font-size:12px; line-height:20px; text-align:center; }
+  .tab.on .n { background:var(--accent2); color:var(--accent); }
+  .pane { display:none; }
+  .pane.on { display:block; }
+
+  /* ---------- cards ---------- */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; box-shadow:var(--shadow); }
+  .card h3 { margin:0 0 4px; font-size:17px; }
+  .card .sub { color:var(--dim); font-size:13px; margin-bottom:14px; }
+  .field { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--soft); }
+  .field:first-of-type { border-top:none; }
+  .field .lbl { flex:1; font-weight:500; }
+  .field .lbl small { display:block; color:var(--dim); font-weight:400; }
+  .field input[type=text], .field input[type=datetime-local] { min-width:0; }
+  .field.time { flex-wrap:wrap; }
+  .field.time .lbl { flex:1 0 100%; }
+  .field.time input { flex:1; }
+
+  /* switch */
+  .sw { position:relative; display:inline-block; width:42px; height:24px; flex:none; vertical-align:middle; }
+  .sw input { opacity:0; width:0; height:0; }
+  .sw span { position:absolute; inset:0; background:#cfd2e0; border-radius:20px; transition:.2s; cursor:pointer; }
+  .sw span::before { content:''; position:absolute; width:18px; height:18px; top:3px; inset-inline-start:3px; background:#fff;
+                     border-radius:50%; transition:.2s; box-shadow:0 1px 2px #0003; }
+  .sw input:checked + span { background:var(--green); }
+  .sw input:checked + span::before { transform:translateX(-18px); }
+
+  /* ---------- toolbar ---------- */
+  .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
+  .toolbar .grow { flex:1; }
+  .search { width:240px; }
+  .panel { background:var(--card); border:1px dashed #cbc6fa; border-radius:var(--r); padding:16px; margin-bottom:16px; display:none; }
+  .panel.on { display:block; }
+  .panel textarea { width:100%; min-height:110px; margin:8px 0; }
+
+  /* ---------- team cards ---------- */
+  .team { display:flex; flex-direction:column; gap:12px; }
+  .team .head { display:flex; gap:14px; align-items:center; }
+  .logo { width:64px; height:64px; flex:none; border-radius:14px; background:var(--soft); display:grid; place-items:center;
+          overflow:hidden; position:relative; cursor:pointer; border:1px solid var(--line); }
+  .logo img { width:100%; height:100%; object-fit:contain; }
+  .logo .ph { font-size:22px; font-weight:900; color:#b3b0cf; }
+  .logo::after { content:'החלפה'; position:absolute; inset:auto 0 0 0; background:#17142fcc; color:#fff; font-size:11px;
+                 text-align:center; padding:2px 0; opacity:0; transition:.15s; }
+  .logo:hover::after { opacity:1; }
+  .team .name { font-size:18px; font-weight:700; }
+  .team .members { color:var(--dim); font-size:14px; }
+  .team .tid { font-size:12px; color:#a3a7c0; }
+  .team .who { flex:1; min-width:0; }
+  .codebox { display:flex; align-items:center; justify-content:space-between; background:var(--soft); border-radius:10px; padding:8px 12px; }
+  .codebox .mono { font-size:20px; }
+  .badges { display:flex; gap:6px; flex-wrap:wrap; }
+  .badge { font-size:12px; padding:3px 9px; border-radius:12px; background:var(--soft); color:var(--dim); }
+  .badge.yes { background:var(--green2); color:var(--green); font-weight:500; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; border-top:1px solid var(--soft); padding-top:12px; }
+  .edit { display:grid; gap:8px; }
+  .edit input { width:100%; }
+  .photoRow { display:flex; align-items:center; gap:8px; font-size:13px; }
+
+  /* ---------- item rows (games, rooms) ---------- */
+  .rows { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
+  .row { display:grid; align-items:center; gap:14px; padding:12px 16px; border-top:1px solid var(--soft); }
+  .row:first-child { border-top:none; }
+  .row.head { background:#fafbfe; color:var(--dim); font-size:12px; font-weight:500; padding:9px 16px; }
+  .games .row { grid-template-columns:44px minmax(180px,2fr) minmax(110px,1fr) 120px 110px 92px 170px; }
+  .rooms .row { grid-template-columns:44px minmax(160px,2fr) minmax(110px,1fr) 120px minmax(150px,1.2fr) 100px 92px 170px; }
+  .row .lg { width:40px; height:40px; border-radius:10px; background:var(--soft); overflow:hidden; display:grid; place-items:center; color:#b3b0cf; font-weight:900; }
+  .row .lg img { width:100%; height:100%; object-fit:contain; }
+  .row .t { font-weight:700; }
+  .row .d { color:var(--dim); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .small { font-size:13px; }
+  .row .end { display:flex; gap:6px; justify-content:flex-end; }
+  .row.hidden > :not(.more):not(.end) { opacity:.45; }
+  .more { grid-column:1 / -1; display:none; grid-template-columns:repeat(3, 1fr); gap:14px; padding-top:6px; }
+  .more.on { display:grid; }
+  .more h4 { margin:0 0 4px; font-size:13px; color:var(--dim); }
+  .more div.txt { white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:10px; font-size:14px; min-height:44px; }
+  .answer { display:flex; align-items:center; gap:8px; }
+  .frag { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--dark); color:#fff; font-weight:900; }
+  .empty { padding:40px; text-align:center; color:var(--dim); }
+  .note { background:var(--gold2); color:#7a5212; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:14px; }
+
+  /* ---------- scores ---------- */
+  .scores .row { grid-template-columns:120px minmax(150px,1.4fr) minmax(120px,1fr) 110px 90px 90px; }
+
+  /* ---------- login, save bar, toast, photo viewer ---------- */
+  #login { max-width:420px; margin:12vh auto; text-align:center; }
+  #login .card { padding:28px; }
+  #login input { width:100%; text-align:center; font-size:20px; letter-spacing:3px; margin:14px 0; }
+  #saveBar { position:fixed; bottom:18px; left:50%; transform:translate(-50%, 140%); transition:.25s; background:var(--dark); color:#fff;
+             padding:10px 12px 10px 18px; border-radius:14px; display:flex; gap:14px; align-items:center; box-shadow:0 8px 30px #0004; z-index:5; }
+  #saveBar.on { transform:translate(-50%, 0); }
+  #saveBar .btn.ghost { color:#dcd9ff; border-color:#ffffff33; }
+  #toast { position:fixed; bottom:18px; left:18px; background:var(--dark); color:#fff; padding:10px 16px; border-radius:10px;
+           opacity:0; transition:.2s; pointer-events:none; z-index:6; }
+  #toast.on { opacity:1; }
   #viewer { position:fixed; inset:0; background:#000c; display:none; place-items:center; z-index:9; cursor:zoom-out; }
   #viewer img { max-width:92vw; max-height:92vh; border-radius:10px; }
+  input[type=file].hiddenFile { display:none; }
+
+  /* ---------- printed code cards ---------- */
   #cards { display:none; }
   @media print {
-    body { background:#fff; padding:0; }
-    .wrap > *:not(#cards), #msg { display:none !important; }
-    #cards { display:grid !important; grid-template-columns:1fr 1fr; gap:10px; }
-    .tcard { border:2px dashed #999; border-radius:10px; padding:16px; break-inside:avoid;
-             display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; }
-    .tcard .code { font-size:34px; }
+    body { background:#fff; }
+    body > *:not(#cards) { display:none !important; }
+    #cards { display:grid !important; grid-template-columns:1fr 1fr; gap:12px; }
+    body.print-one #cards .tcard:not(.pick) { display:none; }
+    body.print-one #cards { grid-template-columns:1fr; max-width:420px; }
+    .tcard { border:2px dashed #999; border-radius:12px; padding:16px; break-inside:avoid;
+             display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center; }
+    .tcard .logo2 { width:56px; height:56px; object-fit:contain; float:left; }
+    .tcard .code { font-family:"Courier New", monospace; font-weight:700; letter-spacing:3px; font-size:34px; direction:ltr; }
     .tcard a.go { display:inline-block; margin-top:10px; padding:8px 16px; border-radius:8px; background:#5b4bdb; color:#fff;
-                  font-weight:700; font-size:16px; text-decoration:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+                  font-weight:700; text-decoration:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .tcard .short { font-size:14px; margin-top:6px; }
     .tcard .qr svg { width:110px; height:110px; display:block; }
-    .tcard .logo { width:56px; height:56px; object-fit:contain; float:left; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>עמוד המורה</h1>
-  <div class="dim">יום מדעי המחשב · הגדרות, צוותים, משחקים וחדרים</div>
 
-  <div class="panel" id="loginPanel">
-    <h2>כניסה</h2>
+<!-- ===== LOGIN ===== -->
+<div id="login">
+  <div class="card">
+    <div style="font-size:40px">🛠</div>
+    <h2 style="margin:6px 0">עמוד המורה</h2>
     <div class="dim">צריך להזין קוד מורה (לבקש מאיציק).</div>
-    <div class="row">
-      <input type="text" id="codeInput" style="max-width:220px" class="ltr" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
-      <button onclick="login()">כניסה</button>
-    </div>
+    <input type="text" id="codeInput" class="ltr" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
+    <button class="btn" style="width:100%" onclick="login()">כניסה</button>
   </div>
+</div>
 
-  <div id="dash" style="display:none">
-    <!-- SETTINGS -->
-    <div class="panel">
-      <h2>פתיחה והעלאות</h2>
-      <div class="grid2">
-        <div>
-          <label>פתיחת הארקייד <span id="pillGame"></span></label>
-          <input type="datetime-local" id="arcadeOpen">
-          <div class="dim">ריק = סגור. לפני הפתיחה כל צוות רואה רק את המשחק שלו.</div>
-        </div>
-        <div>
-          <label>תחילת מרוץ החדרים <span id="pillRoom"></span></label>
-          <input type="datetime-local" id="escapeOpen">
-          <div class="dim">הזמן במרוץ נמדד מהרגע הזה.</div>
-        </div>
-        <div>
-          <label><input type="checkbox" id="freezeGames"> לסגור העלאה של משחקים</label>
-          <label><input type="checkbox" id="freezeRooms"> לסגור העלאה של חדרים</label>
-          <label><input type="checkbox" id="showExamples"> להציג את הדוגמאות בלובי</label>
-        </div>
-        <div>
-          <label>קישור קצר לאזור הצוותים <span class="dim">(לא חובה)</span></label>
-          <input type="text" id="shortLink" class="ltr" placeholder="tinyurl.com/csday-team">
-          <div class="dim">יוצרים ב-tinyurl.com או ב-bit.ly קישור קצר אל:<br><span class="ltr" id="teamUrl" style="word-break:break-all"></span><br>
-            הוא יודפס על כרטיסי הקוד במקום הקישור הארוך.</div>
-        </div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button onclick="saveSettings()">שמירה</button>
-        <button class="ghost" onclick="openNow('arcadeOpen')">לפתוח את הארקייד עכשיו</button>
-        <button class="ghost" onclick="openNow('escapeOpen')">להתחיל את המרוץ עכשיו</button>
-      </div>
-      <div class="dim" style="margin-top:8px">קישורים: <span id="links"></span></div>
+<!-- ===== THE PAGE ===== -->
+<div id="dash" style="display:none">
+  <header class="top">
+    <div class="brand">🛠 עמוד המורה <span>יום מדעי המחשב</span></div>
+    <nav class="nav" id="nav"></nav>
+    <button class="btn ghost small" onclick="logout()">יציאה</button>
+  </header>
+
+  <div class="wrap">
+    <div class="strip" id="strip"></div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab" data-tab="settings">⚙️ הגדרות</button>
+      <button class="tab" data-tab="teams">👥 צוותים <span class="n" id="nTeams">0</span></button>
+      <button class="tab" data-tab="games">🎮 משחקים <span class="n" id="nGames">0</span></button>
+      <button class="tab" data-tab="rooms">🔐 חדרים <span class="n" id="nRooms">0</span></button>
+      <button class="tab" data-tab="scores">🏆 ניקודים <span class="n" id="nScores">0</span></button>
     </div>
+
+    <!-- SETTINGS -->
+    <section class="pane" id="pane-settings">
+      <div class="grid">
+        <div class="card">
+          <h3>⏰ פתיחה</h3>
+          <div class="sub">לפני הפתיחה כל צוות רואה רק את מה שלו. ריק = סגור. הזמן במרוץ נמדד מרגע הפתיחה.</div>
+          <div class="field time">
+            <div class="lbl">🎮 הארקייד</div>
+            <input type="datetime-local" id="arcadeOpen">
+            <button class="btn ghost small" onclick="openNow('arcadeOpen')">עכשיו</button>
+          </div>
+          <div class="field time">
+            <div class="lbl">🔐 מרוץ החדרים</div>
+            <input type="datetime-local" id="escapeOpen">
+            <button class="btn ghost small" onclick="openNow('escapeOpen')">עכשיו</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>⬆️ העלאות</h3>
+          <div class="sub">כשההעלאה סגורה, הצוותים גם לא יכולים לערוך את הפרטים.</div>
+          <div class="field">
+            <div class="lbl">אפשר להעלות משחקים</div>
+            <label class="sw"><input type="checkbox" id="uploadGames"><span></span></label>
+          </div>
+          <div class="field">
+            <div class="lbl">אפשר להעלות חדרים</div>
+            <label class="sw"><input type="checkbox" id="uploadRooms"><span></span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧩 לובי</h3>
+          <div class="sub">המשחקים והחדרים לדוגמה. טוב להדגמה, פחות ביום עצמו.</div>
+          <div class="field">
+            <div class="lbl">להציג את הדוגמאות</div>
+            <label class="sw"><input type="checkbox" id="showExamples"><span></span></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🖨 כרטיסי קוד</h3>
+          <div class="sub">קישור קצר לאזור הצוותים (לא חובה). מודפס על הכרטיסים.</div>
+          <div class="field time">
+            <input type="text" id="shortLink" class="ltr" placeholder="tinyurl.com/csday-team">
+            <button class="btn ghost small" onclick="copyText(data.baseUrl + '?page=team', 'הקישור המלא הועתק')">העתקת הקישור המלא</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- TEAMS -->
-    <div class="panel">
-      <div class="row" style="justify-content:space-between">
-        <h2>צוותים (<span id="teamCount">0</span>)</h2>
-        <button class="ghost" onclick="window.print()">🖨 הדפסת כרטיסי קוד</button>
+    <section class="pane" id="pane-teams">
+      <div class="toolbar">
+        <button class="btn" onclick="$('addPanel').classList.toggle('on')">+ הוספת צוותים</button>
+        <button class="btn ghost" onclick="printCards()">🖨 הדפסת כל הכרטיסים</button>
+        <div class="grow"></div>
+        <input type="text" class="search" id="teamSearch" placeholder="חיפוש צוות או תלמיד…" oninput="renderTeams()">
       </div>
-      <div class="scroll"><table id="teamsTable"></table></div>
-      <details style="margin-top:10px">
-        <summary>הוספת צוותים</summary>
+      <div class="panel" id="addPanel">
+        <b>הוספת צוותים</b>
         <div class="dim">צוות בכל שורה: <span class="ltr">שם | חברי הצוות</span>. צוותים קיימים לא משתנים.</div>
         <textarea id="newTeams" placeholder="הכחולים | דנה, עומר, נועה&#10;Red Team | יואב, שירה"></textarea>
-        <button onclick="addTeams()">הוספה</button>
-      </details>
-    </div>
+        <button class="btn" onclick="addTeams()">הוספה</button>
+        <button class="btn ghost" onclick="$('addPanel').classList.remove('on')">ביטול</button>
+      </div>
+      <div class="grid" id="teamGrid"></div>
+    </section>
 
-    <!-- ITEMS -->
-    <div class="panel">
-      <h2>משחקים וחדרים שהועלו</h2>
-      <div class="scroll"><table id="itemsTable"></table></div>
-    </div>
+    <!-- GAMES -->
+    <section class="pane" id="pane-games">
+      <div class="toolbar">
+        <div class="dim" id="gamesSummary"></div>
+        <div class="grow"></div>
+        <input type="text" class="search" id="gameSearch" placeholder="חיפוש משחק או צוות…" oninput="renderGames()">
+      </div>
+      <div class="rows games" id="gameRows"></div>
+    </section>
+
+    <!-- ROOMS -->
+    <section class="pane" id="pane-rooms">
+      <div class="note">החדרים ומרוץ החדרים עוד ישתנו. בינתיים אפשר לבדוק, להסתיר ולשנות תשובה.</div>
+      <div class="toolbar">
+        <div class="dim" id="roomsSummary"></div>
+        <div class="grow"></div>
+        <input type="text" class="search" id="roomSearch" placeholder="חיפוש חדר או צוות…" oninput="renderRooms()">
+      </div>
+      <div class="rows rooms" id="roomRows"></div>
+    </section>
 
     <!-- SCORES -->
-    <div class="panel">
-      <h2>ניקודים אחרונים</h2>
-      <div class="dim">שם לא מתאים או ניקוד חשוד? "הסתרה" מוציאה אותו מטבלת השיאים.</div>
-      <div class="scroll"><table id="scoresTable"></table></div>
-    </div>
+    <section class="pane" id="pane-scores">
+      <div class="toolbar">
+        <select id="scoreGame" onchange="renderScores()"></select>
+        <label class="dim" style="display:flex;gap:8px;align-items:center">
+          <label class="sw"><input type="checkbox" id="showTests" onchange="renderScores()"><span></span></label> להציג בדיקות</label>
+        <div class="grow"></div>
+        <div class="dim">שם לא מתאים או ניקוד חשוד? "הסתרה" מוציאה אותו מטבלת השיאים.</div>
+      </div>
+      <div class="rows scores" id="scoreRows"></div>
+    </section>
   </div>
-
-  <div id="cards"></div>
 </div>
-<div id="msg"></div>
+
+<div id="saveBar"><span>יש שינויים שלא נשמרו</span>
+  <button class="btn ghost small" onclick="render(data)">ביטול</button>
+  <button class="btn small" id="saveBtn" onclick="saveSettings()">שמירה</button>
+</div>
+<div id="toast"></div>
 <div id="viewer" onclick="this.style.display='none'"><img alt=""></div>
+<input type="file" class="hiddenFile" id="filePick" accept="image/*">
+<div id="cards"></div>
 
 <script>
 const ON_SITE = typeof google !== 'undefined' && !!(google.script && google.script.run);
@@ -149,7 +326,9 @@ const $ = id => document.getElementById(id);
 const KEY = 'csday.adminCode';
 let code = '';
 let data = null;
-let logos = {};        // team id -> data URL
+let logos = {};                 // team id -> data URL
+let editing = null;             // the team id being edited
+const openRows = new Set();     // the rows whose "details" are open
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone:'Asia/Jerusalem', day:'2-digit', month:'2-digit',
@@ -160,115 +339,162 @@ function toLocalInput(iso) {
   const p = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
-function toast(t) { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = 'none', 3500); }
+function toast(t) { const m = $('toast'); m.textContent = t; m.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.remove('on'), 3000); }
+function copyText(text, msg) {
+  const done = () => toast(msg || 'הועתק');
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('העתיקו:', text));
+  else prompt('העתיקו:', text);
+}
 
 function run(fn, ...args) {
   return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok)
     .withFailureHandler(e => { toast('שגיאה: ' + (e.message || e)); fail(e); })[fn](code, ...args));
 }
-function act(fn, ...args) { return run(fn, ...args).then(d => { render(d); toast('נשמר ✔'); }); }
+function act(fn, ...args) { return run(fn, ...args).then(d => { render(d); toast('נשמר ✔'); return d; }); }
 
+// ---------- login ----------
 function login() {
   code = $('codeInput').value.trim();
   if (!ON_SITE) { toast('תצוגה מקומית: הכניסה עובדת רק באתר.'); return; }
-  run('adminGetData').then(d => { try { sessionStorage.setItem(KEY, code); } catch (e) {} render(d); loadLogos(); });
+  run('adminGetData').then(d => {
+    try { sessionStorage.setItem(KEY, code); } catch (e) {}
+    $('login').style.display = 'none';
+    $('dash').style.display = '';
+    render(d);
+    loadLogos();
+  });
 }
-
+function logout() {
+  try { sessionStorage.removeItem(KEY); } catch (e) {}
+  code = ''; data = null;
+  $('dash').style.display = 'none';
+  $('login').style.display = '';
+  $('codeInput').value = '';
+}
 function loadLogos() {
-  google.script.run.withSuccessHandler(l => { logos = l || {}; if (data) render(data); }).getTeamLogos();
+  google.script.run.withSuccessHandler(l => { logos = l || {}; if (data) renderLists(); }).getTeamLogos();
 }
 
-function imgCell(t, kind) {
-  const has = kind === 'logo' ? !!logos[t.id] : t.hasPhoto;
-  const pic = kind === 'logo'
-    ? (logos[t.id] ? `<img src="${logos[t.id]}" alt="">` : '<span class="none">—</span>')
-    : (t.hasPhoto ? `<span class="none" style="color:var(--green)">✔</span>` : '<span class="none">—</span>');
-  return `<div class="img">${pic}
-    <label class="linklike">העלאה<input type="file" accept="image/*" onchange="uploadImage('${esc(t.id)}','${kind}',this)"></label>
-    ${kind === 'photo' && has ? `<span class="linklike" onclick="viewPhoto('${esc(t.id)}')">צפייה</span>` : ''}
-    ${has ? `<span class="linklike" onclick="removeImage('${esc(t.id)}','${kind}')">הסרה</span>` : ''}</div>`;
+// ---------- tabs ----------
+function showTab(name) {
+  if (!$('pane-' + name)) name = 'settings';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name));
+  try { sessionStorage.setItem('csday.adminTab', name); } catch (e) {}
 }
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
 
+// ---------- render everything ----------
 function render(d) {
   data = d;
-  $('loginPanel').style.display = 'none';
-  $('dash').style.display = '';
-  const s = d.settings;
+  const s = d.settings, b = d.baseUrl;
+  $('nav').innerHTML = [['🏠 דף הבית', b], ['🎮 ארקייד', b + '?page=arcade'], ['🔐 חדרים', b + '?page=escape'],
+                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['📖 הוראות משחק', b + '?page=guide-game']]
+    .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join('');
+
+  const chip = (cls, text) => `<span class="chip ${cls}"><i></i>${text}</span>`;
+  $('strip').innerHTML = [
+    d.open.game ? chip('on', 'הארקייד פתוח') : chip(s.arcadeOpen ? 'wait' : 'off', s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור'),
+    d.open.room ? chip('on', 'מרוץ החדרים התחיל') : chip(s.escapeOpen ? 'wait' : 'off', s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע'),
+    chip(s.freezeGames ? 'off' : 'on', s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה'),
+    chip(s.freezeRooms ? 'off' : 'on', s.freezeRooms ? 'העלאת חדרים סגורה' : 'העלאת חדרים פתוחה')
+  ].join('');
+
+  // settings form
   $('arcadeOpen').value = toLocalInput(s.arcadeOpen);
   $('escapeOpen').value = toLocalInput(s.escapeOpen);
-  $('freezeGames').checked = s.freezeGames;
-  $('freezeRooms').checked = s.freezeRooms;
+  $('uploadGames').checked = !s.freezeGames;
+  $('uploadRooms').checked = !s.freezeRooms;
   $('showExamples').checked = s.showExamples;
   $('shortLink').value = s.shortLink || '';
-  $('teamUrl').textContent = d.baseUrl + '?page=team';
-  $('pillGame').innerHTML = d.open.game ? '<span class="pill open">פתוח</span>' : '<span class="pill closed">סגור</span>';
-  $('pillRoom').innerHTML = d.open.room ? '<span class="pill open">התחיל</span>' : '<span class="pill closed">לא התחיל</span>';
-  const b = d.baseUrl;
-  $('links').innerHTML = [['דף הבית', b], ['ארקייד', b + '?page=arcade'], ['חדרים', b + '?page=escape'], ['אזור הצוותים', b + '?page=team'], ['מסך גדול', b + '?page=show']]
-    .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join(' · ');
+  $('saveBar').classList.remove('on');
 
-  // teams
-  $('teamCount').textContent = d.teams.length;
-  const has = (team, type) => d.items.some(i => i.team === team && i.type === type);
-  $('teamsTable').innerHTML = '<tr><th>id</th><th>שם</th><th>חברי הצוות</th><th>לוגו</th><th>תמונת קבוצה</th><th>קוד</th><th>משחק</th><th>חדר</th><th></th></tr>' +
-    d.teams.map(t => `<tr>
-      <td class="ltr">${esc(t.id)}</td>
-      <td><input type="text" id="tn_${esc(t.id)}" value="${esc(t.name)}"></td>
-      <td><input type="text" id="tm_${esc(t.id)}" value="${esc(t.members)}"></td>
-      <td>${imgCell(t, 'logo')}</td>
-      <td>${imgCell(t, 'photo')}</td>
-      <td class="code ltr">${esc(t.code)}</td>
-      <td>${has(t.id, 'game') ? '✔' : '—'}</td>
-      <td>${has(t.id, 'room') ? '✔' : '—'}</td>
-      <td><button class="small" onclick="saveTeam('${esc(t.id)}')">שמירה</button>
-          <button class="small ghost" onclick="newCode('${esc(t.id)}')">קוד חדש</button></td>
-    </tr>`).join('');
-  // Code cards (printed). The link is clickable in the PDF, the short link is easy to type, the QR is for phones.
-  const teamUrl = s.shortLink || (b + '?page=team');
-  const shown = s.shortLink.replace(/^https?:\/\//, '');
-  const qr = qrSvg(teamUrl);
-  $('cards').innerHTML = d.teams.map(t => `<div class="tcard">
-      <div>
-        ${logos[t.id] ? `<img class="logo" src="${logos[t.id]}" alt="">` : ''}
-        <div style="font-size:22px;font-weight:900">${esc(t.name)}</div>
-        <div>${esc(t.members)}</div>
-        <div style="margin-top:8px">קוד הצוות:</div>
-        <div class="code ltr">${esc(t.code)}</div>
-        <a class="go" href="${esc(teamUrl)}">כניסה לאזור הצוותים ←</a>
-        ${s.shortLink ? `<div class="short">או הקלידו: <b class="ltr">${esc(shown)}</b></div>` : ''}
-      </div>
-      <div class="qr">${qr}</div>
-    </div>`).join('');
-
-  // items
-  $('itemsTable').innerHTML = d.items.length
-    ? '<tr><th>צוות</th><th>סוג</th><th>שם</th><th>גרסה</th><th>תשובה · חלק</th><th>משחקים/ניסיונות</th><th>מצב</th><th>הצוות כתב</th></tr>' +
-      d.items.map(i => `<tr>
-        <td>${esc(i.teamName)}</td>
-        <td>${i.type === 'game' ? '🎮 משחק' : '🔐 חדר'}</td>
-        <td><a href="${esc(i.url)}" target="_blank">${logos[i.team] ? `<img src="${logos[i.team]}" alt="" style="width:24px;height:24px;object-fit:contain;vertical-align:middle">` : ''} ${esc(i.title)}</a></td>
-        <td>${i.version}<div class="dim">${when(i.updated)}</div></td>
-        <td>${i.type === 'room' ? `<span class="code ltr">${esc(i.answer) || '<span class="pill closed">חסרה</span>'}</span> · <b class="ltr">${esc(i.fragment)}</b>
-             ${i.answer ? `<button class="small ghost" onclick="editAnswer('${esc(i.id)}')">שינוי</button>` : ''}` : ''}</td>
-        <td>${i.plays} <span class="dim">(+${i.tests} בדיקות)</span></td>
-        <td>${i.status === 'hidden' ? '<span class="pill hidden">מוסתר</span>' : '<span class="pill open">גלוי</span>'}
-            <button class="small ghost" onclick="setStatus('${i.type}','${esc(i.id)}','${i.status === 'hidden' ? 'live' : 'hidden'}')">
-              ${i.status === 'hidden' ? 'הצגה' : 'הסתרה'}</button></td>
-        <td>${[['הסיפור', i.story], ['מי עשה מה', i.credits], ['יומן AI', i.aiLog]].filter(x => x[1])
-               .map(([t, v]) => `<details><summary>${t}</summary><div class="ai">${esc(v)}</div></details>`).join('') || '<span class="dim">—</span>'}</td>
-      </tr>`).join('')
-    : '<tr><td class="dim">עוד לא הועלה כלום.</td></tr>';
-
-  // scores
-  $('scoresTable').innerHTML = d.scores.length
-    ? '<tr><th>זמן</th><th>משחק</th><th>שחקן</th><th>ניקוד</th><th></th></tr>' +
-      d.scores.map(r => `<tr style="${r.hidden ? 'opacity:.45' : ''}">
-        <td>${when(r.time)}</td><td class="ltr">${esc(r.game)}</td><td>${esc(r.player)}</td>
-        <td class="ltr">${esc(r.score)} ${r.test ? '<span class="pill test">בדיקה</span>' : ''}</td>
-        <td><button class="small ${r.hidden ? 'ghost' : 'danger'}" onclick="hideScore(${r.row}, ${!r.hidden})">${r.hidden ? 'החזרה' : 'הסתרה'}</button></td>
-      </tr>`).join('')
-    : '<tr><td class="dim">אין עדיין ניקודים.</td></tr>';
+  renderLists();
 }
+
+function renderLists() {
+  const d = data;
+  $('nTeams').textContent = d.teams.length;
+  $('nGames').textContent = d.items.filter(i => i.type === 'game').length;
+  $('nRooms').textContent = d.items.filter(i => i.type === 'room').length;
+  $('nScores').textContent = d.scores.filter(r => !r.test).length;
+  renderTeams(); renderGames(); renderRooms(); renderScoreFilter(); renderScores(); renderCards();
+}
+
+const logoBox = (team, name, cls) => logos[team] ? `<img src="${logos[team]}" alt="">`
+  : `<span class="${cls || 'ph'}">${esc(String(name || '').trim().charAt(0))}</span>`;
+const match = (q, ...fields) => !q || fields.some(f => String(f || '').toLowerCase().includes(q));
+
+// ---------- settings ----------
+['arcadeOpen', 'escapeOpen', 'uploadGames', 'uploadRooms', 'showExamples', 'shortLink'].forEach(id =>
+  $(id).addEventListener('input', () => $('saveBar').classList.add('on')));
+
+function settingsFromForm() {
+  const iso = v => v ? new Date(v).toISOString() : '';   // the browser's local time → ISO
+  return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value),
+           freezeGames: !$('uploadGames').checked, freezeRooms: !$('uploadRooms').checked,
+           showExamples: $('showExamples').checked, shortLink: $('shortLink').value.trim() };
+}
+function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
+function openNow(field) {
+  if (!confirm(field === 'arcadeOpen' ? 'לפתוח את הארקייד לכולם עכשיו?' : 'להתחיל את מרוץ החדרים עכשיו?')) return;
+  $(field).value = toLocalInput(new Date().toISOString());
+  saveSettings();
+}
+
+// ---------- teams ----------
+function renderTeams() {
+  const q = $('teamSearch').value.trim().toLowerCase();
+  const has = (team, type) => data.items.some(i => i.team === team && i.type === type);
+  const list = data.teams.filter(t => match(q, t.name, t.members, t.id, t.code));
+  $('teamGrid').innerHTML = list.length ? list.map(t => {
+    const id = esc(t.id);
+    const body = editing === t.id
+      ? `<div class="edit">
+           <input type="text" id="tn_${id}" value="${esc(t.name)}" placeholder="שם הצוות">
+           <input type="text" id="tm_${id}" value="${esc(t.members)}" placeholder="חברי הצוות, מופרדים בפסיקים">
+           <div style="display:flex;gap:6px"><button class="btn small" onclick="saveTeam('${id}')">שמירה</button>
+             <button class="btn ghost small" onclick="editing=null;renderTeams()">ביטול</button></div>
+         </div>`
+      : `<div class="codebox"><span class="dim">קוד</span><span class="mono ltr">${esc(t.code)}</span>
+           <button class="link" onclick="copyText('${esc(t.code)}','הקוד הועתק')">העתקה</button></div>`;
+    return `<div class="card team">
+      <div class="head">
+        <div class="logo" title="לוגו: לחצו להחלפה" onclick="pickImage('${id}','logo')">${logoBox(t.id, t.name)}</div>
+        <div class="who">
+          <div class="name">${esc(t.name)}</div>
+          <div class="members">${esc(t.members) || '<span class="dim">אין עדיין חברי צוות</span>'}</div>
+          <div class="tid ltr">${id}</div>
+        </div>
+      </div>
+      ${body}
+      <div class="badges">
+        <span class="badge ${has(t.id, 'game') ? 'yes' : ''}">🎮 משחק ${has(t.id, 'game') ? '✔' : '—'}</span>
+        <span class="badge ${has(t.id, 'room') ? 'yes' : ''}">🔐 חדר ${has(t.id, 'room') ? '✔' : '—'}</span>
+        <span class="badge ${t.hasPhoto ? 'yes' : ''}">📷 תמונה ${t.hasPhoto ? '✔' : '—'}</span>
+      </div>
+      <div class="photoRow dim">
+        תמונת קבוצה: <button class="link" onclick="pickImage('${id}','photo')">${t.hasPhoto ? 'החלפה' : 'העלאה'}</button>
+        ${t.hasPhoto ? `· <button class="link" onclick="viewPhoto('${id}')">צפייה</button> · <button class="link" onclick="removeImage('${id}','photo')">הסרה</button>` : ''}
+        ${logos[t.id] ? `· לוגו: <button class="link" onclick="removeImage('${id}','logo')">הסרה</button>` : ''}
+      </div>
+      <div class="acts">
+        <button class="btn ghost small" onclick="editing='${id}';renderTeams()">✏️ עריכה</button>
+        <button class="btn ghost small" onclick="printCards('${id}')">🖨 כרטיס</button>
+        <button class="btn ghost small" onclick="newCode('${id}')">🔑 קוד חדש</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty">${data.teams.length ? 'לא נמצא צוות.' : 'עוד אין צוותים. לחצו "+ הוספת צוותים".'}</div>`;
+}
+function addTeams() {
+  act('adminAddTeams', $('newTeams').value).then(() => { $('newTeams').value = ''; $('addPanel').classList.remove('on'); });
+}
+function saveTeam(id) {
+  const name = $('tn_' + id).value, members = $('tm_' + id).value;
+  editing = null;
+  act('adminUpdateTeam', id, name, members);
+}
+function newCode(id) { if (confirm('ליצור קוד חדש? הקוד הישן יפסיק לעבוד.')) act('adminNewTeamCode', id); }
 
 // ---------- logos and group photos ----------
 // The browser shrinks the picture before sending it: logo up to 256px, photo up to 1280px.
@@ -292,9 +518,13 @@ function shrinkImage(file, kind) {
     img.src = URL.createObjectURL(file);
   });
 }
-function uploadImage(id, kind, input) {
-  const file = input.files[0];
-  if (!file) return;
+function pickImage(id, kind) {
+  const input = $('filePick');
+  input.value = '';
+  input.onchange = () => input.files[0] && uploadImage(id, kind, input.files[0]);
+  input.click();
+}
+function uploadImage(id, kind, file) {
   toast('מעלה…');
   shrinkImage(file, kind)
     .then(url => run('adminSetTeamImage', id, kind, url))
@@ -309,35 +539,138 @@ function viewPhoto(id) {
   run('showGetPhoto', id).then(url => { const v = $('viewer'); v.querySelector('img').src = url; v.style.display = 'grid'; });
 }
 
+// ---------- games and rooms ----------
+function statusSwitch(i) {
+  return `<label class="sw" title="${i.status === 'hidden' ? 'מוסתר' : 'גלוי'}"><input type="checkbox" ${i.status === 'hidden' ? '' : 'checked'}
+    onchange="setStatus('${i.type}','${esc(i.id)}', this.checked ? 'live' : 'hidden')"><span></span></label>`;
+}
+function moreBlock(i) {
+  const key = i.type + ':' + i.id;
+  const parts = i.type === 'game'
+    ? [['📖 הסיפור', i.story], ['🤝 מי עשה מה', i.credits], ['🤖 יומן AI', i.aiLog]]
+    : [['🤖 יומן AI', i.aiLog]];
+  return `<div class="more ${openRows.has(key) ? 'on' : ''}">${parts.map(([h, v]) =>
+    `<div><h4>${h}</h4><div class="txt">${v ? esc(v) : '<span class="dim">—</span>'}</div></div>`).join('')}</div>`;
+}
+function toggleMore(key) { openRows.has(key) ? openRows.delete(key) : openRows.add(key); renderGames(); renderRooms(); }
+
+function renderGames() {
+  const q = $('gameSearch').value.trim().toLowerCase();
+  const all = data.items.filter(i => i.type === 'game');
+  const list = all.filter(i => match(q, i.title, i.teamName, i.description));
+  $('gamesSummary').textContent = all.length + ' משחקים · ' + all.filter(i => i.status === 'hidden').length + ' מוסתרים';
+  $('gameRows').innerHTML = list.length
+    ? '<div class="row head"><div></div><div>משחק</div><div>צוות</div><div>גרסה</div><div>משחקים</div><div>גלוי</div><div></div></div>' +
+      list.map(i => `<div class="row ${i.status === 'hidden' ? 'hidden' : ''}">
+        <div class="lg">${logoBox(i.team, i.teamName, '')}</div>
+        <div><div class="t">${esc(i.title)}</div><div class="d">${esc(i.description)}</div></div>
+        <div class="small">${esc(i.teamName)}</div>
+        <div class="small">גרסה ${i.version}<div class="dim">${when(i.updated)}</div></div>
+        <div class="small">${i.plays}<div class="dim">בדיקות: ${i.tests}</div></div>
+        <div>${statusSwitch(i)}</div>
+        <div class="end"><a class="btn ghost small" href="${esc(i.url)}" target="_blank">▶ בדיקה</a>
+          <button class="btn ghost small" onclick="toggleMore('game:${esc(i.id)}')">פרטים</button></div>
+        ${moreBlock(i)}
+      </div>`).join('')
+    : `<div class="empty">${all.length ? 'לא נמצא משחק.' : 'עוד לא הועלו משחקים.'}</div>`;
+}
+
+function renderRooms() {
+  const q = $('roomSearch').value.trim().toLowerCase();
+  const all = data.items.filter(i => i.type === 'room');
+  const list = all.filter(i => match(q, i.title, i.teamName));
+  $('roomsSummary').textContent = all.length + ' חדרים · ' + all.filter(i => !i.answer).length + ' בלי תשובה · ' +
+                                  all.filter(i => i.status === 'hidden').length + ' מוסתרים';
+  $('roomRows').innerHTML = list.length
+    ? '<div class="row head"><div></div><div>חדר</div><div>צוות</div><div>גרסה</div><div>תשובה · חלק</div><div>ניסיונות</div><div>גלוי</div><div></div></div>' +
+      list.map(i => `<div class="row ${i.status === 'hidden' ? 'hidden' : ''}">
+        <div class="lg">${logoBox(i.team, i.teamName, '')}</div>
+        <div class="t">${esc(i.title)}</div>
+        <div class="small">${esc(i.teamName)}</div>
+        <div class="small">גרסה ${i.version}<div class="dim">${when(i.updated)}</div></div>
+        <div class="answer">${i.answer
+            ? `<span class="mono ltr" style="letter-spacing:1px">${esc(i.answer)}</span><span class="frag">${esc(i.fragment)}</span>
+               <button class="link" onclick="editAnswer('${esc(i.id)}')">שינוי</button>`
+            : '<span class="badge" style="background:var(--red2);color:var(--red)">חסרה תשובה</span>'}</div>
+        <div class="small">${i.plays}<div class="dim">בדיקות: ${i.tests}</div></div>
+        <div>${statusSwitch(i)}</div>
+        <div class="end"><a class="btn ghost small" href="${esc(i.url)}" target="_blank">▶ בדיקה</a>
+          <button class="btn ghost small" onclick="toggleMore('room:${esc(i.id)}')">פרטים</button></div>
+        ${moreBlock(i)}
+      </div>`).join('')
+    : `<div class="empty">${all.length ? 'לא נמצא חדר.' : 'עוד לא הועלו חדרים.'}</div>`;
+}
+function setStatus(type, id, status) { act('adminSetStatus', type, id, status); }
+function editAnswer(id) {
+  const a = prompt('התשובה החדשה לחדר:');
+  if (a && a.trim()) act('adminSetAnswer', id, a.trim());
+}
+
+// ---------- scores ----------
+function gameTitle(id) {
+  const g = data.items.find(i => i.type === 'game' && i.id === id);
+  return g ? g.title : id;
+}
+function renderScoreFilter() {
+  const sel = $('scoreGame'), keep = sel.value;
+  const ids = [...new Set(data.scores.map(r => r.game))];
+  sel.innerHTML = '<option value="">כל המשחקים</option>' + ids.map(id => `<option value="${esc(id)}">${esc(gameTitle(id))}</option>`).join('');
+  sel.value = ids.includes(keep) ? keep : '';
+}
+function renderScores() {
+  const g = $('scoreGame').value, tests = $('showTests').checked;
+  const list = data.scores.filter(r => (!g || r.game === g) && (tests || !r.test));
+  $('scoreRows').innerHTML = list.length
+    ? '<div class="row head"><div>זמן</div><div>משחק</div><div>שחקן</div><div>ניקוד</div><div></div><div></div></div>' +
+      list.map(r => `<div class="row ${r.hidden ? 'hidden' : ''}">
+        <div class="small dim">${when(r.time)}</div>
+        <div class="small">${esc(gameTitle(r.game))}</div>
+        <div><bdi>${esc(r.player)}</bdi></div>
+        <div class="ltr" style="font-weight:700">${esc(r.score)}</div>
+        <div>${r.test ? '<span class="badge">בדיקה</span>' : ''}${r.hidden ? '<span class="badge">מוסתר</span>' : ''}</div>
+        <div class="end"><button class="btn small ${r.hidden ? 'ghost' : 'danger'}" onclick="act('adminHideScore', ${r.row}, ${!r.hidden})">${r.hidden ? 'החזרה' : 'הסתרה'}</button></div>
+      </div>`).join('')
+    : '<div class="empty">אין ניקודים להצגה.</div>';
+}
+
+// ---------- printed code cards ----------
 // A QR code as SVG, or '' if the QR library didn't load
 function qrSvg(text) {
   if (typeof qrcode === 'undefined') return '';
   try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2 }); }
   catch (e) { return ''; }
 }
+function renderCards() {
+  const s = data.settings, b = data.baseUrl;
+  const teamUrl = s.shortLink || (b + '?page=team');
+  const shown = String(s.shortLink || '').replace(/^https?:\/\//, '');
+  const qr = qrSvg(teamUrl);
+  $('cards').innerHTML = data.teams.map(t => `<div class="tcard" data-id="${esc(t.id)}">
+      <div>
+        ${logos[t.id] ? `<img class="logo2" src="${logos[t.id]}" alt="">` : ''}
+        <div style="font-size:22px;font-weight:900">${esc(t.name)}</div>
+        <div>${esc(t.members)}</div>
+        <div style="margin-top:8px">קוד הצוות:</div>
+        <div class="code">${esc(t.code)}</div>
+        <a class="go" href="${esc(teamUrl)}">כניסה לאזור הצוותים ←</a>
+        ${s.shortLink ? `<div class="short">או הקלידו: <b class="ltr">${esc(shown)}</b></div>` : ''}
+      </div>
+      <div class="qr">${qr}</div>
+    </div>`).join('');
+}
+// printCards() prints all the cards; printCards(id) prints one team's card
+function printCards(id) {
+  renderCards();
+  document.body.classList.toggle('print-one', !!id);
+  document.querySelectorAll('#cards .tcard').forEach(c => c.classList.toggle('pick', c.dataset.id === id));
+  window.print();
+}
+window.addEventListener('afterprint', () => document.body.classList.remove('print-one'));
 
-function settingsFromForm() {
-  const iso = v => v ? new Date(v).toISOString() : '';   // the browser's local time → ISO
-  return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value),
-           freezeGames: $('freezeGames').checked, freezeRooms: $('freezeRooms').checked, showExamples: $('showExamples').checked,
-           shortLink: $('shortLink').value.trim() };
-}
-function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
-function openNow(field) {
-  if (!confirm(field === 'arcadeOpen' ? 'לפתוח את הארקייד לכולם עכשיו?' : 'להתחיל את מרוץ החדרים עכשיו?')) return;
-  $(field).value = toLocalInput(new Date().toISOString());
-  saveSettings();
-}
-function addTeams() { act('adminAddTeams', $('newTeams').value).then(() => $('newTeams').value = ''); }
-function saveTeam(id) { act('adminUpdateTeam', id, $('tn_' + id).value, $('tm_' + id).value); }
-function newCode(id) { if (confirm('ליצור קוד חדש? הקוד הישן יפסיק לעבוד.')) act('adminNewTeamCode', id); }
-function setStatus(type, id, status) { act('adminSetStatus', type, id, status); }
-function hideScore(row, hidden) { act('adminHideScore', row, hidden); }
-function editAnswer(id) {
-  const a = prompt('התשובה החדשה לחדר:');
-  if (a && a.trim()) act('adminSetAnswer', id, a.trim());
-}
-
+// ---------- start ----------
+let startTab = 'settings';
+try { startTab = sessionStorage.getItem('csday.adminTab') || 'settings'; } catch (e) {}
+showTab(startTab);
 if (ON_SITE) {
   let saved = '';
   try { saved = sessionStorage.getItem(KEY) || ''; } catch (e) {}

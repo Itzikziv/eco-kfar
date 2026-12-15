@@ -17,7 +17,7 @@ function adminGetData(code) {
     return {
       type: i.type, id: i.id, team: i.team, teamName: names[i.team] || i.team,
       title: i.title, icon: i.icon, version: i.version, updated: i.updated, status: i.status, aiLog: i.aiLog,
-      story: i.story, credits: i.credits,
+      story: i.story, credits: i.credits, description: i.description,
       answer: a ? a.answer : '', fragment: a ? a.fragment : '',
       url: base + '?' + i.type + '=' + i.id + '&t=' + token,
       plays: i.type === 'game'
@@ -35,7 +35,7 @@ function adminGetData(code) {
     baseUrl: base,
     teams: teams_().map(t => ({ id: t.id, name: t.name, code: t.code, members: t.members, hasLogo: !!t.logo, hasPhoto: !!t.photo })),
     items,
-    scores: scores.slice(-40).reverse().map(r => ({
+    scores: scores.slice(-300).reverse().map(r => ({
       row: r._row, time: r.time ? new Date(r.time).toISOString() : '', game: String(r.game),
       player: String(r.player), score: Number(r.score), test: r.test === true, hidden: r.hidden === true
     }))
