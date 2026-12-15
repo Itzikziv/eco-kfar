@@ -402,6 +402,19 @@ with sync_playwright() as p:
     check(tv['story'].startswith('חייזר') and 'עומר' in tv['credits'], 'story and "who did what" are saved')
     check('guide-game' in t1.get_attribute('#guideLink', 'href'), 'team area links to the guide')
 
+    print('11b. the team edits its own logo and members')
+    before = server('getTeamLogos')['result'].get('t01', '')
+    t1.set_input_files('#logoFile', '/tmp/photo.jpg')
+    t1.wait_for_function("document.getElementById('teamMsg').textContent.includes('הלוגו נשמר')")
+    after = server('getTeamLogos')['result'].get('t01', '')
+    check(after and after != before and len(after) < 250000, 'the team replaces its logo (shrunk)')
+    t1.click('button:has-text("עריכת חברי הצוות")'); t1.fill('#membersInput', 'דנה, עומר, נועה')
+    t1.click('#membersEdit button:has-text("שמירה")'); t1.wait_for_function("document.getElementById('teamMembers').textContent.includes('נועה')")
+    tm = [t for t in server('adminGetData', ADMIN)['result']['teams'] if t['id'] == 't01'][0]
+    check(tm['members'] == 'דנה, עומר, נועה' and tm['name'] == 'הכחולים', 'members saved; the name stays the teacher\'s')
+    check('error' in server('adminSetTeamImage', codes['team1'], 't01', 'photo', ''), "a team code can't change the group photo")
+    t1.screenshot(path=f'{SHOTS}/1e-team-header.png')
+
     print('12. the end of the race, and the reset after a dry run')
     adm.reload(); adm.wait_for_selector('#dash', state='visible'); adm.click('.tab[data-tab=race]')
     adm.click('#pane-race button:has-text("סיום עכשיו")'); adm.wait_for_timeout(500)

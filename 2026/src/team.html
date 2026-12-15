@@ -19,6 +19,14 @@
   .cards { display:block; }
   .cards > .card { display:none; }
   .cards > .card.on { display:block; }
+  .logoBox { width:72px; height:72px; flex:none; border-radius:14px; background:#0d0b1f; border:2px dashed #4a4380; cursor:pointer;
+             display:grid; place-items:center; overflow:hidden; margin:0; }
+  .logoBox:hover { border-color:var(--cyan); }
+  .logoBox img { width:100%; height:100%; object-fit:contain; }
+  .logoBox span { font-size:26px; text-align:center; line-height:1; }
+  .logoBox small { display:block; font-size:12px; color:var(--dim); margin-top:4px; }
+  button.link { background:none; border:none; padding:0; margin:0; color:var(--cyan); font-size:inherit; font-weight:400;
+                text-decoration:underline; cursor:pointer; }
   .tabs { display:flex; gap:6px; margin:18px 0 0; border-bottom:2px solid #2f2a5c; }
   .tab { background:none; border:none; border-bottom:3px solid transparent; margin:0 0 -2px; padding:12px 18px; border-radius:0;
          color:var(--dim); font-size:18px; font-weight:700; cursor:pointer; }
@@ -143,15 +151,31 @@
     <div class="panel">
       <div class="row" style="justify-content:space-between">
         <div class="row">
-          <img id="teamLogo" alt="" style="display:none;width:64px;height:64px;object-fit:contain;border-radius:10px;background:#0d0b1f">
+          <label class="logoBox" title="לחצו כדי להחליף את הלוגו">
+            <img id="teamLogo" alt="" style="display:none">
+            <span id="teamLogoEmpty">🖼<small>לוגו</small></span>
+            <input type="file" id="logoFile" accept="image/*" style="display:none">
+          </label>
           <div>
             <h2 id="teamName"></h2>
-            <div class="dim" id="teamMembers"></div>
+            <div class="dim"><span id="teamMembers"></span>
+              <button class="link" onclick="editMembers()">✏️ עריכת חברי הצוות</button></div>
+            <div id="membersEdit" style="display:none;margin-top:6px">
+              <input type="text" id="membersInput" maxlength="200" placeholder="דנה, עומר, נועה" style="max-width:360px">
+              <button class="small" onclick="saveMembers()">שמירה</button>
+              <button class="btn alt small" onclick="$('membersEdit').style.display='none'">ביטול</button>
+            </div>
+            <div class="dim" style="font-size:13px;margin-top:4px">
+              <button class="link" onclick="$('logoFile').click()">🖼 החלפת הלוגו</button>
+              <span id="logoRemoveWrap"> · <button class="link" onclick="removeLogo()">הסרה</button></span>
+              · הלוגו מופיע בארקייד, בטבלת הנקודות ובמסך הגדול.
+            </div>
+            <div class="msg" id="teamMsg"></div>
           </div>
         </div>
         <button class="btn alt" onclick="logout()">יציאה</button>
       </div>
-      <img id="teamPhoto" alt="" style="display:none;max-width:100%;max-height:260px;border-radius:10px;margin:10px 0">
+      <img id="teamPhoto" alt="" title="תמונת הקבוצה (המורה מעלה אותה)" style="display:none;max-width:100%;max-height:130px;border-radius:10px;margin:10px 0">
       <div id="notices"></div>
       <div class="downloads dim">להתחלה:
         <a id="dlGame" href="templates/game.html" target="_blank">תבנית משחק</a>
@@ -356,13 +380,15 @@ function render(v) {
     $(id).style.display = url ? '' : 'none';
     if (url) $(id).src = url;
   });
+  $('teamLogoEmpty').style.display = v.team.logo ? 'none' : '';
+  $('logoRemoveWrap').style.display = v.team.logo ? '' : 'none';
 
   const s = v.settings, n = [];
   n.push(v.open.game ? 'הארקייד פתוח לכולם.' : 'הארקייד ייפתח לכולם ' + (s.arcadeOpen ? 'ב-' + when(s.arcadeOpen) : 'ביום האירוע') +
          '. עד אז רק אתם רואים את המשחק שלכם, וכל משחק הוא בדיקה.');
   n.push(v.open.room ? 'מרוץ החדרים התחיל.' : 'מרוץ החדרים יתחיל ' + (s.escapeOpen ? 'ב-' + when(s.escapeOpen) : 'ביום האירוע') + '.');
   if (s.freezeGames) n.push('ההעלאה של משחקים נסגרה.');
-  if (s.freezeRooms) n.push('ההעלאה של חדרים נסגרה.');
+  if (s.freezeRooms) n.push('כתיבת השאלות לחדר הבריחה נסגרה.');
   $('notices').innerHTML = n.map(() => '<div class="notice"></div>').join('');
   [...$('notices').children].forEach((d, i) => d.textContent = n[i]);
 
@@ -373,6 +399,34 @@ function render(v) {
 }
 
 const NAMES = { game: 'המשחק', room: 'החדר' };
+
+// ---------- the team's logo and members (the name and the group photo stay with the teacher) ----------
+$('logoFile').onchange = () => {
+  const f = $('logoFile').files[0];
+  if (!f) return;
+  const say = sayIn('teamMsg');
+  say('מעלה לוגו…');
+  shrinkImage(f, 256, 240000)
+    .then(url => run('teamSetLogo', [code, url], v => { render(v); say('הלוגו נשמר ✔', 'ok'); }, e => say(e, 'bad')))
+    .catch(e => say(e.message, 'bad'));
+  $('logoFile').value = '';
+};
+function removeLogo() {
+  if (!confirm('להסיר את הלוגו?')) return;
+  run('teamSetLogo', [code, ''], v => { render(v); sayIn('teamMsg')('הלוגו הוסר', 'ok'); }, e => sayIn('teamMsg')(e, 'bad'));
+}
+function editMembers() {
+  $('membersInput').value = view.team.members || '';
+  $('membersEdit').style.display = '';
+  $('membersInput').focus();
+}
+function saveMembers() {
+  run('teamSetMembers', [code, $('membersInput').value], v => {
+    $('membersEdit').style.display = 'none';
+    render(v);
+    sayIn('teamMsg')('נשמר ✔', 'ok');
+  }, e => sayIn('teamMsg')(e, 'bad'));
+}
 
 // two tabs: the game, and the escape-race questions
 function showTab(name) {

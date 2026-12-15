@@ -7,7 +7,8 @@
  * and served through the app from the cache.
  *
  * Who sees what:
- *   logo   everyone: arcade cabinets, the escape board, the big screen, code cards
+ *   logo   everyone: arcade cabinets, the escape board, the big screen, code cards.
+ *          The team can change its own logo in the team area (the teacher can remove it).
  *   photo  only the teacher (teacher page, big screen) and the team itself (team area).
  *          They're photos of students: they never reach the public lobbies.
  */
@@ -20,6 +21,27 @@ function adminSetTeamImage(code, teamId, kind, dataUrl) {
   if (kind !== 'logo' && kind !== 'photo') throw new Error('סוג לא מוכר: ' + kind);
   const team = teamById_(teamId);
   if (!team) throw new Error('אין צוות ' + teamId);
+  setTeamImage_(team, kind, dataUrl);
+  return adminGetData(code);
+}
+
+// The team area: a team changes (or removes) its own logo. Not the photo, not the name.
+function teamSetLogo(code, dataUrl) {
+  const team = requireTeam_(code);
+  setTeamImage_(team, 'logo', dataUrl);
+  return teamView_(teamById_(team.id));
+}
+
+// The team area: the list of members.
+function teamSetMembers(code, members) {
+  const team = requireTeam_(code);
+  addMissingHeaders_(sheet_('Teams'), SHEET_HEADERS.Teams);
+  setCell_('Teams', team.row, 'members', cellText_(String(members || '').trim().slice(0, 200)));
+  uncache_('teams');
+  return teamView_(teamById_(team.id));
+}
+
+function setTeamImage_(team, kind, dataUrl) {
   dataUrl = String(dataUrl || '');
   if (dataUrl && !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) {
     throw new Error('זו לא תמונה');
@@ -41,7 +63,6 @@ function adminSetTeamImage(code, teamId, kind, dataUrl) {
   });
   CacheService.getScriptCache().remove('img:' + team.id + ':' + kind + ':n');
   uncache_('teams');
-  return adminGetData(code);
 }
 
 // The data URL of a team's logo or photo, or ''.
