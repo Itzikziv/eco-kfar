@@ -78,3 +78,14 @@ function showGetPhoto(code, teamId) {
   const t = teamById_(teamId);
   return t ? teamImage_(t, 'photo') : '';
 }
+
+// The "games coming soon" slides: every team game that was uploaded and isn't hidden.
+// Only for the big screen (teacher code), so the games can be promoted before the arcade opens.
+function showGetGames(code) {
+  requireAdmin_(code);
+  const names = Object.fromEntries(teams_().map(t => [t.id, t.name]));
+  return items_().filter(i => i.type === 'game' && i.status !== 'hidden')
+    .sort((a, b) => a.id < b.id ? -1 : 1)
+    .map(i => ({ id: i.id, team: i.team, teamName: names[i.team] || i.team,
+                 title: i.title, description: i.description, story: i.story }));
+}

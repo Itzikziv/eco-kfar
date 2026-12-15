@@ -22,9 +22,10 @@ on the site itself; the files go to the teacher's Drive, never to this repo.
   Logos are public: arcade cabinets, the escape lobby, code cards, the big screen. Group photos are students:
   only the teacher (teacher page, big screen) and the team itself (team area) see them. Both are saved
   privately in the Drive folder and served through the app; there are no public Drive links.
-- **The big screen** (`?page=show`): a slideshow of the teams (photo, logo, name, members) and a live scoreboard
-  (the race with logos and progress bars, the arcade leaders). "Auto" alternates them.
-  Keys: T teams · S scoreboard · A auto · ← → next/previous team · F full screen.
+- **The big screen** (`?page=show`): a slideshow of the teams (photo, logo, name, members), "games coming soon"
+  (each uploaded game: team logo, name, how to play, its story; works before the arcade opens, as promotion),
+  and a live scoreboard (the race with logos and progress bars, the arcade leaders). "Auto" goes teams → games → scores.
+  Keys: T teams · G games · S scoreboard · A auto · ← → next/previous · F full screen.
 - **Uploads.** A team uploads one game and/or one room (an HTML file + details; for a room, the answer).
   Re-uploading makes a new version. The game/room id is the team id (`t01`, `t02`, ...).
   The platform picks each room's fragment.

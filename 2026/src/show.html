@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
   /* The big screen: for a projector or a TV. Team slideshow + live scoreboard.
-     Keys: T teams · S scoreboard · A auto · → next team · F full screen */
+     Keys: T teams · G games · S scoreboard · A auto · ← → next/previous · F full screen */
   :root { --bg:#0d0b1f; --card:#1a1640; --neon:#ff3cac; --cyan:#2bd2ff; --green:#33ff66; --gold:#ffd23f;
           --text:#f2f0ff; --dim:#9a94c9; }
   * { box-sizing:border-box; }
@@ -36,9 +36,24 @@
   .info .name { font-size:8vh; font-weight:900; line-height:1.05; color:var(--gold); text-shadow:0 0 3vh #ffd23f55; }
   .info .members { font-size:3.4vh; color:var(--text); line-height:1.5; }
   .info .made { font-size:2.6vh; color:var(--dim); }
-  #dots { position:absolute; bottom:2.5vh; inset-inline:0; display:flex; justify-content:center; gap:1vh; }
+  #dots { display:none; position:absolute; bottom:2.5vh; inset-inline:0; display:flex; justify-content:center; gap:1vh; }
   #dots span { width:1.2vh; height:1.2vh; border-radius:50%; background:#ffffff33; }
   #dots span.on { background:var(--gold); }
+
+  /* ----- games coming soon ----- */
+  .gslide { position:absolute; inset:0; display:grid; grid-template-columns:45% 55%; transition:opacity .6s; }
+  .gslide.fade { opacity:0; }
+  .gbig { position:absolute; inset:0; display:grid; place-items:center; font-size:30vh; }
+  .gbig img { position:static; inset:auto; width:min(52vh, 34vw); height:min(52vh, 34vw); object-fit:contain; filter:drop-shadow(0 0 4vh #ff3cac88); }
+  .soon { display:inline-block; align-self:flex-start; font-size:2.8vh; font-weight:700; color:#000; background:var(--neon);
+          padding:.6vh 1.6vw; border-radius:3vh; }
+  .gslide .name { color:var(--neon); text-shadow:0 0 3vh #ff3cac66; }
+  .gby { font-size:3vh; color:var(--dim); }
+  .ghow { font-size:3.6vh; font-weight:700; }
+  .gstory { font-size:3vh; line-height:1.5; color:var(--text); max-height:30vh; overflow:hidden; }
+  .dots { position:absolute; bottom:2.5vh; inset-inline:0; display:flex; justify-content:center; gap:1vh; }
+  .dots span { width:1.2vh; height:1.2vh; border-radius:50%; background:#ffffff33; }
+  .dots span.on { background:var(--gold); }
 
   /* ----- scoreboard ----- */
   #scores { padding:9vh 3vw 3vh; display:grid; grid-template-columns:58% 42%; gap:2.5vw; height:100%; }
@@ -86,6 +101,7 @@
   <h1>יום מדעי המחשב</h1>
   <div>
     <button id="bTeams" onclick="setMode('teams')">קבוצות (T)</button>
+    <button id="bGames" onclick="setMode('games')">משחקים (G)</button>
     <button id="bScores" onclick="setMode('scores')">תוצאות (S)</button>
     <button id="bAuto" onclick="setMode('auto')">אוטומטי (A)</button>
     <button onclick="fullscreen()">מסך מלא (F)</button>
@@ -102,7 +118,21 @@
       <div class="made" id="made"></div>
     </div>
   </div>
-  <div id="dots"></div>
+  <div class="dots" id="tdots"></div>
+</div>
+
+<div class="mode" id="gamesMode">
+  <div class="gslide" id="gslide">
+    <div class="pic"><div class="blur" id="gblur"></div><div class="gbig" id="gbig"></div></div>
+    <div class="info">
+      <div class="soon" id="gsoon"></div>
+      <div class="name" id="gtitle"></div>
+      <div class="gby" id="gby"></div>
+      <div class="ghow" id="ghow"></div>
+      <div class="gstory" id="gstory"></div>
+    </div>
+  </div>
+  <div class="dots" id="gdots"></div>
 </div>
 
 <div class="mode" id="scoresMode">
@@ -119,8 +149,9 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&l
 const KEY = 'csday.showCode';
 const SLIDE_SECONDS = 8, SCORES_SECONDS = 30;
 
-let code = '', teams = [], logos = {}, photos = {}, escape = null, arcade = null;
-let mode = 'auto', index = 0, timer = null;
+let code = '', teams = [], games = [], logos = {}, photos = {}, escape = null, arcade = null;
+let mode = 'auto', timer = null;
+let cur = null;      // the slideshow that is running: { list, i, render, done }
 
 function call(fn, ...args) {
   return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
@@ -133,69 +164,137 @@ function login() {
     teams = t;
     try { localStorage.setItem(KEY, code); } catch (e) {}
     $('login').style.display = 'none';
-    call('getTeamLogos').then(l => { logos = l || {}; showSlide(); });
+    Promise.all([call('getTeamLogos'), call('showGetGames', code)]).then(([l, g]) => {
+      logos = l || {}; games = g || [];
+      setMode(location.hash.slice(1) || 'auto');
+    });
     refreshScores();
     setInterval(refreshScores, 15000);
-    setInterval(() => call('showGetTeams', code).then(t => teams = t), 120000);   // new teams, new photos
-    setMode(location.hash.slice(1) || 'auto');
+    setInterval(() => {                       // new teams, photos, games and logos
+      call('showGetTeams', code).then(t => teams = t);
+      call('showGetGames', code).then(g => games = g);
+      call('getTeamLogos').then(l => logos = l || {});
+    }, 120000);
   }).catch(e => { $('loginMsg').textContent = e.message; });
 }
 
 // ---------- modes ----------
+// teams / games / scores show one thing; auto goes teams → games → scores → teams ...
 function setMode(m) {
-  mode = ['teams', 'scores', 'auto'].includes(m) ? m : 'auto';
+  mode = ['teams', 'games', 'scores', 'auto'].includes(m) ? m : 'auto';
   history.replaceState(null, '', '#' + mode);
-  ['bTeams', 'bScores', 'bAuto'].forEach(b => $(b).classList.toggle('on', b === { teams: 'bTeams', scores: 'bScores', auto: 'bAuto' }[mode]));
+  const btn = { teams: 'bTeams', games: 'bGames', scores: 'bScores', auto: 'bAuto' }[mode];
+  ['bTeams', 'bGames', 'bScores', 'bAuto'].forEach(b => $(b).classList.toggle('on', b === btn));
   clearTimeout(timer);
-  if (mode === 'scores') show('scores');
-  else { show('teams'); showSlide(); }
-}
-function show(which) {
-  $('teamsMode').classList.toggle('on', which === 'teams');
-  $('scoresMode').classList.toggle('on', which === 'scores');
+  if (mode === 'teams') runTeams(() => setMode('teams'));
+  else if (mode === 'games') runGames(() => setMode('games'));
+  else if (mode === 'scores') { show('scores'); renderScores(); }
+  else autoStep('teams');
 }
 
-// ---------- slideshow ----------
+function autoStep(phase) {
+  if (mode !== 'auto') return;
+  if (phase === 'teams') runTeams(() => autoStep('games'));
+  else if (phase === 'games') games.length ? runGames(() => autoStep('scores')) : autoStep('scores');
+  else {
+    show('scores'); renderScores();
+    timer = setTimeout(() => autoStep('teams'), SCORES_SECONDS * 1000);
+  }
+}
+
+function show(which) {
+  ['teams', 'games', 'scores'].forEach(w => $(w + 'Mode').classList.toggle('on', w === which));
+}
+
+// A slideshow: shows list[0], list[1], ... every SLIDE_SECONDS, then calls done.
+function slideshow(list, render, done) {
+  clearTimeout(timer);
+  cur = { list, i: 0, render, done };
+  step();
+}
+function step() {
+  clearTimeout(timer);
+  const c = cur;
+  if (!c.list.length) {                        // nothing to show: auto moves on, a single mode just waits
+    if (mode === 'auto') timer = setTimeout(() => { if (cur === c) c.done(); }, 3000);
+    return;
+  }
+  if (c.i >= c.list.length) { c.done(); return; }
+  c.i = (c.i + c.list.length) % c.list.length;
+  Promise.resolve(c.render(c.list[c.i], c.i, c.list.length)).then(() => {
+    if (cur !== c) return;
+    timer = setTimeout(() => { c.i++; step(); }, SLIDE_SECONDS * 1000);
+  });
+}
+function dots(id, i, n) {
+  $(id).innerHTML = Array.from({ length: n }, (_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('');
+}
+function fadeSwap(id, fill) {
+  $(id).classList.add('fade');
+  setTimeout(() => { fill(); $(id).classList.remove('fade'); }, 600);
+}
+
+// ---------- team slides ----------
 function photo(id) {
   if (!(id in photos)) photos[id] = call('showGetPhoto', code, id).catch(() => '');
   return photos[id];
 }
 
-function showSlide() {
-  clearTimeout(timer);
-  if (!teams.length) { $('name').textContent = 'עוד אין קבוצות'; return; }
-  index = index % teams.length;
-  const t = teams[index];
-  const next = teams[(index + 1) % teams.length];
-  (t.hasPhoto ? photo(t.id) : Promise.resolve('')).then(url => {
-    $('slide').classList.add('fade');
-    setTimeout(() => {
-      const pic = url || logos[t.id] || '';
-      $('photo').src = pic || 'data:,';
-      $('photo').className = url ? '' : 'bigLogo';
-      $('photo').style.visibility = pic ? '' : 'hidden';
-      $('blur').style.backgroundImage = url ? 'url("' + url + '")' : 'none';
-      $('logo').style.display = logos[t.id] && url ? '' : 'none';
-      if (logos[t.id]) $('logo').src = logos[t.id];
-      $('name').textContent = t.name;
-      $('members').textContent = t.members.split(/\s*,\s*/).filter(Boolean).join(' · ');
-      const g = arcade && arcade.games.find(x => x.team === t.id);
-      const r = escape && escape.rooms.find(x => x.team === t.id);
-      $('made').textContent = [g ? '🎮 ' + g.title : '', r ? '🔐 ' + r.title : ''].filter(Boolean).join('   ');
-      $('dots').innerHTML = teams.map((_, i) => `<span class="${i === index ? 'on' : ''}"></span>`).join('');
-      $('slide').classList.remove('fade');
-    }, 600);
-    if (next.hasPhoto) photo(next.id);            // load the next photo in the background
+function runTeams(done) {
+  show('teams');
+  if (!teams.length) { $('name').textContent = 'עוד אין קבוצות'; }
+  slideshow(teams, renderTeam, done);
+}
 
-    timer = setTimeout(() => {
-      index++;
-      if (mode === 'auto' && index >= teams.length) {   // after a full round of teams: the scores
-        index = 0;
-        show('scores');
-        timer = setTimeout(() => { if (mode === 'auto') { show('teams'); showSlide(); } }, SCORES_SECONDS * 1000);
-      } else showSlide();
-    }, SLIDE_SECONDS * 1000);
+function renderTeam(t, i, n) {
+  const next = teams[(i + 1) % teams.length];
+  if (next && next.hasPhoto) photo(next.id);            // load the next photo in the background
+  return (t.hasPhoto ? photo(t.id) : Promise.resolve('')).then(url => fadeSwap('slide', () => {
+    const pic = url || logos[t.id] || '';
+    $('photo').src = pic || 'data:,';
+    $('photo').className = url ? '' : 'bigLogo';
+    $('photo').style.visibility = pic ? '' : 'hidden';
+    $('blur').style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+    $('logo').style.display = logos[t.id] && url ? '' : 'none';
+    if (logos[t.id]) $('logo').src = logos[t.id];
+    $('name').textContent = t.name;
+    $('members').textContent = t.members.split(/\s*,\s*/).filter(Boolean).join(' · ');
+    const g = games.find(x => x.team === t.id);
+    const r = escape && escape.rooms.find(x => x.team === t.id);
+    $('made').textContent = [g ? '🎮 ' + g.title : '', r ? '🔐 ' + r.title : ''].filter(Boolean).join('   ');
+    dots('tdots', i, n);
+  }));
+}
+
+// ---------- games coming soon ----------
+function runGames(done) {
+  show('games');
+  if (!games.length) {
+    ['gsoon', 'gby', 'ghow', 'gstory', 'gdots'].forEach(id => $(id).textContent = '');
+    $('gbig').textContent = '🎮';
+    $('gblur').style.backgroundImage = 'none';
+    $('gtitle').textContent = 'עוד לא הועלו משחקים';
+  }
+  slideshow(games, renderGame, done);
+}
+
+function renderGame(g, i, n) {
+  fadeSwap('gslide', () => {
+    const open = arcade && arcade.open;
+    $('gsoon').textContent = open ? '🎮 עכשיו בארקייד' : '🎮 בקרוב בארקייד' + (arcade && arcade.opensAt ? ' · נפתח ב-' + when(arcade.opensAt) : '');
+    $('gbig').innerHTML = logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : '🎮';
+    $('gblur').style.backgroundImage = logos[g.team] ? 'url("' + logos[g.team] + '")' : 'none';
+    $('gtitle').textContent = g.title;
+    $('gby').textContent = 'של ' + g.teamName;
+    $('ghow').textContent = g.description || '';
+    $('gstory').textContent = g.story || '';
+    dots('gdots', i, n);
   });
+}
+
+function when(iso) {
+  return new Date(iso).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric',
+                                                 hour: '2-digit', minute: '2-digit' });
 }
 
 // ---------- scoreboard ----------
@@ -256,10 +355,15 @@ document.addEventListener('keydown', e => {
   if ($('login').style.display !== 'none') return;
   const k = e.key.toLowerCase();
   if (k === 't') setMode('teams');
+  else if (k === 'g') setMode('games');
   else if (k === 's') setMode('scores');
   else if (k === 'a') setMode('auto');
   else if (k === 'f') fullscreen();
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (mode !== 'scores') { index += e.key === 'ArrowLeft' ? 1 : -1 + teams.length; showSlide(); } }
+  else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && cur && !$('scoresMode').classList.contains('on')) {
+    cur.i += e.key === 'ArrowLeft' ? 1 : -1;            // right-to-left: ← is "next"
+    if (cur.i >= cur.list.length) cur.i = 0;
+    step();
+  }
 });
 // the top bar hides when the mouse doesn't move
 let idle;
