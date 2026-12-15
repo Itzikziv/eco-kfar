@@ -15,6 +15,7 @@
  *   Scores    arcade scores
  *   Attempts  every escape-room guess
  *   Escapes   teams that opened the final door
+ *   Questions the escape-race questions the teams write (with answers: TEACHER ONLY)
  *
  * SPEED: Apps Script runs at most 30 requests at the same time for the
  * account that deploys it. So pages and lobbies never read the sheet
@@ -22,7 +23,9 @@
  */
 
 const SHEET_HEADERS = {
-  Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo'],
+  Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo', 'buckets'],
+  Questions: ['id', 'team', 'bucket', 'level', 'title', 'text', 'code', 'image', 'answer', 'alsoAccept',
+              'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],
@@ -156,7 +159,7 @@ function uncache_(...keys) {
 }
 
 function clearAllCache_() {
-  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape');
+  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape', 'questions');
 }
 
 // Big texts (uploaded HTML files) are cached in pieces: one cache value is limited to 100KB.

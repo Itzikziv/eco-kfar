@@ -138,6 +138,28 @@
   .empty { padding:40px; text-align:center; color:var(--dim); }
   .note { background:var(--gold2); color:#7a5212; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:14px; }
 
+  /* ---------- questions ---------- */
+  .bucketStats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:16px; }
+  .bstat { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:var(--shadow); }
+  .bstat .bi { font-size:24px; }
+  .bstat .bn { font-weight:700; margin:2px 0; }
+  .bstat .bc { font-size:28px; font-weight:900; color:var(--accent); }
+  .bstat .bl { font-size:12px; color:var(--dim); }
+  .qrows .row { grid-template-columns:34px minmax(200px,2fr) minmax(110px,1fr) 90px minmax(120px,1fr) 70px 92px 150px; }
+  .qrows .bk { font-size:22px; text-align:center; }
+  .qv { grid-column:1 / -1; display:none; grid-template-columns:3fr 2fr; gap:18px; padding-top:8px; }
+  .qv.on { display:grid; }
+  .qv .qtext { white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:12px; font-size:15px; }
+  .qv pre { background:#17142f; color:#e8e6ff; border-radius:10px; padding:12px; direction:ltr; text-align:left; font-size:13px;
+            font-family:"Courier New", monospace; overflow-x:auto; margin:8px 0 0; }
+  .qv img { max-width:100%; border-radius:10px; margin-top:8px; }
+  .qv h4 { margin:10px 0 4px; font-size:13px; color:var(--dim); }
+  .qv h4:first-child { margin-top:0; }
+  .qv ol { margin:0; padding-inline-start:20px; }
+  .bucketPick { display:flex; gap:4px; flex-wrap:wrap; }
+  .bucketPick button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:3px 8px; font-size:12px; color:var(--dim); }
+  .bucketPick button.on { background:var(--accent2); border-color:#cbc6fa; color:var(--accent); font-weight:700; }
+
   /* ---------- scores ---------- */
   .scores .row { grid-template-columns:120px minmax(150px,1.4fr) minmax(120px,1fr) 110px 90px 90px; }
 
@@ -203,7 +225,7 @@
       <button class="tab" data-tab="settings">⚙️ הגדרות</button>
       <button class="tab" data-tab="teams">👥 צוותים <span class="n" id="nTeams">0</span></button>
       <button class="tab" data-tab="games">🎮 משחקים <span class="n" id="nGames">0</span></button>
-      <button class="tab" data-tab="rooms">🔐 חדרים <span class="n" id="nRooms">0</span></button>
+      <button class="tab" data-tab="questions">🔐 שאלות <span class="n" id="nQuestions">0</span></button>
       <button class="tab" data-tab="scores">🏆 ניקודים <span class="n" id="nScores">0</span></button>
     </div>
 
@@ -233,7 +255,7 @@
             <label class="sw"><input type="checkbox" id="uploadGames"><span></span></label>
           </div>
           <div class="field">
-            <div class="lbl">אפשר להעלות חדרים</div>
+            <div class="lbl">אפשר לכתוב שאלות לחדרים</div>
             <label class="sw"><input type="checkbox" id="uploadRooms"><span></span></label>
           </div>
         </div>
@@ -263,6 +285,7 @@
       <div class="toolbar">
         <button class="btn" onclick="$('addPanel').classList.toggle('on')">+ הוספת צוותים</button>
         <button class="btn ghost" onclick="printCards()">🖨 הדפסת כל הכרטיסים</button>
+        <button class="btn ghost" onclick="autoBuckets()">🔀 חלוקת קטגוריות</button>
         <div class="grow"></div>
         <input type="text" class="search" id="teamSearch" placeholder="חיפוש צוות או תלמיד…" oninput="renderTeams()">
       </div>
@@ -286,15 +309,16 @@
       <div class="rows games" id="gameRows"></div>
     </section>
 
-    <!-- ROOMS -->
-    <section class="pane" id="pane-rooms">
-      <div class="note">החדרים ומרוץ החדרים עוד ישתנו. בינתיים אפשר לבדוק, להסתיר ולשנות תשובה.</div>
+    <!-- QUESTIONS (the escape race) -->
+    <section class="pane" id="pane-questions">
+      <div class="bucketStats" id="bucketStats"></div>
       <div class="toolbar">
-        <div class="dim" id="roomsSummary"></div>
+        <select id="qFilterBucket" onchange="renderQuestions()"></select>
+        <select id="qFilterTeam" onchange="renderQuestions()"></select>
         <div class="grow"></div>
-        <input type="text" class="search" id="roomSearch" placeholder="חיפוש חדר או צוות…" oninput="renderRooms()">
+        <input type="text" class="search" id="qSearch" placeholder="חיפוש בשאלות…" oninput="renderQuestions()">
       </div>
-      <div class="rows rooms" id="roomRows"></div>
+      <div class="rows qrows" id="qRows"></div>
     </section>
 
     <!-- SCORES -->
@@ -397,7 +421,7 @@ function render(d) {
     d.open.game ? chip('on', 'הארקייד פתוח') : chip(s.arcadeOpen ? 'wait' : 'off', s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור'),
     d.open.room ? chip('on', 'מרוץ החדרים התחיל') : chip(s.escapeOpen ? 'wait' : 'off', s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע'),
     chip(s.freezeGames ? 'off' : 'on', s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה'),
-    chip(s.freezeRooms ? 'off' : 'on', s.freezeRooms ? 'העלאת חדרים סגורה' : 'העלאת חדרים פתוחה')
+    chip(s.freezeRooms ? 'off' : 'on', s.freezeRooms ? 'כתיבת שאלות סגורה' : 'כתיבת שאלות פתוחה')
   ].join('');
 
   // settings form
@@ -416,9 +440,9 @@ function renderLists() {
   const d = data;
   $('nTeams').textContent = d.teams.length;
   $('nGames').textContent = d.items.filter(i => i.type === 'game').length;
-  $('nRooms').textContent = d.items.filter(i => i.type === 'room').length;
+  $('nQuestions').textContent = d.questions.length;
   $('nScores').textContent = d.scores.filter(r => !r.test).length;
-  renderTeams(); renderGames(); renderRooms(); renderScoreFilter(); renderScores(); renderCards();
+  renderTeams(); renderGames(); renderQuestionFilters(); renderQuestions(); renderScoreFilter(); renderScores(); renderCards();
 }
 
 const logoBox = (team, name, cls) => logos[team] ? `<img src="${logos[team]}" alt="">`
@@ -446,6 +470,7 @@ function openNow(field) {
 function renderTeams() {
   const q = $('teamSearch').value.trim().toLowerCase();
   const has = (team, type) => data.items.some(i => i.team === team && i.type === type);
+  const nq = team => data.questions.filter(q => q.team === team).length;
   const list = data.teams.filter(t => match(q, t.name, t.members, t.id, t.code));
   $('teamGrid').innerHTML = list.length ? list.map(t => {
     const id = esc(t.id);
@@ -470,8 +495,12 @@ function renderTeams() {
       ${body}
       <div class="badges">
         <span class="badge ${has(t.id, 'game') ? 'yes' : ''}">🎮 משחק ${has(t.id, 'game') ? '✔' : '—'}</span>
-        <span class="badge ${has(t.id, 'room') ? 'yes' : ''}">🔐 חדר ${has(t.id, 'room') ? '✔' : '—'}</span>
+        <span class="badge ${nq(t.id) ? 'yes' : ''}">🔐 שאלות ${nq(t.id)}/3</span>
         <span class="badge ${t.hasPhoto ? 'yes' : ''}">📷 תמונה ${t.hasPhoto ? '✔' : '—'}</span>
+      </div>
+      <div class="photoRow dim">כותבים שאלות ב:
+        <span class="bucketPick">${data.buckets.map(b => `<button class="${(t.buckets || []).includes(b.id) ? 'on' : ''}"
+          title="${esc(b.name)}" onclick="toggleBucket('${id}','${b.id}')">${b.icon} ${esc(b.name)}</button>`).join('')}</span>
       </div>
       <div class="photoRow dim">
         תמונת קבוצה: <button class="link" onclick="pickImage('${id}','photo')">${t.hasPhoto ? 'החלפה' : 'העלאה'}</button>
@@ -552,7 +581,7 @@ function moreBlock(i) {
   return `<div class="more ${openRows.has(key) ? 'on' : ''}">${parts.map(([h, v]) =>
     `<div><h4>${h}</h4><div class="txt">${v ? esc(v) : '<span class="dim">—</span>'}</div></div>`).join('')}</div>`;
 }
-function toggleMore(key) { openRows.has(key) ? openRows.delete(key) : openRows.add(key); renderGames(); renderRooms(); }
+function toggleMore(key) { openRows.has(key) ? openRows.delete(key) : openRows.add(key); renderGames(); }
 
 function renderGames() {
   const q = $('gameSearch').value.trim().toLowerCase();
@@ -575,31 +604,81 @@ function renderGames() {
     : `<div class="empty">${all.length ? 'לא נמצא משחק.' : 'עוד לא הועלו משחקים.'}</div>`;
 }
 
-function renderRooms() {
-  const q = $('roomSearch').value.trim().toLowerCase();
-  const all = data.items.filter(i => i.type === 'room');
-  const list = all.filter(i => match(q, i.title, i.teamName));
-  $('roomsSummary').textContent = all.length + ' חדרים · ' + all.filter(i => !i.answer).length + ' בלי תשובה · ' +
-                                  all.filter(i => i.status === 'hidden').length + ' מוסתרים';
-  $('roomRows').innerHTML = list.length
-    ? '<div class="row head"><div></div><div>חדר</div><div>צוות</div><div>גרסה</div><div>תשובה · חלק</div><div>ניסיונות</div><div>גלוי</div><div></div></div>' +
-      list.map(i => `<div class="row ${i.status === 'hidden' ? 'hidden' : ''}">
-        <div class="lg">${logoBox(i.team, i.teamName, '')}</div>
-        <div class="t">${esc(i.title)}</div>
-        <div class="small">${esc(i.teamName)}</div>
-        <div class="small">גרסה ${i.version}<div class="dim">${when(i.updated)}</div></div>
-        <div class="answer">${i.answer
-            ? `<span class="mono ltr" style="letter-spacing:1px">${esc(i.answer)}</span><span class="frag">${esc(i.fragment)}</span>
-               <button class="link" onclick="editAnswer('${esc(i.id)}')">שינוי</button>`
-            : '<span class="badge" style="background:var(--red2);color:var(--red)">חסרה תשובה</span>'}</div>
-        <div class="small">${i.plays}<div class="dim">בדיקות: ${i.tests}</div></div>
-        <div>${statusSwitch(i)}</div>
-        <div class="end"><a class="btn ghost small" href="${esc(i.url)}" target="_blank">▶ בדיקה</a>
-          <button class="btn ghost small" onclick="toggleMore('room:${esc(i.id)}')">פרטים</button></div>
-        ${moreBlock(i)}
-      </div>`).join('')
-    : `<div class="empty">${all.length ? 'לא נמצא חדר.' : 'עוד לא הועלו חדרים.'}</div>`;
+// ---------- questions (the escape race) ----------
+const LEVELS = { 1: '⭐', 2: '⭐⭐', 3: '⭐⭐⭐' };
+const openQ = new Set();
+const qImages = {};
+function bucket(id) { return data.buckets.find(b => b.id === id) || { icon: '❔', name: id }; }
+
+function renderQuestionFilters() {
+  const keepB = $('qFilterBucket').value, keepT = $('qFilterTeam').value;
+  $('qFilterBucket').innerHTML = '<option value="">כל הקטגוריות</option>' +
+    data.buckets.map(b => `<option value="${b.id}">${b.icon} ${esc(b.name)}</option>`).join('');
+  $('qFilterTeam').innerHTML = '<option value="">כל הצוותים</option>' +
+    data.teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+  $('qFilterBucket').value = keepB; $('qFilterTeam').value = keepT;
+  // how many questions in each bucket, by level: to see if the rooms can be balanced
+  $('bucketStats').innerHTML = data.buckets.map(b => {
+    const qs = data.questions.filter(q => q.bucket === b.id && q.status !== 'hidden');
+    const lv = n => qs.filter(q => q.level === n).length;
+    const writers = data.teams.filter(t => (t.buckets || []).includes(b.id)).length;
+    return `<div class="bstat"><div class="bi">${b.icon}</div><div class="bn">${esc(b.name)}</div>
+      <div class="bc">${qs.length}</div>
+      <div class="bl">קלות ${lv(1)} · בינוניות ${lv(2)} · קשות ${lv(3)}${writers ? ' · ' + writers + ' צוותים כותבים' : ''}</div></div>`;
+  }).join('');
 }
+
+function renderQuestions() {
+  const qb = $('qFilterBucket').value, qt = $('qFilterTeam').value, q = $('qSearch').value.trim().toLowerCase();
+  const list = data.questions.filter(x => (!qb || x.bucket === qb) && (!qt || x.team === qt) &&
+                                          match(q, x.title, x.text, x.teamName, x.answer));
+  $('qRows').innerHTML = list.length
+    ? '<div class="row head"><div></div><div>שאלה</div><div>צוות</div><div>רמה</div><div>תשובה</div><div>רמזים</div><div>בשימוש</div><div></div></div>' +
+      list.map(x => `<div class="row ${x.status === 'hidden' ? 'hidden' : ''}">
+        <div class="bk" title="${esc(bucket(x.bucket).name)}">${bucket(x.bucket).icon}</div>
+        <div><div class="t">${esc(x.title)}</div><div class="d">${esc(x.text)}</div></div>
+        <div class="small">${esc(x.teamName)}</div>
+        <div class="small">${LEVELS[x.level]}</div>
+        <div class="mono ltr" style="letter-spacing:1px;font-size:14px">${esc(x.answer)}</div>
+        <div class="small">${x.hints.length}</div>
+        <div><label class="sw" title="${x.status === 'hidden' ? 'מוסתרת: לא תיכנס לחדרים' : 'בשימוש'}"><input type="checkbox" ${x.status === 'hidden' ? '' : 'checked'}
+          onchange="act('adminSetQuestionStatus','${esc(x.id)}', this.checked ? 'live' : 'hidden')"><span></span></label></div>
+        <div class="end"><button class="btn ghost small" onclick="toggleQ('${esc(x.id)}')">${openQ.has(x.id) ? 'סגירה' : 'תצוגה'}</button></div>
+        <div class="qv ${openQ.has(x.id) ? 'on' : ''}">
+          <div>
+            <div class="qtext" dir="auto">${esc(x.text)}</div>
+            ${x.code ? `<pre>${esc(x.code)}</pre>` : ''}
+            ${x.hasImage ? `<div id="qimg_${esc(x.id)}">${qImages[x.id] ? `<img src="${qImages[x.id]}" alt="">` : '<span class="dim">טוען תמונה…</span>'}</div>` : ''}
+          </div>
+          <div>
+            <h4>✅ תשובה</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.answer)}</div>
+            ${x.alsoAccept ? `<h4>גם נכון</h4><div>${esc(x.alsoAccept)}</div>` : ''}
+            <h4>💡 רמזים</h4><ol>${x.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
+            ${x.solution ? `<h4>⌨️ התוכנית שחישבה את התשובה</h4><pre>${esc(x.solution)}</pre>` : ''}
+          </div>
+        </div>
+      </div>`).join('')
+    : `<div class="empty">${data.questions.length ? 'לא נמצאה שאלה.' : 'עוד לא נכתבו שאלות.'}</div>`;
+}
+
+function toggleQ(id) {
+  openQ.has(id) ? openQ.delete(id) : openQ.add(id);
+  const x = data.questions.find(q => q.id === id);
+  if (openQ.has(id) && x && x.hasImage && !qImages[id]) {
+    run('adminGetQuestionImage', id).then(url => { qImages[id] = url; renderQuestions(); });
+  }
+  renderQuestions();
+}
+
+function toggleBucket(teamId, b) {
+  const t = data.teams.find(x => x.id === teamId);
+  const cur = t.buckets || [];
+  act('adminSetTeamBuckets', teamId, cur.includes(b) ? cur.filter(x => x !== b) : cur.concat(b));
+}
+function autoBuckets() {
+  if (confirm('לחלק לכל צוות 2 קטגוריות, לפי הסדר? (אפשר לשנות אחר כך לכל צוות)')) act('adminAutoBuckets');
+}
+
 function setStatus(type, id, status) { act('adminSetStatus', type, id, status); }
 function editAnswer(id) {
   const a = prompt('התשובה החדשה לחדר:');

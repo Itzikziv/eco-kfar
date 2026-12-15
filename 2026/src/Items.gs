@@ -219,6 +219,7 @@ function teamView_(team) {
     settings: s,
     open: { game: isOpen_('game', s), room: isOpen_('room', s) },
     game: view('game'),
-    room: view('room')
+    room: view('room'),
+    questions: teamQuestionsView_(team)
   };
 }

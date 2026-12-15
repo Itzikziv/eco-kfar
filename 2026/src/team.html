@@ -47,13 +47,35 @@
   .status .line { color:var(--dim); font-size:14px; }
   .dirty { box-shadow:0 0 0 3px var(--gold); }
   .card.new .keep, .card.new button[id$="Save"] { display:none; }
+  .card.wide { grid-column:1 / -1; }
+  .btn.small, button.small { font-size:14px; padding:5px 12px; margin-top:0; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .chips button { margin:0; background:#0d0b1f; color:var(--text); border:2px solid #4a4380; font-size:15px; padding:7px 12px; }
+  .chips button.on { border-color:var(--green); background:#10240f; color:var(--green); }
+  .chips button small { display:block; font-weight:400; font-size:12px; color:var(--dim); }
+  .codeArea { font-family:"Courier New", monospace; direction:ltr; text-align:left; min-height:120px; font-size:14px; }
+  .qBuckets { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+  .qBuckets span { font-size:13px; padding:4px 10px; border-radius:12px; background:#0d0b1f; border:1px solid #4a4380; }
+  .qItem { display:flex; gap:12px; align-items:center; background:#0d0b1f; border-radius:10px; padding:10px 12px; margin:8px 0; flex-wrap:wrap; }
+  .qItem .t { font-weight:700; flex:1; min-width:160px; }
+  .qItem .m { color:var(--dim); font-size:13px; }
+  /* how a question looks to the solvers (the same look as in the race) */
+  .qview { background:#0d0b1f; border:2px solid var(--green); border-radius:14px; padding:16px; margin-top:8px; }
+  .qview .qhead { display:flex; gap:10px; align-items:center; color:var(--dim); font-size:14px; }
+  .qview .qtitle { font-size:22px; font-weight:900; margin:6px 0; color:var(--green); }
+  .qview .qtext { white-space:pre-wrap; font-size:17px; line-height:1.6; }
+  .qview pre { background:#06050f; border:1px solid #2f2a5c; border-radius:10px; padding:12px; direction:ltr; text-align:left;
+               font-family:"Courier New", monospace; font-size:15px; overflow-x:auto; }
+  .qview img { max-width:100%; border-radius:10px; margin-top:8px; }
+  .qview .qanswer { display:flex; gap:8px; margin-top:12px; }
+  .qview .qanswer input { flex:1; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
   <h1>אזור הצוותים</h1>
-  <div class="dim">כאן מעלים את המשחק ואת החדר, ובודקים אותם לפני שכולם רואים.</div>
+  <div class="dim">כאן מעלים את המשחק, כותבים את השאלות לחדר הבריחה, ובודקים הכול לפני שכולם רואים.</div>
 
   <!-- ===== LOGIN ===== -->
   <div class="panel" id="loginPanel">
@@ -81,9 +103,8 @@
       </div>
       <img id="teamPhoto" alt="" style="display:none;max-width:100%;max-height:260px;border-radius:10px;margin:10px 0">
       <div id="notices"></div>
-      <div class="downloads dim">תבניות להתחלה:
-        <a id="dlGame" href="templates/game.html" target="_blank">תבנית משחק</a> ·
-        <a id="dlRoom" href="templates/room.html" target="_blank">תבנית חדר</a>
+      <div class="downloads dim">להתחלה:
+        <a id="dlGame" href="templates/game.html" target="_blank">תבנית משחק</a>
       </div>
     </div>
 
@@ -121,33 +142,66 @@
         </details>
       </div>
 
-      <!-- ROOM -->
-      <div class="card room" id="roomCard">
-        <h2>🔐 חדר הבריחה <span class="tag">חובה</span></h2>
-        <div class="status" id="roomStatus"></div>
+      <!-- QUESTIONS (the escape race) -->
+      <div class="card room wide" id="qCard">
+        <h2>🔐 השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
+        <div class="dim">כותבים 1–3 שאלות ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
+        <div class="qBuckets" id="qBuckets"></div>
+        <div id="qList"></div>
+        <button id="qNew" onclick="editQuestion(null)">+ שאלה חדשה</button>
+        <div class="msg" id="qMsg"></div>
 
-        <details class="sec" id="roomDetailsSec">
-          <summary id="roomDetailsSum"></summary>
-          <label>שם החדר</label>
-          <input type="text" id="roomTitle" maxlength="40">
-          <label>התשובה <small>אותיות גדולות/קטנות ורווחים לא משנים. אף פעם לא בתוך הקובץ!</small></label>
-          <input type="password" id="roomAnswer" maxlength="60" class="ltr" autocomplete="off">
-          <label><input type="checkbox" onchange="roomAnswer.type = this.checked ? 'text' : 'password'"> הצגת התשובה</label>
-          <label>יומן AI <small>באיזה כלי השתמשתם, 2–3 הבקשות (פרומפטים) שעזרו הכי הרבה, ודבר אחד שה-AI עשה לא נכון ואיך תיקנתם</small></label>
-          <textarea id="roomAi" maxlength="4000"></textarea>
-          <button id="roomSave" onclick="saveDetails('room')">שמירת פרטים</button>
-          <div class="msg" id="roomDetailsMsg"></div>
-        </details>
+        <div class="sec" id="qEditor" style="display:none">
+          <h3 id="qEditorTitle" style="margin:8px 0 0"></h3>
+          <label>קטגוריה</label>
+          <div class="chips" id="qBucketChips"></div>
+          <label>רמה</label>
+          <div class="chips" id="qLevelChips">
+            <button type="button" data-level="1">⭐ קלה</button>
+            <button type="button" data-level="2">⭐⭐ בינונית</button>
+            <button type="button" data-level="3">⭐⭐⭐ קשה</button>
+          </div>
+          <label>כותרת</label>
+          <input type="text" id="qTitle" maxlength="60">
+          <label>השאלה <small>מה בדיוק צריך למצוא? שיהיה ברור שיש תשובה אחת.</small></label>
+          <textarea id="qText" maxlength="1500" dir="auto"></textarea>
+          <label>קוד <small>(לא חובה) לשאלות של קריאת קוד או פותרים עם קוד</small></label>
+          <textarea id="qCode" maxlength="3000" class="codeArea" spellcheck="false"></textarea>
+          <label>תמונה <small>(לא חובה)</small></label>
+          <div class="row">
+            <input type="file" id="qImageFile" accept="image/*">
+            <button type="button" class="btn alt small" id="qImageRemove" onclick="setQImage('')" style="display:none">הסרת התמונה</button>
+          </div>
+          <img id="qImagePrev" alt="" style="display:none;max-width:100%;max-height:220px;border-radius:8px;margin-top:8px">
+          <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
+          <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
+          <label>גם אלה נכונות <small>(לא חובה) מופרדות בפסיקים, למשל: 12, שתים עשרה</small></label>
+          <input type="text" id="qAlso" maxlength="120" dir="auto" autocomplete="off">
+          <label>רמזים <small>לפחות אחד. מהכי עמום לכי ברור. כל רמז עולה לפותרים 2 נקודות.</small></label>
+          <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (חובה)">
+          <input type="text" id="qHint2" maxlength="300" placeholder="רמז 2" style="margin-top:6px">
+          <input type="text" id="qHint3" maxlength="300" placeholder="רמז 3" style="margin-top:6px">
+          <div id="qSolutionBox">
+            <label>התוכנית שחישבה את התשובה <small>חובה בשאלת "פותרים עם קוד". רק המורה רואה אותה.</small></label>
+            <textarea id="qSolution" maxlength="5000" class="codeArea" spellcheck="false"></textarea>
+          </div>
+          <div class="row">
+            <button onclick="saveQ()">שמירה</button>
+            <button class="btn alt" onclick="previewQ()">תצוגה מקדימה</button>
+            <button class="btn alt" onclick="closeEditor()">ביטול</button>
+          </div>
+          <div class="msg" id="qEditMsg"></div>
+        </div>
 
-        <details class="sec" id="roomFileSec">
-          <summary id="roomFileSum"></summary>
-          <label>קובץ החדר <small>(קובץ ‎.html אחד)</small></label>
-          <input type="file" id="roomFile" accept=".html,.htm,text/html">
-          <div class="dim keep">הפרטים והתשובה לא משתנים, רק הקובץ.</div>
-          <button id="roomBtn" onclick="upload('room')">העלאה</button>
-          <div class="msg" id="roomMsg"></div>
-        </details>
+        <div id="qPreviewBox" style="display:none">
+          <div class="row" style="justify-content:space-between;margin-top:14px">
+            <b>כך הפותרים יראו את השאלה:</b>
+            <button class="btn alt small" onclick="$('qPreviewBox').style.display='none'">סגירה</button>
+          </div>
+          <div class="qview" id="qPreview"></div>
+        </div>
       </div>
+    </div>
     </div>
   </div>
 </div>
@@ -207,7 +261,7 @@ function render(v) {
   [...$('notices').children].forEach((d, i) => d.textContent = n[i]);
 
   card('game', v.game, s.freezeGames);
-  card('room', v.room, s.freezeRooms);
+  renderQuestions(v.questions, s.freezeRooms);
 }
 
 const NAMES = { game: 'המשחק', room: 'החדר' };
@@ -330,8 +384,174 @@ function upload(type) {
   reader.readAsText(file, 'UTF-8');
 }
 
+
+// ================= the escape-race questions =================
+let qEdit = null;        // the question being edited ({} = a new one)
+let qImage = 'keep';     // 'keep' | '' (remove) | a data URL (new image)
+let qBucket = '', qLevel = 0;
+const LEVELS = { 1: '⭐ קלה', 2: '⭐⭐ בינונית', 3: '⭐⭐⭐ קשה' };
+const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function bucketOf(id) { return (view.questions.allBuckets || []).find(b => b.id === id) || { icon: '❔', name: id }; }
+
+function renderQuestions(qs, frozen) {
+  $('qBuckets').innerHTML = '<span style="border:none;background:none;padding:4px 0">הקטגוריות שלכם:</span>' +
+    qs.buckets.map(b => `<span>${b.icon} ${escHtml(b.name)}</span>`).join('');
+  $('qList').innerHTML = qs.list.length ? '' : '<div class="dim" style="margin:8px 0">עוד אין שאלות.</div>';
+  qs.list.forEach(q => {
+    const b = bucketOf(q.bucket);
+    const d = document.createElement('div');
+    d.className = 'qItem';
+    d.innerHTML = `<span style="font-size:22px">${b.icon}</span>
+      <div class="t"></div>
+      <span class="m">${escHtml(b.name)} · ${LEVELS[q.level]} · ${q.hints.length} רמזים</span>
+      ${q.status === 'hidden' ? '<span class="warn">המורה הסתיר/ה</span>' : ''}
+      <button class="small" ${frozen ? 'disabled' : ''}>עריכה</button>
+      <button class="btn alt small">תצוגה</button>
+      <button class="btn alt small" ${frozen ? 'disabled' : ''}>מחיקה</button>`;
+    d.querySelector('.t').textContent = q.title;
+    const [edit, show, del] = d.querySelectorAll('button');
+    edit.onclick = () => editQuestion(q);
+    show.onclick = () => showPreview(q, q.image);
+    del.onclick = () => deleteQ(q);
+    $('qList').appendChild(d);
+  });
+  $('qNew').style.display = frozen || qs.list.length >= qs.max ? 'none' : '';
+  $('qMsg').className = 'msg ' + (frozen ? 'warn' : 'dim');
+  $('qMsg').textContent = frozen ? 'כתיבת השאלות נסגרה.' : qs.list.length >= qs.max ? 'כתבתם ' + qs.max + ' שאלות: זה המקסימום.' : '';
+}
+
+function editQuestion(q) {
+  qEdit = q || {};
+  qImage = 'keep';
+  const all = view.questions.buckets.slice();
+  if (q && !all.some(b => b.id === q.bucket)) all.push(bucketOf(q.bucket));   // a bucket that was changed later
+  $('qBucketChips').innerHTML = '';
+  all.forEach(b => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.dataset.bucket = b.id;
+    btn.innerHTML = `${b.icon} ${escHtml(b.name)}<small>${escHtml(b.hint || '')}</small>`;
+    btn.onclick = () => pickBucket(b.id);
+    $('qBucketChips').appendChild(btn);
+  });
+  $('qEditorTitle').textContent = q ? 'עריכת השאלה' : 'שאלה חדשה';
+  pickBucket(q ? q.bucket : (all.length === 1 ? all[0].id : ''));
+  pickLevel(q ? q.level : 0);
+  $('qTitle').value = q ? q.title : '';
+  $('qText').value = q ? q.text : '';
+  $('qCode').value = q ? q.code : '';
+  $('qAnswer').value = q ? q.answer : '';
+  $('qAlso').value = q ? q.alsoAccept : '';
+  [1, 2, 3].forEach(i => $('qHint' + i).value = q ? (q.hints[i - 1] || '') : '');
+  $('qSolution').value = q ? q.solution : '';
+  $('qImageFile').value = '';
+  showQImage(q ? q.image : '');
+  $('qEditMsg').textContent = '';
+  $('qEditor').style.display = '';
+  $('qPreviewBox').style.display = 'none';
+  $('qEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeEditor() { $('qEditor').style.display = 'none'; $('qPreviewBox').style.display = 'none'; qEdit = null; }
+
+function pickBucket(id) {
+  qBucket = id;
+  document.querySelectorAll('#qBucketChips button').forEach(b => b.classList.toggle('on', b.dataset.bucket === id));
+  $('qSolutionBox').style.display = id === 'solve' ? '' : 'none';
+}
+function pickLevel(n) {
+  qLevel = n;
+  document.querySelectorAll('#qLevelChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.level) === n));
+}
+document.querySelectorAll('#qLevelChips button').forEach(b => b.onclick = () => pickLevel(Number(b.dataset.level)));
+
+function showQImage(url) {
+  $('qImagePrev').style.display = url ? '' : 'none';
+  if (url) $('qImagePrev').src = url;
+  $('qImageRemove').style.display = url ? '' : 'none';
+}
+function setQImage(url) { qImage = url; showQImage(url); if (!url) $('qImageFile').value = ''; }
+$('qImageFile').onchange = () => {
+  const f = $('qImageFile').files[0];
+  if (!f) return;
+  shrinkImage(f, 1024, 380000).then(setQImage).catch(e => sayIn('qEditMsg')(e.message, 'bad'));
+};
+
+// The browser shrinks the picture before it's sent
+function shrinkImage(file, max, limit) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      let url = c.toDataURL('image/png');
+      for (let q = 0.85; url.length > limit && q >= 0.4; q -= 0.15) url = c.toDataURL('image/jpeg', q);
+      url.length > limit ? fail(new Error('התמונה גדולה מדי')) : ok(url);
+    };
+    img.onerror = () => fail(new Error('לא הצלחתי לקרוא את התמונה'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function questionFromForm() {
+  return {
+    id: qEdit && qEdit.id ? qEdit.id : '', bucket: qBucket, level: qLevel,
+    title: $('qTitle').value.trim(), text: $('qText').value.trim(), code: $('qCode').value,
+    image: qImage, answer: $('qAnswer').value.trim(), alsoAccept: $('qAlso').value.trim(),
+    hints: [1, 2, 3].map(i => $('qHint' + i).value.trim()).filter(Boolean),
+    solution: $('qSolution').value
+  };
+}
+
+function saveQ() {
+  const say = sayIn('qEditMsg');
+  const q = questionFromForm();
+  if (!q.bucket) return say('בחרו קטגוריה.', 'bad');
+  if (!q.level) return say('בחרו רמה.', 'bad');
+  if (!q.title || !q.text) return say('חסרים כותרת או נוסח השאלה.', 'bad');
+  if (!q.answer) return say('חסרה התשובה.', 'bad');
+  if (!q.hints.length) return say('צריך לפחות רמז אחד.', 'bad');
+  say('שומר…');
+  run('saveQuestion', [code, q], v => {
+    closeEditor();
+    render(v);
+    sayIn('qMsg')('השאלה נשמרה ✔', 'ok');
+  }, e => say(e, 'bad'));
+}
+
+function deleteQ(q) {
+  if (!confirm('למחוק את השאלה "' + q.title + '"?')) return;
+  run('deleteQuestion', [code, q.id], v => { closeEditor(); render(v); sayIn('qMsg')('השאלה נמחקה', 'ok'); },
+      e => sayIn('qMsg')(e, 'bad'));
+}
+
+function previewQ() {
+  const q = questionFromForm();
+  const img = qImage === 'keep' ? (qEdit && qEdit.image) || '' : qImage;
+  showPreview(q, img);
+}
+
+// The question as the solvers will see it in the race
+function questionHtml(q, img) {
+  const b = bucketOf(q.bucket);
+  return `<div class="qhead"><span>${b.icon} ${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>
+    <div class="qtitle">${escHtml(q.title)}</div>
+    <div class="qtext" dir="auto">${escHtml(q.text)}</div>
+    ${q.code ? `<pre>${escHtml(q.code)}</pre>` : ''}
+    ${img ? `<img src="${img}" alt="">` : ''}
+    <div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>
+    <div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>`;
+}
+function showPreview(q, img) {
+  $('qPreview').innerHTML = questionHtml(q, img);
+  $('qPreviewBox').style.display = '';
+  $('qPreviewBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 // Typing in the details marks "save" until it's saved
-['game', 'room'].forEach(type => {
+['game'].forEach(type => {
   $(type + 'DetailsSec').addEventListener('input', () => {
     if (view && view[type]) { $(type + 'Save').classList.add('dirty'); sayIn(type + 'DetailsMsg')('יש שינויים שלא נשמרו', 'warn'); }
   });
@@ -341,7 +561,6 @@ if (ON_SITE) {
   run('getBaseUrl', [], url => {
     $('homeBtn').href = url;
     $('dlGame').href = url + '?download=game';
-    $('dlRoom').href = url + '?download=room';
     $('guideLink').href = url + '?page=guide-game';
   }, () => {});
   const saved = store.get();
