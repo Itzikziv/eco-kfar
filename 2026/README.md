@@ -12,6 +12,7 @@ on the site itself; the files go to the teacher's Drive, never to this repo.
 | `<web app URL>?page=admin` | Teacher page (teacher code) |
 | `<web app URL>?page=show` | The big screen, for the projector (teacher code) |
 | `<web app URL>?page=guide-game` | Instructions for teams: how to build a game (Hebrew) |
+| `<web app URL>?page=guide-questions` | Instructions for teams: how to write an escape-race question (Hebrew) |
 | `<web app URL>?game=<id>` / `?room=<id>` | One game / one room |
 
 ## How it works

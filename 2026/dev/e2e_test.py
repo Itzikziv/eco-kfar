@@ -402,6 +402,14 @@ with sync_playwright() as p:
     check(tv['story'].startswith('חייזר') and 'עומר' in tv['credits'], 'story and "who did what" are saved')
     check('guide-game' in t1.get_attribute('#guideLink', 'href'), 'team area links to the guide')
 
+    gq = new_page(390, 800)
+    gq.goto(BASE + '?page=guide-questions'); gq.wait_for_timeout(400)
+    txt = gq.inner_text('body')
+    check(all(x in txt for x in ['קודים וצפנים', 'קריאת קוד', 'היגיון ומספרים', 'פותרים עם קוד', '214216', 'הניקוד', 'בלי AI']), 'questions guide: buckets, examples, points, no AI')
+    check(gq.evaluate('document.documentElement.scrollWidth') <= 390, 'questions guide fits a phone')
+    gq.screenshot(path=f'{SHOTS}/13b-guide-questions-phone.png', full_page=True)
+    check('guide-questions' in t1.get_attribute('#qGuideLink', 'href'), 'the questions tab links to the guide')
+
     print('11b. the team edits its own logo and members')
     before = server('getTeamLogos')['result'].get('t01', '')
     t1.set_input_files('#logoFile', '/tmp/photo.jpg')

@@ -226,6 +226,7 @@
       <div class="card room wide" id="qCard">
         <h2>🔐 השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
         <div class="dim"><span id="qHowMany">כותבים שאלות</span> ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
+        <a id="qGuideLink" href="guide-questions.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך כותבים שאלה טובה</a>
         <div class="qBuckets" id="qBuckets"></div>
         <div id="qList"></div>
         <button id="qNew" onclick="editQuestion(null)">+ שאלה חדשה</button>
@@ -908,6 +909,7 @@ if (ON_SITE) {
     $('homeBtn').href = url;
     $('dlGame').href = url + '?download=game';
     $('guideLink').href = url + '?page=guide-game';
+    $('qGuideLink').href = url + '?page=guide-questions';
   }, () => {});
   const saved = store.get();
   if (saved) { $('codeInput').value = saved; login(); }

@@ -8,6 +8,7 @@
  *   <url>?page=team          team area: upload and test (team code)
  *   <url>?page=admin         teacher page (teacher code)
  *   <url>?page=guide-game    the instructions for building a game
+ *   <url>?page=guide-questions  how to write a question for the escape race
  *   <url>?page=show          the big screen: team slideshow + live scoreboard (teacher code)
  *   <url>?game=<id>          a game   (&t=<token> for a team's own test link)
  *   <url>?download=game      the game template, as a file
@@ -33,6 +34,7 @@ function doGet(e) {
   else if (p.page === 'admin') out = page_('admin', 'עמוד המורה');
   else if (p.page === 'show') out = page_('show', 'יום מדעי המחשב');
   else if (p.page === 'guide-game') out = page_('guide-game', 'איך בונים משחק לארקייד');
+  else if (p.page === 'guide-questions') out = page_('guide-questions', 'איך כותבים שאלה לחדר הבריחה');
   else out = page_('home', 'יום מדעי המחשב');
   return out.addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

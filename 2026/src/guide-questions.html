@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך כותבים שאלה לחדר הבריחה</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#08110c; --card:#0f1f16; --line:#1f3a2a; --green:#33ff66; --cyan:#2bd2ff; --gold:#ffd23f; --red:#ff5c7a;
+          --text:#e8fff0; --dim:#8fb39c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; line-height:1.65; font-size:17px;
+         background-image:radial-gradient(circle at 50% -20%, #12331f 0, transparent 60%); }
+  .wrap { max-width:880px; margin:0 auto; padding:18px 18px 60px; }
+  h1 { font-family:"Courier New", monospace; font-size:clamp(28px,6vw,42px); margin:8px 0 4px; color:var(--green);
+       text-shadow:0 0 14px #33ff6688; line-height:1.2; }
+  h2 { font-size:25px; margin:34px 0 8px; color:var(--cyan); scroll-margin-top:12px; }
+  h3 { font-size:20px; margin:22px 0 4px; color:var(--gold); }
+  a { color:var(--cyan); }
+  .dim { color:var(--dim); }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+  code { font-family:"Courier New", monospace; background:#0006; padding:1px 6px; border-radius:5px; direction:ltr; unicode-bidi:isolate; }
+  .homeBtn { display:inline-block; text-decoration:none; font-weight:700; font-size:16px; padding:6px 12px;
+             border-radius:10px; border:2px solid currentColor; color:var(--green); }
+  .noai { display:inline-block; background:#2a0f16; color:#ffb3c1; border:1px solid #5c2232; border-radius:20px;
+          padding:5px 14px; font-weight:700; font-size:15px; margin:8px 0; }
+  .toc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 18px; margin:16px 0; }
+  .toc ol { margin:4px 0; padding-inline-start:22px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0; }
+  .box.gold { border-inline-start:5px solid var(--gold); }
+  .box.green { border-inline-start:5px solid var(--green); }
+  .box.red { border-inline-start:5px solid var(--red); }
+  table { border-collapse:collapse; width:100%; margin:8px 0; }
+  th, td { border-bottom:1px solid var(--line); padding:8px; text-align:right; vertical-align:top; overflow-wrap:anywhere; }
+  th { color:var(--dim); font-size:15px; font-weight:400; }
+  @media (max-width:600px) { th, td { padding:6px 4px; font-size:15px; } }
+  ul, ol { padding-inline-start:22px; }
+  li { margin:4px 0; }
+
+  /* a bucket */
+  .bucket { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; margin:16px 0; }
+  .bucket .bh { display:flex; gap:12px; align-items:center; }
+  .bucket .bi { font-size:38px; }
+  .bucket .bn { font-size:22px; font-weight:900; color:var(--green); }
+  .bucket .bd { color:var(--dim); }
+  .examples { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  @media (max-width:720px) { .examples { grid-template-columns:1fr; } }
+  /* an example question, the way it looks in the race */
+  .q { background:#040a06; border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .q .qt { font-weight:900; color:var(--green); font-size:18px; }
+  .q .lv { color:var(--gold); font-size:13px; }
+  .q .qx { white-space:pre-wrap; margin:4px 0; }
+  .q pre { background:#020603; border:1px solid var(--line); border-radius:8px; padding:10px; direction:ltr; text-align:left;
+           font-family:"Courier New", monospace; font-size:14px; margin:6px 0; white-space:pre-wrap; }
+  .q .ans { margin-top:8px; padding-top:8px; border-top:1px dashed var(--line); font-size:15px; }
+  .q .ans b { color:var(--gold); }
+  .nums { display:flex; gap:6px; direction:ltr; justify-content:flex-end; margin:6px 0; }
+  .nums span { min-width:34px; text-align:center; font-weight:900; font-size:18px; background:#12331f; border-radius:8px; padding:3px 8px; }
+  .tips { margin-top:10px; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
+  <h1>🔐 איך כותבים שאלה לחדר הבריחה_</h1>
+  <div class="dim">הוראות לצוותים · יום מדעי המחשב</div>
+  <div class="noai">🚫🤖 בלי AI: גם בכתיבת השאלות וגם במרוץ</div>
+
+  <div class="toc">
+    <b>בדף הזה</b>
+    <ol>
+      <li><a href="#what">מה זה מרוץ החדרים</a></li>
+      <li><a href="#when">מתי ואיך כותבים</a></li>
+      <li><a href="#buckets">4 הקטגוריות, עם דוגמאות</a></li>
+      <li><a href="#good">מה זו שאלה טובה</a></li>
+      <li><a href="#form">מה ממלאים</a></li>
+      <li><a href="#points">הניקוד</a></li>
+      <li><a href="#prepare">איך מתכוננים</a></li>
+    </ol>
+  </div>
+
+  <!-- 1 -->
+  <h2 id="what">1. מה זה מרוץ החדרים</h2>
+  <p>ביום האירוע כל צוות כותב שאלות. כשהמרוץ מתחיל, כל צוות מקבל <b>חדר</b>: <b>4 מנעולים</b>, ומאחורי כל מנעול שאלה.
+     יש שאלה אחת מכל קטגוריה, וכולן נכתבו על ידי <b>צוותים אחרים</b>. פותרים בכל סדר, וכשכל 4 המנעולים פתוחים, הדלת נפתחת ואתם בורחים.</p>
+  <div class="box green">
+    <b>מה מתרגלים כאן:</b> חשיבה, קריאת קוד, ניסוח מדויק, ובדיקה של העבודה שלכם. בלי AI.<br>
+    שאלה טובה היא שאלה ש<b>אפשר</b> לפתור, אבל צריך לחשוב בשבילה.
+  </div>
+
+  <!-- 2 -->
+  <h2 id="when">2. מתי ואיך כותבים</h2>
+  <ul>
+    <li><b>מתי:</b> ביום האירוע. לא מגישים כלום לפני, אבל אפשר וכדאי להגיע עם רעיונות (ראו סעיף 7).</li>
+    <li><b>איפה:</b> באזור הצוותים באתר, בלשונית "🔐 השאלות לחדר הבריחה" ← "+ שאלה חדשה".
+      כותבים ישר בתוך כרטיס שנראה בדיוק כמו במרוץ, ולידו הסבר ודוגמה.</li>
+    <li><b>באילו קטגוריות:</b> המורה יחלק/תחלק לכל צוות קטגוריות, כדי שבכל קטגוריה יהיו מספיק שאלות. תראו אותן באזור הצוותים.</li>
+    <li><b>כמה:</b> כמה שאתם רוצים (אלא אם המורה קבע/ה מקסימום). נקודות על כתיבה נספרות עד 3 שאלות.</li>
+  </ul>
+
+  <!-- 3 -->
+  <h2 id="buckets">3. 4 הקטגוריות, עם דוגמאות</h2>
+
+  <div class="bucket">
+    <div class="bh"><div class="bi">🔐</div><div><div class="bn">קודים וצפנים</div>
+      <div class="bd">הודעה מוצפנת, והפותרים צריכים לפענח אותה.</div></div></div>
+    <div class="examples">
+      <div class="q"><div class="qt">הודעה מהשרת</div><div class="lv">⭐ קלה</div>
+        <div class="qx">כל אות הוזזה 3 מקומות קדימה באלפבית האנגלי. מה ההודעה המקורית?</div>
+        <pre>EBWH</pre>
+        <div class="ans">✅ התשובה: <b class="ltr">BYTE</b></div></div>
+      <div class="q"><div class="qt">אותות</div><div class="lv">⭐⭐ בינונית</div>
+        <div class="qx">כל קבוצה של 8 ספרות היא אות אחת, לפי קוד ASCII. מה המילה?</div>
+        <pre>01001000 01001001</pre>
+        <div class="ans">✅ התשובה: <b class="ltr">HI</b> <span class="dim"><bdi dir="ltr">(72 = H, 73 = I)</bdi></span></div></div>
+    </div>
+    <div class="tips">💡 <b>שיטות:</b> צופן קיסר, בינארי, ASCII, מורס, כתיבה הפוכה, החלפת אותיות במספרים. בהוראות נותנים מספיק מידע כדי שאפשר יהיה לפתור. <b>בדקו את ההצפנה פעמיים:</b> אות אחת שגויה, ואי אפשר לפתור.</div>
+  </div>
+
+  <div class="bucket">
+    <div class="bh"><div class="bi">💻</div><div><div class="bn">קריאת קוד</div>
+      <div class="bd">קוד קצר, והפותרים צריכים להבין מה הוא מדפיס, או איפה הבאג.</div></div></div>
+    <div class="examples">
+      <div class="q"><div class="qt">כפול כפול</div><div class="lv">⭐ קלה</div>
+        <div class="qx">מה התוכנית מדפיסה?</div>
+        <pre>int x = 1;
+for (int i = 1; i &lt;= 4; i++) {
+    x = x * 2;
+}
+System.out.println(x);</pre>
+        <div class="ans">✅ התשובה: <b class="ltr">16</b></div></div>
+      <div class="q"><div class="qt">הממוצע שהתקלקל</div><div class="lv">⭐⭐ בינונית</div>
+        <div class="qx">התוכנית אמורה להדפיס 4.5, אבל מדפיסה 4.0. באיזו שורה הבאג?</div>
+        <pre>1  int a = 7;
+2  int b = 2;
+3  double avg = (a + b) / 2;
+4  System.out.println(avg);</pre>
+        <div class="ans">✅ התשובה: <b class="ltr">3</b> <span class="dim">(חילוק של int ב-int)</span></div></div>
+    </div>
+    <div class="tips">💡 קוד של 5–15 שורות, בלי קלט מהמשתמש. <b>מריצים אותו</b> ומעתיקים את הפלט האמיתי. בשאלת באג ממספרים את השורות.</div>
+  </div>
+
+  <div class="bucket">
+    <div class="bh"><div class="bi">🧠</div><div><div class="bn">היגיון ומספרים</div>
+      <div class="bd">חידה שפותרים בראש או עם דף ועט: סדרה, חידת מספרים, הסקה, או תרגיל כמו "משחק 24".</div></div></div>
+    <div class="examples">
+      <div class="q"><div class="qt">הסדרה</div><div class="lv">⭐⭐ בינונית</div>
+        <div class="qx">מה המספר הבא בסדרה?
+2, 6, 12, 20, 30, ?</div>
+        <div class="ans">✅ התשובה: <b class="ltr">42</b> <span class="dim">(ההפרשים: 4, 6, 8, 10, 12)</span></div></div>
+      <div class="q"><div class="qt">משחק 24</div><div class="lv">⭐⭐⭐ קשה</div>
+        <div class="qx">הגיעו ל-24 בעזרת כל המספרים, כל אחד פעם אחת, עם + − × ÷ וסוגריים:</div>
+        <div class="nums"><span>8</span><span>8</span><span>3</span><span>3</span></div>
+        <div class="ans">✅ פתרון אפשרי: <b class="ltr">8/(3-8/3)</b><br>
+          <span class="dim">בשאלה כזו האתר בודק כל תרגיל שהפותרים כותבים: כל פתרון נכון מתקבל.</span></div></div>
+    </div>
+    <div class="tips">💡 חייבת להיות <b>תשובה אחת בלבד</b>. סדרות מסוכנות: לפעמים אפשר להמשיך אותן ביותר מדרך אחת, אז תנו מספיק איברים. בשאלת "24" בוחרים בטופס "תרגיל חשבוני", וכותבים גם את הפתרון שלכם, כדי שהאתר יבדוק שהשאלה פתירה.</div>
+  </div>
+
+  <div class="bucket">
+    <div class="bh"><div class="bi">⌨️</div><div><div class="bn">פותרים עם קוד</div>
+      <div class="bd">שאלה שארוך מדי לפתור בראש, אבל קל עם תוכנית קצרה. הפותרים כותבים תוכנית ב-Java או ב-Colab.</div></div></div>
+    <div class="examples">
+      <div class="q"><div class="qt">שלוש או שבע</div><div class="lv">⭐⭐ בינונית</div>
+        <div class="qx">מה סכום כל המספרים מ-1 עד 1000 (כולל) שמתחלקים ב-3 או ב-7?</div>
+        <div class="ans">✅ התשובה: <b class="ltr">214216</b></div></div>
+      <div class="q"><div class="qt">סכום עשרים</div><div class="lv">⭐⭐⭐ קשה</div>
+        <div class="qx">כמה מספרים בין 1 ל-10000 (כולל) יש, שסכום הספרות שלהם הוא בדיוק 20?</div>
+        <div class="ans">✅ התשובה: <b class="ltr">633</b></div></div>
+    </div>
+    <div class="tips">💡 התשובה תמיד מספר. כותבים תוכנית שמחשבת אותה, מריצים, ו<b>מצרפים את התוכנית</b> בטופס (רק המורה רואה אותה). שימו לב לגבולות: "עד 1000" כולל את 1000?</div>
+  </div>
+
+  <!-- 4 -->
+  <h2 id="good">4. מה זו שאלה טובה</h2>
+  <table>
+    <tr><th>✅ כן</th><th>❌ לא</th></tr>
+    <tr><td><b>תשובה אחת ברורה</b>: מילה, מספר או מספר שורה</td><td>שאלה שיש לה כמה תשובות נכונות, או שאפשר להתווכח עליה</td></tr>
+    <tr><td><b>בדקתם</b>: הרצתם את הקוד, פתרתם בעצמכם, ביקשתם ממישהו לנסות</td><td>"נראה לנו שזה נכון"</td></tr>
+    <tr><td>צריך <b>לחשוב</b> כדי לפתור</td><td>שאלת ידע שמחפשים בגוגל ("באיזו שנה…")</td></tr>
+    <tr><td>אפשר לפתור תוך <b>5–15 דקות</b></td><td>שאלה שלוקחת שעה, או שנפתרת בשנייה</td></tr>
+    <tr><td>כותרת קצרה ומסקרנת, נוסח מדויק</td><td>הוראות לא ברורות ("תמצאו את זה")</td></tr>
+    <tr><td>רמזים מהכי עמום לכי ברור (לא חובה)</td><td>רמז שנותן את התשובה</td></tr>
+  </table>
+  <div class="box gold">
+    <b>הרמה:</b> בחרו ביושר (⭐ קלה, ⭐⭐ בינונית, ⭐⭐⭐ קשה). המערכת משתמשת ברמה כדי שכל החדרים יהיו קשים בערך באותה מידה.
+  </div>
+
+  <!-- 5 -->
+  <h2 id="form">5. מה ממלאים</h2>
+  <table>
+    <tr><th>בכרטיס (מה שהפותרים רואים)</th><th>🔒 רק לכם ולמורה</th></tr>
+    <tr><td>
+      <ul>
+        <li>כותרת</li>
+        <li>השאלה</li>
+        <li>לפי הקטגוריה: ההודעה המוצפנת / הקוד / המספרים והמטרה</li>
+        <li>תמונה (לא חובה)</li>
+        <li>עד 3 רמזים (לא חובה)</li>
+      </ul></td>
+      <td>
+      <ul>
+        <li>התשובה (ו"גם אלה נכונות", למשל <span class="ltr">12</span> וגם שתים עשרה)</li>
+        <li>הרמה</li>
+        <li>ב"פותרים עם קוד": התוכנית שחישבה את התשובה</li>
+        <li>ב"משחק 24": הפתרון שלכם</li>
+      </ul></td></tr>
+  </table>
+  <p class="dim">בבדיקת התשובה אותיות גדולות/קטנות ורווחים לא משנים: <span class="ltr">byte</span> = <span class="ltr">BYTE</span>.</p>
+
+  <!-- 6 -->
+  <h2 id="points">6. הניקוד</h2>
+  <table>
+    <tr><th>מה</th><th>נקודות</th></tr>
+    <tr><td>🔓 פתחתם מנעול (תשובה נכונה)</td><td>+10</td></tr>
+    <tr><td>🚪 ברחתם (כל 4 המנעולים פתוחים)</td><td>+10</td></tr>
+    <tr><td>⚡ סדר הבריחה</td><td>הראשונים +10, השניים +9 … העשיריים +1</td></tr>
+    <tr><td>💡 פתחתם רמז</td><td>−2</td></tr>
+    <tr><td>✍️ כל שאלה שכתבתם (עד 3)</td><td>+3</td></tr>
+    <tr><td>❌ שאלה שכתבתם ואף צוות לא פתר במרוץ</td><td>−3</td></tr>
+  </table>
+  <div class="box red">
+    לכן: שאלה קשה מדי, או שגויה, עולה לכם נקודות. <b>שאלה טובה היא קשה אבל הוגנת.</b>
+  </div>
+
+  <!-- 7 -->
+  <h2 id="prepare">7. איך מתכוננים</h2>
+  <ol>
+    <li>קוראים את הדף הזה עם הצוות.</li>
+    <li>כשתדעו את הקטגוריות שלכם, חושבים על <b>2–3 רעיונות</b> לכל קטגוריה. רושמים על דף: השאלה, התשובה, ואיך בדקתם.</li>
+    <li>בשאלות קוד: כותבים ומריצים את הקוד מראש, כדי להיות בטוחים בתשובה.</li>
+    <li>ביום האירוע מקלידים את השאלות באזור הצוותים, ובודקים איך הן נראות.</li>
+  </ol>
+  <div class="box green">יש שאלה? פנו למורה. ובהצלחה! 🚀</div>
+</div>
+
+<script>
+if (typeof google !== 'undefined' && google.script && google.script.run) {
+  google.script.run.withSuccessHandler(url => { document.getElementById('homeBtn').href = url; }).getBaseUrl();
+}
+</script>
+</body>
+</html>

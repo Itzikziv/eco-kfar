@@ -45,7 +45,7 @@
       <p>4 מנעולים, 4 שאלות. פתחו את כולם וברחו</p>
     </a>
   </div>
-  <div class="foot"><a id="toTeam" href="team.html">אזור הצוותים</a> · <a id="toGuide" href="guide-game.html">איך בונים משחק</a> · <a id="toAdmin" href="admin.html">מורים</a></div>
+  <div class="foot"><a id="toTeam" href="team.html">אזור הצוותים</a> · <a id="toGuide" href="guide-game.html">איך בונים משחק</a> · <a id="toQGuide" href="guide-questions.html">איך כותבים שאלה</a> · <a id="toAdmin" href="admin.html">מורים</a></div>
 
 <script>
   // Inside Apps Script, point the cards at the web app's own pages.
@@ -56,6 +56,7 @@
       document.getElementById('toEscape').href = url + '?page=escape';
       document.getElementById('toTeam').href = url + '?page=team';
       document.getElementById('toGuide').href = url + '?page=guide-game';
+      document.getElementById('toQGuide').href = url + '?page=guide-questions';
       document.getElementById('toAdmin').href = url + '?page=admin';
     }).getBaseUrl();
   }
