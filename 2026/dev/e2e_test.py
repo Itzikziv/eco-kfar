@@ -91,25 +91,32 @@ with sync_playwright() as p:
     t1.click('#gameBtn'); t1.wait_for_function("document.getElementById('gameMsg').textContent.includes('הועלה')")
     check('גרסה 1' in t1.inner_text('#gameStatus'), 'game uploaded, version 1')
 
-    print('2b. escape-race questions: the team writes them in a form')
-    t1.click('#qNew'); t1.wait_for_selector('#qEditor', state='visible')
-    t1.click('#qBucketChips button[data-bucket=read]'); t1.click('#qLevelChips button[data-level="2"]')
+    print('2b. escape-race questions: the team writes them in the card')
+    t1.click('#qNew'); t1.wait_for_selector('#qStep1', state='visible')
+    check(t1.locator('#qBucketCards .bcard').count() == 4, 'step 1: four bucket cards with explanations')
+    t1.click('#qBucketCards .bcard:has-text("קריאת קוד")'); t1.wait_for_selector('#qStep2', state='visible')
+    check('מריצים אותו' in t1.inner_text('#qGuide') and 'דוגמה' in t1.inner_text('#qGuide'), 'the guide for "reading code" with an example')
+    check(t1.is_visible('#qCode') and 'הקוד' in t1.inner_text('#edCodeLbl'), 'the card asks for the code')
+    t1.click('#qGuide button:has-text("מילוי הדוגמה")'); t1.wait_for_timeout(200)
+    check(t1.input_value('#qAnswer') == '16' and 'x = x * 2' in t1.input_value('#qCode'), 'the example fills the card')
+    t1.screenshot(path=f'{SHOTS}/1b-question-editor.png', full_page=True)
     t1.fill('#qTitle', 'מה מודפס?'); t1.fill('#qText', 'מה התוכנית מדפיסה בסוף?')
     t1.fill('#qCode', 'int s = 0;\nfor (int i = 1; i <= 4; i++) s += i;\nSystem.out.println(s);')
+    t1.fill('#qAnswer', ''); t1.fill('#qHint2', '')
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_timeout(300)
     check('חסרה התשובה' in t1.inner_text('#qEditMsg'), 'a question without an answer is refused')
     t1.fill('#qAnswer', '10'); t1.fill('#qAlso', 'עשר'); t1.fill('#qHint1', 'חברו 1+2+3+4')
-    t1.click('#qEditor button:has-text("תצוגה מקדימה")'); t1.wait_for_timeout(200)
-    check('System.out.println' in t1.inner_text('#qPreview') and '10' not in t1.inner_text('#qPreview').replace('i <= 4', ''),
-          'preview shows the question without the answer')
-    t1.screenshot(path=f'{SHOTS}/1b-question-editor.png', full_page=True)
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_function("document.getElementById('qMsg').textContent.includes('נשמרה')")
     check('מה מודפס?' in t1.inner_text('#qList') and not t1.is_visible('#qEditor'), 'question saved and listed')
-    t1.click('#qList .qItem >> nth=0 >> button:has-text("עריכה")'); t1.fill('#qTitle', 'מה מודפס בסוף?')
+    t1.click('#qList .qItem >> nth=0 >> button:has-text("עריכה")'); t1.wait_for_selector('#qStep2', state='visible')
+    check(t1.input_value('#qTitle') == 'מה מודפס?' and not t1.is_visible('#qChangeBucket'), 'editing opens the card with the question')
+    t1.fill('#qTitle', 'מה מודפס בסוף?')
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_function("document.getElementById('qList').textContent.includes('מה מודפס בסוף?')")
     check(True, 'question edited')
-    t1.click('#qNew'); t1.click('#qBucketChips button[data-bucket=solve]')
-    check(t1.is_visible('#qSolution'), '"solve with code" asks for the program')
+    t1.click('#qList .qItem >> nth=0 >> button:has-text("תצוגה")'); t1.wait_for_timeout(200)
+    check('System.out.println(s)' in t1.inner_text('#qPreview') and 'עשר' not in t1.inner_text('#qPreview'), 'view: the question without the answer')
+    t1.click('#qNew'); t1.click('#qBucketCards .bcard:has-text("פותרים עם קוד")')
+    check(t1.is_visible('#qSolution') and t1.input_value('#qTitle') == '', '"solve with code": a new empty card that asks for the program')
     t1.click('#qLevelChips button[data-level="3"]'); t1.fill('#qTitle', 'סכום'); t1.fill('#qText', 'סכום המספרים 1..1000 שמתחלקים ב-3 או ב-7?')
     t1.fill('#qAnswer', '214216'); t1.fill('#qHint1', 'לולאה ו-%')
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_timeout(300)
@@ -118,9 +125,13 @@ with sync_playwright() as p:
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 2")
     t1.click('#qList .qItem >> nth=1 >> button:has-text("מחיקה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 1")
     check(True, 'question deleted')
-    t1.screenshot(path=f'{SHOTS}/1c-questions-list.png', full_page=True)
-    for i in range(2): server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x%d' % i, 'text': 't', 'answer': 'a', 'hints': ['h']})
-    check('3' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'answer': 'a', 'hints': ['h']}).get('error', ''),
+    t1.click('#qNew'); t1.click('#qBucketCards .bcard:has-text("קודים וצפנים")')
+    t1.screenshot(path=f'{SHOTS}/1c-questions-codes.png', full_page=True)
+    t1.click('#qEditor button:has-text("ביטול") >> nth=-1')
+    check('ההודעה המוצפנת' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'answer': 'a', 'hints': ['h']}).get('error', ''),
+          'a codes question needs the encrypted message (server)')
+    for i in range(2): server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x%d' % i, 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']})
+    check('3' in server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'x', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']}).get('error', ''),
           'a 4th question is refused')
     others = server('teamLogin', codes['team2'])['result']['questions']['list']
     check(others == [], "a team doesn't see other teams' questions")
@@ -185,6 +196,7 @@ with sync_playwright() as p:
 
     print('6. the race: questions, rooms, before the start')
     Q = lambda b, lvl, t, ans: {'bucket': b, 'level': lvl, 'title': t, 'text': 'שאלה ' + t, 'answer': ans,
+                                'code': 'CODE' if b in ('codes', 'read') else '',
                                 'hints': ['רמז א', 'רמז ב'], 'solution': 'code' if b == 'solve' else ''}
     for name, qs in [('team2', [Q('codes', 2, 'צופן', 'BYTE'), Q('logic', 1, 'סדרה', '30'), Q('solve', 3, 'סכום', '214216')]),
                      ('team3', [Q('read', 2, 'לולאה', '15'), Q('logic', 2, 'גילים', 'dana'), Q('solve', 2, 'ספרות', '7')])]:

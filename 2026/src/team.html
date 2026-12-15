@@ -69,6 +69,40 @@
   .qview img { max-width:100%; border-radius:10px; margin-top:8px; }
   .qview .qanswer { display:flex; gap:8px; margin-top:12px; }
   .qview .qanswer input { flex:1; }
+  /* the editor */
+  .bucketCards { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin:14px 0; }
+  .bcard { background:#0d0b1f; border:2px solid #4a4380; border-radius:14px; padding:14px; cursor:pointer; text-align:right; color:var(--text);
+           font:inherit; margin:0; display:block; }
+  .bcard:hover:not(:disabled) { border-color:var(--green); }
+  .bcard:disabled { opacity:.4; cursor:default; }
+  .bcard .i { font-size:30px; }
+  .bcard .n { font-weight:900; font-size:18px; margin:4px 0; }
+  .bcard .d { color:var(--dim); font-size:14px; font-weight:400; line-height:1.5; }
+  .edHead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px 0 8px; flex-wrap:wrap; }
+  .edGrid { display:grid; grid-template-columns:minmax(0, 3fr) minmax(240px, 2fr); gap:18px; align-items:start; }
+  @media (max-width:800px) { .edGrid { grid-template-columns:1fr; } }
+  .edCap { color:var(--dim); font-size:14px; margin-bottom:6px; }
+  .qview.edit input[type=text], .qview.edit textarea { background:transparent; border:1px dashed #3d6b4b; border-radius:8px; color:var(--text); }
+  .qview.edit input[type=text]:focus, .qview.edit textarea:focus { border-style:solid; border-color:var(--green); outline:none; }
+  .qview.edit .edTitle { font-size:22px; font-weight:900; color:var(--green); width:100%; margin:6px 0; }
+  .qview.edit .edText { font-size:17px; line-height:1.6; width:100%; resize:vertical; min-height:60px; }
+  .qview.edit .edCode { background:#06050f; font-family:"Courier New", monospace; direction:ltr; text-align:left; font-size:15px;
+                        width:100%; min-height:70px; margin-top:4px; }
+  .edLbl { color:var(--dim); font-size:13px; margin-top:12px; }
+  .edAdd { display:inline-block; cursor:pointer; color:var(--cyan); font-size:14px; margin-top:10px; font-weight:400; }
+  #qImagePrev { max-width:100%; max-height:240px; border-radius:10px; margin-top:10px; }
+  .edHints input { margin-top:6px; }
+  .qview.edit .qanswer { opacity:.55; }
+  .private { background:#1d1808; border:1px solid #5a4b17; border-radius:14px; padding:12px 16px 16px; margin-top:14px; }
+  .privHead { font-weight:900; color:var(--gold); }
+  .edGuide { background:#0d0b1f; border:1px solid #2f2a5c; border-radius:14px; padding:14px 16px; position:sticky; top:12px; font-size:15px; line-height:1.6; }
+  .edGuide h4 { margin:12px 0 4px; color:var(--cyan); }
+  .edGuide h4:first-child { margin-top:0; }
+  .edGuide ol, .edGuide ul { margin:0; padding-inline-start:20px; }
+  .edGuide .ex { border:1px solid #2f2a5c; border-radius:10px; padding:10px; margin-top:6px; font-size:14px; }
+  .edGuide .ex pre { background:#06050f; border-radius:8px; padding:8px; direction:ltr; text-align:left; font-family:"Courier New", monospace;
+                     font-size:13px; margin:6px 0; white-space:pre-wrap; }
+  .edGuide .exAns { color:var(--gold); margin-top:6px; }
 </style>
 </head>
 <body>
@@ -151,46 +185,76 @@
         <button id="qNew" onclick="editQuestion(null)">+ שאלה חדשה</button>
         <div class="msg" id="qMsg"></div>
 
-        <div class="sec" id="qEditor" style="display:none">
-          <h3 id="qEditorTitle" style="margin:8px 0 0"></h3>
-          <label>קטגוריה</label>
-          <div class="chips" id="qBucketChips"></div>
-          <label>רמה</label>
-          <div class="chips" id="qLevelChips">
-            <button type="button" data-level="1">⭐ קלה</button>
-            <button type="button" data-level="2">⭐⭐ בינונית</button>
-            <button type="button" data-level="3">⭐⭐⭐ קשה</button>
+        <div id="qEditor" style="display:none">
+          <!-- step 1: which kind of question -->
+          <div id="qStep1" class="sec">
+            <h3 style="margin:10px 0 4px">איזו שאלה תכתבו?</h3>
+            <div class="dim">בוחרים קטגוריה. לכל קטגוריה יש הסבר ודוגמה.</div>
+            <div class="bucketCards" id="qBucketCards"></div>
+            <button class="btn alt small" onclick="closeEditor()">ביטול</button>
           </div>
-          <label>כותרת</label>
-          <input type="text" id="qTitle" maxlength="60">
-          <label>השאלה <small>מה בדיוק צריך למצוא? שיהיה ברור שיש תשובה אחת.</small></label>
-          <textarea id="qText" maxlength="1500" dir="auto"></textarea>
-          <label>קוד <small>(לא חובה) לשאלות של קריאת קוד או פותרים עם קוד</small></label>
-          <textarea id="qCode" maxlength="3000" class="codeArea" spellcheck="false"></textarea>
-          <label>תמונה <small>(לא חובה)</small></label>
-          <div class="row">
-            <input type="file" id="qImageFile" accept="image/*">
-            <button type="button" class="btn alt small" id="qImageRemove" onclick="setQImage('')" style="display:none">הסרת התמונה</button>
+
+          <!-- step 2: the question, written right inside the card the solvers will see -->
+          <div id="qStep2" style="display:none">
+            <div class="edHead">
+              <h3 id="qEditorTitle" style="margin:0"></h3>
+              <button class="btn alt small" id="qChangeBucket" onclick="showStep1()">החלפת קטגוריה</button>
+            </div>
+            <div class="edGrid">
+              <div>
+                <div class="edCap">👀 כך הפותרים יראו את השאלה. כותבים ישר בתוך הכרטיס.</div>
+                <div class="qview edit">
+                  <div class="qhead"><span id="edBucket"></span><span id="edLevel"></span></div>
+                  <input type="text" class="edTitle" id="qTitle" maxlength="60" placeholder="כותרת קצרה">
+                  <textarea class="edText" id="qText" maxlength="1500" dir="auto" rows="2"></textarea>
+                  <div id="edCodeBox">
+                    <div class="edLbl" id="edCodeLbl"></div>
+                    <textarea class="edCode" id="qCode" maxlength="3000" spellcheck="false" rows="3"></textarea>
+                  </div>
+                  <div id="edImageBox">
+                    <img id="qImagePrev" alt="" style="display:none">
+                    <div class="row">
+                      <label class="edAdd">🖼 <span id="qImageAddTxt">הוספת תמונה (לא חובה)</span>
+                        <input type="file" id="qImageFile" accept="image/*" style="display:none"></label>
+                      <button type="button" class="btn alt small" id="qImageRemove" onclick="setQImage('')" style="display:none">הסרת התמונה</button>
+                    </div>
+                  </div>
+                  <div class="qanswer"><input type="text" placeholder="כאן הפותרים יקלידו את התשובה" disabled><button disabled>בדיקה</button></div>
+                  <div class="edHints">
+                    <div class="edLbl">💡 רמזים: הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
+                    <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (חובה)">
+                    <input type="text" id="qHint2" maxlength="300" placeholder="רמז 2 (לא חובה)">
+                    <input type="text" id="qHint3" maxlength="300" placeholder="רמז 3 (לא חובה)">
+                  </div>
+                </div>
+
+                <div class="private">
+                  <div class="privHead">🔒 רק לכם ולמורה</div>
+                  <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
+                  <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
+                  <label>גם אלה נכונות <small>(לא חובה) מופרדות בפסיקים, למשל: 12, שתים עשרה</small></label>
+                  <input type="text" id="qAlso" maxlength="120" dir="auto" autocomplete="off">
+                  <label>רמה</label>
+                  <div class="chips" id="qLevelChips">
+                    <button type="button" data-level="1">⭐ קלה</button>
+                    <button type="button" data-level="2">⭐⭐ בינונית</button>
+                    <button type="button" data-level="3">⭐⭐⭐ קשה</button>
+                  </div>
+                  <div id="qSolutionBox">
+                    <label>התוכנית שחישבה את התשובה <small>חובה. המורה בודק/ת איתה שהתשובה נכונה.</small></label>
+                    <textarea id="qSolution" maxlength="5000" class="codeArea" spellcheck="false"></textarea>
+                  </div>
+                </div>
+
+                <div class="row" style="margin-top:12px">
+                  <button onclick="saveQ()">שמירה</button>
+                  <button class="btn alt" onclick="closeEditor()">ביטול</button>
+                </div>
+                <div class="msg" id="qEditMsg"></div>
+              </div>
+              <aside class="edGuide" id="qGuide"></aside>
+            </div>
           </div>
-          <img id="qImagePrev" alt="" style="display:none;max-width:100%;max-height:220px;border-radius:8px;margin-top:8px">
-          <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
-          <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
-          <label>גם אלה נכונות <small>(לא חובה) מופרדות בפסיקים, למשל: 12, שתים עשרה</small></label>
-          <input type="text" id="qAlso" maxlength="120" dir="auto" autocomplete="off">
-          <label>רמזים <small>לפחות אחד. מהכי עמום לכי ברור. כל רמז עולה לפותרים 2 נקודות.</small></label>
-          <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (חובה)">
-          <input type="text" id="qHint2" maxlength="300" placeholder="רמז 2" style="margin-top:6px">
-          <input type="text" id="qHint3" maxlength="300" placeholder="רמז 3" style="margin-top:6px">
-          <div id="qSolutionBox">
-            <label>התוכנית שחישבה את התשובה <small>חובה בשאלת "פותרים עם קוד". רק המורה רואה אותה.</small></label>
-            <textarea id="qSolution" maxlength="5000" class="codeArea" spellcheck="false"></textarea>
-          </div>
-          <div class="row">
-            <button onclick="saveQ()">שמירה</button>
-            <button class="btn alt" onclick="previewQ()">תצוגה מקדימה</button>
-            <button class="btn alt" onclick="closeEditor()">ביטול</button>
-          </div>
-          <div class="msg" id="qEditMsg"></div>
         </div>
 
         <div id="qPreviewBox" style="display:none">
@@ -421,53 +485,176 @@ function renderQuestions(qs, frozen) {
   $('qMsg').textContent = frozen ? 'כתיבת השאלות נסגרה.' : qs.list.length >= qs.max ? 'כתבתם ' + qs.max + ' שאלות: זה המקסימום.' : '';
 }
 
+// How each bucket is written: labels, which fields, and a guide with a worked example.
+const BUI = {
+  codes: {
+    textPh: 'מה צריך לעשות? למשל: פענחו את ההודעה. כל אות הוזזה 3 מקומות קדימה באלפבית.',
+    code: { label: '🔐 ההודעה המוצפנת', required: true, ph: 'EBWH' },
+    answerPh: 'המילה המפוענחת, למשל BYTE',
+    what: 'הודעה מוצפנת, והפותרים צריכים לפענח אותה.',
+    steps: ['בוחרים שיטה: צופן קיסר (הזזת אותיות), בינארי, קודי ASCII, מורס, כתיבה הפוכה…',
+            'כותבים את ההודעה המקורית (זו התשובה) ומצפינים אותה בעצמכם.',
+            'בהוראות נותנים מספיק מידע כדי שאפשר יהיה לפתור: את שם השיטה, או רמז אליה.'],
+    tip: 'בדקו את ההצפנה פעמיים. אות אחת שגויה, ואי אפשר לפתור את השאלה.',
+    example: { level: 1, title: 'הודעה מהשרת', code: 'EBWH', answer: 'BYTE',
+               text: 'השרת שלח הודעה מוצפנת. כל אות הוזזה 3 מקומות קדימה באלפבית האנגלי. מה ההודעה המקורית?',
+               hints: ['A הופכת ל-D', 'כדי לפענח, זזים 3 מקומות אחורה: E הופכת ל-B'] }
+  },
+  read: {
+    textPh: 'מה התוכנית מדפיסה?',
+    code: { label: '💻 הקוד (Java)', required: true, ph: 'int x = 1;\nfor (int i = 1; i <= 4; i++) {\n    x = x * 2;\n}\nSystem.out.println(x);' },
+    answerPh: 'מה שמודפס, למשל 16',
+    what: 'קטע קוד קצר, והפותרים צריכים להבין מה הוא מדפיס (או באיזו שורה יש באג).',
+    steps: ['כותבים קוד קצר: 5–15 שורות, בלי קלט מהמשתמש.',
+            '<b>מריצים אותו</b> ומעתיקים את הפלט האמיתי. זו התשובה.',
+            'שואלים שאלה עם תשובה אחת: "מה מודפס?", "מה הערך של x בסוף?", "באיזו שורה הבאג?"'],
+    tip: 'פלט קצר: מספר או מילה אחת. אם מודפסות כמה שורות, שאלו רק על האחרונה.',
+    example: { level: 1, title: 'כפול כפול', answer: '16', text: 'מה התוכנית מדפיסה?',
+               code: 'int x = 1;\nfor (int i = 1; i <= 4; i++) {\n    x = x * 2;\n}\nSystem.out.println(x);',
+               hints: ['עקבו אחרי x בכל סיבוב של הלולאה', 'x: 2, 4, 8, ...'] }
+  },
+  logic: {
+    textPh: 'החידה: למשל, מה המספר הבא בסדרה 2, 6, 12, 20, 30, ?',
+    code: null,
+    answerPh: 'למשל 42',
+    what: 'חידה שפותרים בראש או עם דף ועט: סדרה, חידת מספרים, הסקה ("מי יושב איפה").',
+    steps: ['כותבים חידה שיש לה <b>תשובה אחת בלבד</b>.',
+            'פותרים אותה בעצמכם עד הסוף.',
+            'מבקשים ממישהו מחוץ לצוות לנסות. אם מצא תשובה אחרת שגם עובדת, מתקנים.'],
+    tip: 'סדרות מסוכנות: לפעמים אפשר להמשיך אותן ביותר מדרך אחת. תנו מספיק איברים.',
+    example: { level: 2, title: 'הסדרה', answer: '42', text: 'מה המספר הבא בסדרה?\n2, 6, 12, 20, 30, ?',
+               hints: ['הסתכלו על ההפרשים בין המספרים', 'ההפרשים: 4, 6, 8, 10. מה ההפרש הבא?'] }
+  },
+  solve: {
+    textPh: 'שאלה שארוך מדי לפתור בראש. למשל: מה סכום כל המספרים מ-1 עד 1000 שמתחלקים ב-3 או ב-7?',
+    code: { label: '📋 נתונים (לא חובה): מספרים או טקסט שהפותרים צריכים', required: false, ph: '' },
+    answerPh: 'מספר, למשל 214216',
+    what: 'שאלה שקשה מדי לפתור בראש, אבל קל עם תוכנית קצרה. הפותרים כותבים תוכנית ב-Java או ב-Colab.',
+    steps: ['חושבים על חישוב ארוך: הרבה מספרים, לולאה, תנאי.',
+            'כותבים תוכנית שמחשבת את התשובה, ומריצים אותה.',
+            'מצרפים את התוכנית בחלק "רק לכם ולמורה". הפותרים לא רואים אותה.'],
+    tip: 'התשובה תמיד מספר. שימו לב לגבולות: "מ-1 עד 1000" כולל את 1000?',
+    example: { level: 2, title: 'שלוש או שבע', answer: '214216',
+               text: 'מה סכום כל המספרים מ-1 עד 1000 (כולל) שמתחלקים ב-3 או ב-7?',
+               solution: 'int sum = 0;\nfor (int i = 1; i <= 1000; i++) {\n    if (i % 3 == 0 || i % 7 == 0) {\n        sum += i;\n    }\n}\nSystem.out.println(sum);',
+               hints: ['לולאה על כל המספרים מ-1 עד 1000', 'בתוך הלולאה: if (i % 3 == 0 || i % 7 == 0)'] }
+  }
+};
+
+// "+ שאלה חדשה" → step 1 (choose a bucket). Editing a question → straight to step 2.
 function editQuestion(q) {
   qEdit = q || {};
   qImage = 'keep';
-  const all = view.questions.buckets.slice();
-  if (q && !all.some(b => b.id === q.bucket)) all.push(bucketOf(q.bucket));   // a bucket that was changed later
-  $('qBucketChips').innerHTML = '';
-  all.forEach(b => {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.dataset.bucket = b.id;
-    btn.innerHTML = `${b.icon} ${escHtml(b.name)}<small>${escHtml(b.hint || '')}</small>`;
-    btn.onclick = () => pickBucket(b.id);
-    $('qBucketChips').appendChild(btn);
-  });
-  $('qEditorTitle').textContent = q ? 'עריכת השאלה' : 'שאלה חדשה';
-  pickBucket(q ? q.bucket : (all.length === 1 ? all[0].id : ''));
-  pickLevel(q ? q.level : 0);
-  $('qTitle').value = q ? q.title : '';
-  $('qText').value = q ? q.text : '';
-  $('qCode').value = q ? q.code : '';
-  $('qAnswer').value = q ? q.answer : '';
-  $('qAlso').value = q ? q.alsoAccept : '';
-  [1, 2, 3].forEach(i => $('qHint' + i).value = q ? (q.hints[i - 1] || '') : '');
-  $('qSolution').value = q ? q.solution : '';
-  $('qImageFile').value = '';
-  showQImage(q ? q.image : '');
-  $('qEditMsg').textContent = '';
+  closePreview();
   $('qEditor').style.display = '';
-  $('qPreviewBox').style.display = 'none';
+  if (q) { openBucket(q.bucket, q); return; }
+  fillForm({});                                   // a new question starts empty
+  showStep1();
+}
+
+function showStep1() {
+  const allowed = view.questions.buckets.map(b => b.id);
+  $('qBucketCards').innerHTML = '';
+  view.questions.allBuckets.forEach(b => {
+    const ok = allowed.includes(b.id);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'bcard'; btn.disabled = !ok;
+    btn.innerHTML = `<div class="i">${b.icon}</div><div class="n">${escHtml(b.name)}</div>
+      <div class="d">${BUI[b.id] ? BUI[b.id].what : ''}</div>${ok ? '' : '<div class="d">(לא בקטגוריות שלכם)</div>'}`;
+    btn.onclick = () => openBucket(b.id, null);
+    $('qBucketCards').appendChild(btn);
+  });
+  $('qStep1').style.display = '';
+  $('qStep2').style.display = 'none';
   $('qEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
-function closeEditor() { $('qEditor').style.display = 'none'; $('qPreviewBox').style.display = 'none'; qEdit = null; }
 
-function pickBucket(id) {
+// Opens the card for a bucket. q: the question being edited (or null: keep what's typed / start empty)
+function openBucket(id, q) {
   qBucket = id;
-  document.querySelectorAll('#qBucketChips button').forEach(b => b.classList.toggle('on', b.dataset.bucket === id));
+  const b = bucketOf(id), ui = BUI[id] || BUI.logic;
+  $('qStep1').style.display = 'none';
+  $('qStep2').style.display = '';
+  $('qEditorTitle').textContent = (qEdit && qEdit.id ? 'עריכת שאלה: ' : 'שאלה חדשה: ') + b.icon + ' ' + b.name;
+  $('qChangeBucket').style.display = qEdit && qEdit.id ? 'none' : '';
+  $('edBucket').textContent = b.icon + ' ' + b.name;
+  $('qText').placeholder = ui.textPh;
+  $('qAnswer').placeholder = ui.answerPh;
+  $('edCodeBox').style.display = ui.code ? '' : 'none';
+  if (ui.code) { $('edCodeLbl').textContent = ui.code.label + (ui.code.required ? ' (חובה)' : ''); $('qCode').placeholder = ui.code.ph; }
   $('qSolutionBox').style.display = id === 'solve' ? '' : 'none';
+  if (q) fillForm(q);
+  pickLevel(qLevel);
+  renderGuide(id);
+  autosize();
+  $('qEditMsg').textContent = '';
+  $('qEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+function fillForm(q) {
+  $('qTitle').value = q.title || '';
+  $('qText').value = q.text || '';
+  $('qCode').value = q.code || '';
+  $('qAnswer').value = q.answer || '';
+  $('qAlso').value = q.alsoAccept || '';
+  [1, 2, 3].forEach(i => $('qHint' + i).value = (q.hints || [])[i - 1] || '');
+  $('qSolution').value = q.solution || '';
+  qLevel = q.level || 0;
+  $('qImageFile').value = '';
+  showQImage(q.image || '');
+}
+
+function renderGuide(id) {
+  const ui = BUI[id] || BUI.logic, ex = ui.example, b = bucketOf(id);
+  $('qGuide').innerHTML = `
+    <h4>${b.icon} מה זו שאלת "${escHtml(b.name)}"?</h4><div>${ui.what}</div>
+    <h4>איך כותבים</h4><ol>${ui.steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <h4>💡 טיפ</h4><div>${ui.tip}</div>
+    <h4>דוגמה</h4>
+    <div class="ex">
+      <b>${escHtml(ex.title)}</b>
+      <div style="white-space:pre-wrap">${escHtml(ex.text)}</div>
+      ${ex.code ? `<pre>${escHtml(ex.code)}</pre>` : ''}
+      <div class="exAns">✅ התשובה: <b class="ltr">${escHtml(ex.answer)}</b> · ${LEVELS[ex.level]}</div>
+      ${ex.solution ? `<div class="dim" style="margin-top:6px">התוכנית שחישבה את התשובה:</div><pre>${escHtml(ex.solution)}</pre>` : ''}
+    </div>
+    <button class="btn alt small" style="margin-top:10px" onclick="useExample()">מילוי הדוגמה בכרטיס</button>
+    <div class="dim" style="font-size:13px;margin-top:6px">כדי לראות איך זה נראה. אחר כך כותבים שאלה משלכם.</div>`;
+}
+
+function useExample() {
+  const typed = ['qTitle', 'qText', 'qCode', 'qAnswer'].some(id => $(id).value.trim());
+  if (typed && !confirm('למלא את הדוגמה? מה שכתבתם יימחק.')) return;
+  const ex = BUI[qBucket].example;
+  fillForm(Object.assign({ alsoAccept: '', image: qImage !== 'keep' ? qImage : '' }, ex));
+  pickLevel(ex.level);
+  autosize();
+}
+
+function closeEditor() {
+  $('qEditor').style.display = 'none';
+  closePreview();
+  qEdit = null;
+}
+
 function pickLevel(n) {
   qLevel = n;
   document.querySelectorAll('#qLevelChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.level) === n));
+  $('edLevel').textContent = LEVELS[n] || '';
 }
 document.querySelectorAll('#qLevelChips button').forEach(b => b.onclick = () => pickLevel(Number(b.dataset.level)));
+
+// text areas grow with what's typed
+function autosize() {
+  ['qText', 'qCode'].forEach(id => { const t = $(id); t.style.height = 'auto'; t.style.height = (t.scrollHeight + 4) + 'px'; });
+}
+['qText', 'qCode'].forEach(id => $(id).addEventListener('input', autosize));
 
 function showQImage(url) {
   $('qImagePrev').style.display = url ? '' : 'none';
   if (url) $('qImagePrev').src = url;
   $('qImageRemove').style.display = url ? '' : 'none';
+  $('qImageAddTxt').textContent = url ? 'החלפת התמונה' : 'הוספת תמונה (לא חובה)';
 }
 function setQImage(url) { qImage = url; showQImage(url); if (!url) $('qImageFile').value = ''; }
 $('qImageFile').onchange = () => {
@@ -496,23 +683,26 @@ function shrinkImage(file, max, limit) {
 }
 
 function questionFromForm() {
+  const ui = BUI[qBucket] || BUI.logic;
   return {
     id: qEdit && qEdit.id ? qEdit.id : '', bucket: qBucket, level: qLevel,
-    title: $('qTitle').value.trim(), text: $('qText').value.trim(), code: $('qCode').value,
+    title: $('qTitle').value.trim(), text: $('qText').value.trim(), code: ui.code ? $('qCode').value : '',
     image: qImage, answer: $('qAnswer').value.trim(), alsoAccept: $('qAlso').value.trim(),
     hints: [1, 2, 3].map(i => $('qHint' + i).value.trim()).filter(Boolean),
-    solution: $('qSolution').value
+    solution: qBucket === 'solve' ? $('qSolution').value : ''
   };
 }
 
 function saveQ() {
   const say = sayIn('qEditMsg');
-  const q = questionFromForm();
-  if (!q.bucket) return say('בחרו קטגוריה.', 'bad');
-  if (!q.level) return say('בחרו רמה.', 'bad');
-  if (!q.title || !q.text) return say('חסרים כותרת או נוסח השאלה.', 'bad');
-  if (!q.answer) return say('חסרה התשובה.', 'bad');
-  if (!q.hints.length) return say('צריך לפחות רמז אחד.', 'bad');
+  const q = questionFromForm(), ui = BUI[q.bucket] || BUI.logic;
+  if (!q.title) return say('חסרה כותרת (בראש הכרטיס).', 'bad');
+  if (!q.text) return say('חסר נוסח השאלה (בכרטיס).', 'bad');
+  if (ui.code && ui.code.required && !q.code.trim()) return say('חסר: ' + ui.code.label.replace(/^\S+\s/, '') + '.', 'bad');
+  if (!q.hints.length) return say('צריך לפחות רמז אחד (בכרטיס, למטה).', 'bad');
+  if (!q.answer) return say('חסרה התשובה (בחלק "רק לכם ולמורה").', 'bad');
+  if (!q.level) return say('בחרו רמה (בחלק "רק לכם ולמורה").', 'bad');
+  if (q.bucket === 'solve' && !q.solution.trim()) return say('חסרה התוכנית שחישבה את התשובה.', 'bad');
   say('שומר…');
   run('saveQuestion', [code, q], v => {
     closeEditor();
@@ -527,13 +717,9 @@ function deleteQ(q) {
       e => sayIn('qMsg')(e, 'bad'));
 }
 
-function previewQ() {
-  const q = questionFromForm();
-  const img = qImage === 'keep' ? (qEdit && qEdit.image) || '' : qImage;
-  showPreview(q, img);
-}
+function closePreview() { $('qPreviewBox').style.display = 'none'; }
 
-// The question as the solvers will see it in the race
+// The question as the solvers will see it in the race (read only: the "תצוגה" button in the list)
 function questionHtml(q, img) {
   const b = bucketOf(q.bucket);
   return `<div class="qhead"><span>${b.icon} ${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>

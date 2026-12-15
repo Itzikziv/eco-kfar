@@ -102,6 +102,9 @@ function saveQuestion(code, q) {
   if (!v.answer) throw new Error('חסרה התשובה');
   if (v.answer.length > 40 || /\s.*\s.*\s/.test(v.answer)) throw new Error('התשובה צריכה להיות קצרה: מילה, מספר או מספר שורה');
   if (!v.hints.length) throw new Error('צריך לפחות רמז אחד');
+  if (v.bucket === 'codes' && !v.code.trim()) throw new Error('חסרה ההודעה המוצפנת');
+  if (v.bucket === 'read' && !v.code.trim()) throw new Error('חסר הקוד');
+  if (v.bucket === 'logic') v.code = '';
   if (v.bucket === 'solve' && !v.solution) throw new Error('בשאלת "פותרים עם קוד" מצרפים גם את התוכנית שחישבה את התשובה');
   const image = String(q.image === undefined ? 'keep' : q.image);
   if (image !== 'keep' && image !== '') {
