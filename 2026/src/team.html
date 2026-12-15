@@ -103,6 +103,9 @@
   .edGuide .ex pre { background:#06050f; border-radius:8px; padding:8px; direction:ltr; text-align:left; font-family:"Courier New", monospace;
                      font-size:13px; margin:6px 0; white-space:pre-wrap; }
   .edGuide .exAns { color:var(--gold); margin-top:6px; }
+  .exprBox { background:#06050f; border:1px solid #2f2a5c; border-radius:10px; padding:10px 12px; margin-top:10px; display:grid; gap:6px; font-size:16px; }
+  .exprBox input { padding:4px 8px; font-size:16px; }
+  .qview .exprBox b { color:var(--gold); }
 </style>
 </head>
 <body>
@@ -179,7 +182,7 @@
       <!-- QUESTIONS (the escape race) -->
       <div class="card room wide" id="qCard">
         <h2>🔐 השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
-        <div class="dim">כותבים 1–3 שאלות ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
+        <div class="dim"><span id="qHowMany">כותבים שאלות</span> ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
         <div class="qBuckets" id="qBuckets"></div>
         <div id="qList"></div>
         <button id="qNew" onclick="editQuestion(null)">+ שאלה חדשה</button>
@@ -202,6 +205,13 @@
             </div>
             <div class="edGrid">
               <div>
+                <div id="qTypeBox" style="display:none;margin-bottom:10px">
+                  <div class="edLbl" style="margin-top:0">סוג התשובה</div>
+                  <div class="chips" id="qTypeChips">
+                    <button type="button" data-type="text">🔤 מילה או מספר</button>
+                    <button type="button" data-type="expr">🧮 תרגיל חשבוני (כמו משחק 24)</button>
+                  </div>
+                </div>
                 <div class="edCap">👀 כך הפותרים יראו את השאלה. כותבים ישר בתוך הכרטיס.</div>
                 <div class="qview edit">
                   <div class="qhead"><span id="edBucket"></span><span id="edLevel"></span></div>
@@ -211,6 +221,13 @@
                     <div class="edLbl" id="edCodeLbl"></div>
                     <textarea class="edCode" id="qCode" maxlength="3000" spellcheck="false" rows="3"></textarea>
                   </div>
+                  <div class="exprBox" id="edExprBox" style="display:none">
+                    <div>🧮 השתמשו בכל המספרים:
+                      <input type="text" id="qNumbers" class="ltr" maxlength="40" placeholder="8, 8, 3, 3" style="width:150px"></div>
+                    <div>צריך להגיע ל:
+                      <input type="text" id="qTarget" class="ltr" maxlength="10" placeholder="24" style="width:70px"></div>
+                    <div class="dim" style="font-size:13px">כל מספר בדיוק פעם אחת · מותר + − × ÷ וסוגריים</div>
+                  </div>
                   <div id="edImageBox">
                     <img id="qImagePrev" alt="" style="display:none">
                     <div class="row">
@@ -219,7 +236,7 @@
                       <button type="button" class="btn alt small" id="qImageRemove" onclick="setQImage('')" style="display:none">הסרת התמונה</button>
                     </div>
                   </div>
-                  <div class="qanswer"><input type="text" placeholder="כאן הפותרים יקלידו את התשובה" disabled><button disabled>בדיקה</button></div>
+                  <div class="qanswer"><input type="text" id="edAnswerDemo" placeholder="כאן הפותרים יקלידו את התשובה" disabled><button disabled>בדיקה</button></div>
                   <div class="edHints">
                     <div class="edLbl">💡 רמזים: הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
                     <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (חובה)">
@@ -230,10 +247,16 @@
 
                 <div class="private">
                   <div class="privHead">🔒 רק לכם ולמורה</div>
-                  <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
-                  <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
-                  <label>גם אלה נכונות <small>(לא חובה) מופרדות בפסיקים, למשל: 12, שתים עשרה</small></label>
-                  <input type="text" id="qAlso" maxlength="120" dir="auto" autocomplete="off">
+                  <div id="qTextAnswerBox">
+                    <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
+                    <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
+                    <label>גם אלה נכונות <small>(לא חובה) מופרדות בפסיקים, למשל: 12, שתים עשרה</small></label>
+                    <input type="text" id="qAlso" maxlength="120" dir="auto" autocomplete="off">
+                  </div>
+                  <div id="qExprAnswerBox" style="display:none">
+                    <label>הפתרון שלכם, כתרגיל <small>האתר בודק שהוא עובד. כל פתרון נכון של הפותרים יתקבל, לא רק שלכם.</small></label>
+                    <input type="text" id="qExprSolution" class="ltr" maxlength="80" autocomplete="off" placeholder="8/(3-8/3)">
+                  </div>
                   <label>רמה</label>
                   <div class="chips" id="qLevelChips">
                     <button type="button" data-level="1">⭐ קלה</button>
@@ -452,7 +475,7 @@ function upload(type) {
 // ================= the escape-race questions =================
 let qEdit = null;        // the question being edited ({} = a new one)
 let qImage = 'keep';     // 'keep' | '' (remove) | a data URL (new image)
-let qBucket = '', qLevel = 0;
+let qBucket = '', qLevel = 0, qType = 'text';
 const LEVELS = { 1: '⭐ קלה', 2: '⭐⭐ בינונית', 3: '⭐⭐⭐ קשה' };
 const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
@@ -480,9 +503,11 @@ function renderQuestions(qs, frozen) {
     del.onclick = () => deleteQ(q);
     $('qList').appendChild(d);
   });
-  $('qNew').style.display = frozen || qs.list.length >= qs.max ? 'none' : '';
+  const full = qs.max && qs.list.length >= qs.max;
+  $('qHowMany').textContent = qs.max ? 'כותבים עד ' + qs.max + ' שאלות' : 'כותבים שאלות';
+  $('qNew').style.display = frozen || full ? 'none' : '';
   $('qMsg').className = 'msg ' + (frozen ? 'warn' : 'dim');
-  $('qMsg').textContent = frozen ? 'כתיבת השאלות נסגרה.' : qs.list.length >= qs.max ? 'כתבתם ' + qs.max + ' שאלות: זה המקסימום.' : '';
+  $('qMsg').textContent = frozen ? 'כתיבת השאלות נסגרה.' : full ? 'כתבתם ' + qs.max + ' שאלות: זה המקסימום.' : '';
 }
 
 // How each bucket is written: labels, which fields, and a guide with a worked example.
@@ -514,6 +539,9 @@ const BUI = {
                hints: ['עקבו אחרי x בכל סיבוב של הלולאה', 'x: 2, 4, 8, ...'] }
   },
   logic: {
+    exprExample: { level: 3, title: 'משחק 24', answer: '24', numbers: '8, 8, 3, 3', solution: '8/(3-8/3)', answerType: 'expr',
+                   text: 'הגיעו ל-24 בעזרת המספרים 8, 8, 3, 3.',
+                   hints: ['יש פתרון עם חילוק בשבר', '3 − 8/3 = 1/3. מה קורה כשמחלקים ב-1/3?'] },
     textPh: 'החידה: למשל, מה המספר הבא בסדרה 2, 6, 12, 20, 30, ?',
     code: null,
     answerPh: 'למשל 42',
@@ -583,7 +611,9 @@ function openBucket(id, q) {
   $('edCodeBox').style.display = ui.code ? '' : 'none';
   if (ui.code) { $('edCodeLbl').textContent = ui.code.label + (ui.code.required ? ' (חובה)' : ''); $('qCode').placeholder = ui.code.ph; }
   $('qSolutionBox').style.display = id === 'solve' ? '' : 'none';
+  $('qTypeBox').style.display = id === 'logic' ? '' : 'none';
   if (q) fillForm(q);
+  pickType(id === 'logic' ? qType : 'text');
   pickLevel(qLevel);
   renderGuide(id);
   autosize();
@@ -600,6 +630,11 @@ function fillForm(q) {
   [1, 2, 3].forEach(i => $('qHint' + i).value = (q.hints || [])[i - 1] || '');
   $('qSolution').value = q.solution || '';
   qLevel = q.level || 0;
+  qType = q.answerType === 'expr' ? 'expr' : 'text';
+  $('qNumbers').value = qType === 'expr' ? (q.numbers || '') : '';
+  $('qTarget').value = qType === 'expr' ? (q.answer || '') : '';
+  $('qExprSolution').value = qType === 'expr' ? (q.solution || '') : '';
+  if (qType === 'expr') { $('qAnswer').value = ''; $('qSolution').value = ''; }
   $('qImageFile').value = '';
   showQImage(q.image || '');
 }
@@ -619,14 +654,21 @@ function renderGuide(id) {
       ${ex.solution ? `<div class="dim" style="margin-top:6px">התוכנית שחישבה את התשובה:</div><pre>${escHtml(ex.solution)}</pre>` : ''}
     </div>
     <button class="btn alt small" style="margin-top:10px" onclick="useExample()">מילוי הדוגמה בכרטיס</button>
+    ${ui.exprExample ? `<h4>🧮 תרגיל חשבוני (כמו משחק 24)</h4>
+      <div>נותנים מספרים ומטרה, והפותרים כותבים תרגיל. האתר בודק כל תרגיל: שמשתמשים בכל המספרים, כל אחד פעם אחת, ושהתוצאה נכונה.
+        כך כל פתרון נכון מתקבל. בוחרים "תרגיל חשבוני" למעלה.</div>
+      <div class="ex"><b>${escHtml(ui.exprExample.title)}</b><div>${escHtml(ui.exprExample.text)}</div>
+        <div class="exAns">✅ פתרון אפשרי: <b class="ltr">${escHtml(ui.exprExample.solution)}</b></div></div>
+      <button class="btn alt small" style="margin-top:10px" onclick="useExample('expr')">מילוי דוגמת 24</button>` : ''}
     <div class="dim" style="font-size:13px;margin-top:6px">כדי לראות איך זה נראה. אחר כך כותבים שאלה משלכם.</div>`;
 }
 
-function useExample() {
-  const typed = ['qTitle', 'qText', 'qCode', 'qAnswer'].some(id => $(id).value.trim());
+function useExample(kind) {
+  const typed = ['qTitle', 'qText', 'qCode', 'qAnswer', 'qNumbers'].some(id => $(id).value.trim());
   if (typed && !confirm('למלא את הדוגמה? מה שכתבתם יימחק.')) return;
-  const ex = BUI[qBucket].example;
+  const ex = kind === 'expr' ? BUI[qBucket].exprExample : BUI[qBucket].example;
   fillForm(Object.assign({ alsoAccept: '', image: qImage !== 'keep' ? qImage : '' }, ex));
+  pickType(ex.answerType === 'expr' ? 'expr' : 'text');
   pickLevel(ex.level);
   autosize();
 }
@@ -636,6 +678,18 @@ function closeEditor() {
   closePreview();
   qEdit = null;
 }
+
+// Logic questions: a word/number answer, or an expression (like the 24 game)
+function pickType(t) {
+  qType = t;
+  document.querySelectorAll('#qTypeChips button').forEach(b => b.classList.toggle('on', b.dataset.type === t));
+  const expr = t === 'expr';
+  $('edExprBox').style.display = expr ? '' : 'none';
+  $('qTextAnswerBox').style.display = expr ? 'none' : '';
+  $('qExprAnswerBox').style.display = expr ? '' : 'none';
+  $('edAnswerDemo').placeholder = expr ? 'כאן הפותרים יקלידו תרגיל, למשל 8/(3-8/3)' : 'כאן הפותרים יקלידו את התשובה';
+}
+document.querySelectorAll('#qTypeChips button').forEach(b => b.onclick = () => pickType(b.dataset.type));
 
 function pickLevel(n) {
   qLevel = n;
@@ -684,13 +738,21 @@ function shrinkImage(file, max, limit) {
 
 function questionFromForm() {
   const ui = BUI[qBucket] || BUI.logic;
-  return {
+  const q = {
     id: qEdit && qEdit.id ? qEdit.id : '', bucket: qBucket, level: qLevel,
     title: $('qTitle').value.trim(), text: $('qText').value.trim(), code: ui.code ? $('qCode').value : '',
     image: qImage, answer: $('qAnswer').value.trim(), alsoAccept: $('qAlso').value.trim(),
     hints: [1, 2, 3].map(i => $('qHint' + i).value.trim()).filter(Boolean),
-    solution: qBucket === 'solve' ? $('qSolution').value : ''
+    solution: qBucket === 'solve' ? $('qSolution').value : '',
+    answerType: qBucket === 'logic' && qType === 'expr' ? 'expr' : 'text', numbers: ''
   };
+  if (q.answerType === 'expr') {
+    q.numbers = $('qNumbers').value.trim();
+    q.answer = $('qTarget').value.trim();
+    q.alsoAccept = '';
+    q.solution = $('qExprSolution').value.trim();
+  }
+  return q;
 }
 
 function saveQ() {
@@ -700,7 +762,11 @@ function saveQ() {
   if (!q.text) return say('חסר נוסח השאלה (בכרטיס).', 'bad');
   if (ui.code && ui.code.required && !q.code.trim()) return say('חסר: ' + ui.code.label.replace(/^\S+\s/, '') + '.', 'bad');
   if (!q.hints.length) return say('צריך לפחות רמז אחד (בכרטיס, למטה).', 'bad');
-  if (!q.answer) return say('חסרה התשובה (בחלק "רק לכם ולמורה").', 'bad');
+  if (q.answerType === 'expr') {
+    if (!q.numbers) return say('חסרים המספרים (בכרטיס).', 'bad');
+    if (!q.answer) return say('חסר המספר שצריך להגיע אליו (בכרטיס).', 'bad');
+    if (!q.solution) return say('כתבו את הפתרון שלכם כתרגיל (בחלק "רק לכם ולמורה").', 'bad');
+  } else if (!q.answer) return say('חסרה התשובה (בחלק "רק לכם ולמורה").', 'bad');
   if (!q.level) return say('בחרו רמה (בחלק "רק לכם ולמורה").', 'bad');
   if (q.bucket === 'solve' && !q.solution.trim()) return say('חסרה התוכנית שחישבה את התשובה.', 'bad');
   say('שומר…');
@@ -726,6 +792,9 @@ function questionHtml(q, img) {
     <div class="qtitle">${escHtml(q.title)}</div>
     <div class="qtext" dir="auto">${escHtml(q.text)}</div>
     ${q.code ? `<pre>${escHtml(q.code)}</pre>` : ''}
+    ${q.answerType === 'expr' ? `<div class="exprBox"><div>🧮 השתמשו בכל המספרים: <b class="ltr">${escHtml(q.numbers)}</b></div>
+      <div>צריך להגיע ל: <b class="ltr">${escHtml(q.answer)}</b></div>
+      <div class="dim" style="font-size:13px">כל מספר בדיוק פעם אחת · מותר + − × ÷ וסוגריים</div></div>` : ''}
     ${img ? `<img src="${img}" alt="">` : ''}
     <div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>
     <div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>`;

@@ -64,7 +64,7 @@ with sync_playwright() as p:
     adm.screenshot(path=f'{SHOTS}/0-admin-teams.png', full_page=True)
     adm.click('.tab[data-tab=settings]')
     tomorrow = (datetime.now() + timedelta(days=1)).strftime('%Y-%m-%dT09:00')
-    adm.fill('#arcadeOpen', tomorrow); adm.fill('#escapeOpen', tomorrow.replace('09:00', '11:00'))
+    adm.fill('#arcadeOpen', tomorrow); adm.fill('#escapeOpen', tomorrow.replace('09:00', '11:00')); adm.fill('#maxQuestions', '3')
     check(adm.is_visible('#saveBar.on'), 'a change shows the save bar')
     adm.click('#saveBtn'); adm.wait_for_timeout(400)
     check('נפתח ב-' in adm.inner_text('#strip'), 'status strip shows the opening time')
@@ -125,6 +125,23 @@ with sync_playwright() as p:
     t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 2")
     t1.click('#qList .qItem >> nth=1 >> button:has-text("מחיקה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 1")
     check(True, 'question deleted')
+    print('2c. an expression question (like the 24 game)')
+    t1.click('#qNew'); t1.click('#qBucketCards .bcard:has-text("היגיון ומספרים")')
+    check(t1.is_visible('#qTypeBox') and not t1.is_visible('#edExprBox'), 'logic: answer type switch, starts as word/number')
+    t1.click('#qGuide button:has-text("מילוי דוגמת 24")'); t1.wait_for_timeout(200)
+    check(t1.is_visible('#edExprBox') and t1.input_value('#qNumbers') == '8, 8, 3, 3' and t1.input_value('#qTarget') == '24',
+          'the 24 example fills numbers and target in the card')
+    t1.screenshot(path=f'{SHOTS}/1d-question-24.png', full_page=True)
+    t1.fill('#qExprSolution', '8*3')
+    t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_timeout(300)
+    check('הפתרון שלכם לא עובד' in t1.inner_text('#qEditMsg'), "a solution that doesn't work is refused")
+    t1.fill('#qExprSolution', '8÷(3−8÷3)')
+    t1.click('#qEditor button:has-text("שמירה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 2")
+    q24 = [q for q in server('teamLogin', codes['team1'])['result']['questions']['list'] if q['answerType'] == 'expr'][0]
+    check(q24['numbers'] == '8, 8, 3, 3' and q24['answer'] == '24', 'saved as an expression question')
+    t1.click('#qList .qItem >> nth=1 >> button:has-text("תצוגה")'); t1.wait_for_timeout(200)
+    check('צריך להגיע ל' in t1.inner_text('#qPreview'), 'the view shows the numbers and the target')
+    t1.click('#qList .qItem >> nth=1 >> button:has-text("מחיקה")'); t1.wait_for_function("document.querySelectorAll('#qList .qItem').length == 1")
     t1.click('#qNew'); t1.click('#qBucketCards .bcard:has-text("קודים וצפנים")')
     t1.screenshot(path=f'{SHOTS}/1c-questions-codes.png', full_page=True)
     t1.click('#qEditor button:has-text("ביטול") >> nth=-1')
@@ -199,7 +216,9 @@ with sync_playwright() as p:
                                 'code': 'CODE' if b in ('codes', 'read') else '',
                                 'hints': ['רמז א', 'רמז ב'], 'solution': 'code' if b == 'solve' else ''}
     for name, qs in [('team2', [Q('codes', 2, 'צופן', 'BYTE'), Q('logic', 1, 'סדרה', '30'), Q('solve', 3, 'סכום', '214216')]),
-                     ('team3', [Q('read', 2, 'לולאה', '15'), Q('logic', 2, 'גילים', 'dana'), Q('solve', 2, 'ספרות', '7')])]:
+                     ('team3', [Q('read', 2, 'לולאה', '15'),
+                                dict(Q('logic', 2, '24', '24'), answerType='expr', numbers='8,8,3,3', solution='8/(3-8/3)'),
+                                Q('solve', 2, 'ספרות', '7')])]:
         for q in qs:
             check('result' in server('saveQuestion', codes[name], q), f'{name} writes "{q["title"]}"')
     e2 = new_page(430, 900)
@@ -222,7 +241,8 @@ with sync_playwright() as p:
     flush()
     e2.reload(); e2.wait_for_selector('#raceBox', state='visible')
     check(e2.locator('#locks .lock').count() == 4, 'the team sees 4 locks')
-    answers = {q['id']: q['answer'] for q in server('adminGetData', ADMIN)['result']['questions']}
+    answers = {q['id']: ('(8)/(3 − 8÷3)' if q['answerType'] == 'expr' else q['answer'])
+               for q in server('adminGetData', ADMIN)['result']['questions']}
     check('"answer"' not in json.dumps(server('getRace', tok2)['result']), 'no answers reach the race page')
     room = server('getRace', tok2)['result']['room']
     e2.click('#locks .lock >> nth=0'); e2.wait_for_selector('#guess')
@@ -232,8 +252,17 @@ with sync_playwright() as p:
     e2.click('#question button:has-text("רמז 1")'); e2.wait_for_function("document.querySelector('#question .hint')")
     check('רמז 1:' in e2.inner_text('#question .hint'), 'a hint opens')
     e2.screenshot(path=f'{SHOTS}/5b-race-question.png', full_page=True)
+    ex = [i for i, q in enumerate(room) if q.get('expr')]
+    check(len(ex) == 1, 'team2 got the 24 question')
+    e2.click(f'#locks .lock >> nth={ex[0]}'); e2.wait_for_selector('#question .expr')
+    e2.fill('#guess', '8'); e2.click('#question .ops button:has-text("×")'); e2.click('#question .ops button:has-text("(")')
+    check(e2.input_value('#guess') == '8*(', 'operator buttons type into the answer')
+    e2.fill('#guess', '8*3'); e2.click('#question button:has-text("בדיקה")')
+    e2.wait_for_function("document.getElementById('answerMsg') && document.getElementById('answerMsg').textContent.includes('כל המספרים')")
+    check(True, 'a wrong expression gets a clear reason')
+    e2.screenshot(path=f'{SHOTS}/5c-race-24.png', full_page=True)
     for i, q in enumerate(room):
-        if i: e2.click(f'#locks .lock >> nth={i}'); e2.wait_for_selector('#guess')
+        e2.evaluate("id => { if (open !== id) openQuestion(id); }", q['id']); e2.wait_for_selector('#guess')
         e2.fill('#guess', ' ' + answers[q['id']].lower() + ' '); e2.click('#question button:has-text("בדיקה")')
         e2.wait_for_function(f"document.querySelectorAll('#locks .lock.solved').length == {i + 1}")
     check(e2.is_visible('#door') and 'ברחתם' in e2.inner_text('#door'), 'all 4 locks: the door opens')
@@ -372,6 +401,9 @@ with sync_playwright() as p:
     adm.click('.tab[data-tab=teams]'); adm.click('#teamGrid .team >> nth=2 >> button:has-text("מחיקה")'); adm.wait_for_timeout(500)
     d = server('adminGetData', ADMIN)['result']
     check(len(d['teams']) == 2 and len(d['questions']) == 6, 'deleting a practice team removes its questions')
+    adm.click('.tab[data-tab=settings]'); adm.fill('#maxQuestions', ''); adm.click('label.sw:has(#uploadRooms) span'); adm.click('#saveBtn'); adm.wait_for_timeout(400)
+    r = server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'מילואים', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': ['h']})
+    check('result' in r and len(r['result']['questions']['list']) == 4 and r['result']['questions']['max'] == 0, 'no limit: a 4th question is accepted')
     browser.close()
 
 print('\nsheet reads:', stats()['counters'])

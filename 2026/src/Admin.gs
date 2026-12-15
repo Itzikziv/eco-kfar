@@ -46,7 +46,7 @@ function adminGetData(code) {
   };
 }
 
-// s: { arcadeOpen, escapeOpen, escapeEnd (ISO or ''), freezeGames, freezeRooms, showExamples, shortLink }
+// s: { arcadeOpen, escapeOpen, escapeEnd (ISO or ''), freezeGames, freezeRooms, showExamples, shortLink, maxQuestions (0 = no limit) }
 function adminSaveSettings(code, s) {
   requireAdmin_(code);
   const iso = v => {
@@ -62,7 +62,8 @@ function adminSaveSettings(code, s) {
     FREEZE_GAMES: s.freezeGames ? '1' : '0',
     FREEZE_ROOMS: s.freezeRooms ? '1' : '0',
     SHOW_EXAMPLES: s.showExamples ? '1' : '0',
-    SHORT_LINK: shortLink_(s.shortLink)
+    SHORT_LINK: shortLink_(s.shortLink),
+    MAX_QUESTIONS: String(Math.max(0, Math.floor(Number(s.maxQuestions) || 0)) || '')
   });
   clearAllCache_();
   return adminGetData(code);

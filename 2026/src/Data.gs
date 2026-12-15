@@ -27,7 +27,7 @@
 const SHEET_HEADERS = {
   Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo', 'buckets'],
   Questions: ['id', 'team', 'bucket', 'level', 'title', 'text', 'code', 'image', 'answer', 'alsoAccept',
-              'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated'],
+              'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated', 'answerType', 'numbers'],
   Rooms:    ['team', 'q1', 'q2', 'q3', 'q4', 'built'],
   RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
@@ -76,7 +76,8 @@ function settings_() {
       freezeGames: p.FREEZE_GAMES === '1',      // no more game uploads
       freezeRooms: p.FREEZE_ROOMS === '1',
       showExamples: p.SHOW_EXAMPLES !== '0',    // example games/rooms in the lobbies
-      shortLink: p.SHORT_LINK || ''             // optional short link to the team area, printed on the code cards
+      shortLink: p.SHORT_LINK || '',            // optional short link to the team area, printed on the code cards
+      maxQuestions: Number(p.MAX_QUESTIONS) || 0 // race questions per team; 0 = no limit
     };
   });
 }

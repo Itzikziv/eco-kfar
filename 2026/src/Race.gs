@@ -192,6 +192,7 @@ function getRace(token) {
     const used = t.hints[id] || 0;
     return { id, bucket: q.bucket, icon: b.icon, bucketName: b.name, level: q.level, title: q.title, text: q.text,
              code: q.code, hasImage: !!q.image, hintsTotal: q.hints.length, hints: q.hints.slice(0, used),
+             expr: q.answerType === 'expr' ? { numbers: parseNumbers_(q.numbers), target: q.answer } : null,
              solved: !!t.solved[id], tries: t.tries[id] || 0 };
   });
   return out;
@@ -214,11 +215,13 @@ function raceAnswer(token, qid, guess) {
   if (!t.room.includes(qid)) throw new Error('השאלה לא בחדר שלכם');
   if (t.solved[qid]) return getRace(token);
   const q = questions_().find(x => x.id === qid);
-  const correct = isRightAnswer_(q, guess);
+  const check = q.answerType === 'expr' ? checkExpr_(guess, q.numbers, q.answer) : { ok: isRightAnswer_(q, guess), why: '' };
+  const correct = check.ok;
   withLock_(() => raceLogSheet_().appendRow([new Date(), me, qid, 'try', cellText_(String(guess || '').slice(0, 60)), correct]));
   if (correct) uncache_('race');
   const out = getRace(token);
   out.correct = correct;
+  out.why = check.why;
   if (!correct) out.room.forEach(r => { if (r.id === qid) r.tries++; });
   return out;
 }

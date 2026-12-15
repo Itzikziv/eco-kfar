@@ -272,6 +272,10 @@
             <div class="lbl">אפשר לכתוב שאלות לחדרים</div>
             <label class="sw"><input type="checkbox" id="uploadRooms"><span></span></label>
           </div>
+          <div class="field">
+            <div class="lbl">מקסימום שאלות לצוות<small>ריק = בלי הגבלה. נקודות על שאלות נספרות עד 3.</small></div>
+            <input type="text" id="maxQuestions" class="ltr" style="width:70px;text-align:center" placeholder="∞">
+          </div>
         </div>
 
         <div class="card">
@@ -464,6 +468,7 @@ function render(d) {
   $('uploadRooms').checked = !s.freezeRooms;
   $('showExamples').checked = s.showExamples;
   $('shortLink').value = s.shortLink || '';
+  $('maxQuestions').value = s.maxQuestions || '';
   $('saveBar').classList.remove('on');
 
   renderLists();
@@ -483,14 +488,15 @@ const logoBox = (team, name, cls) => logos[team] ? `<img src="${logos[team]}" al
 const match = (q, ...fields) => !q || fields.some(f => String(f || '').toLowerCase().includes(q));
 
 // ---------- settings ----------
-['arcadeOpen', 'escapeOpen', 'escapeEnd', 'uploadGames', 'uploadRooms', 'showExamples', 'shortLink'].forEach(id =>
+['arcadeOpen', 'escapeOpen', 'escapeEnd', 'uploadGames', 'uploadRooms', 'showExamples', 'shortLink', 'maxQuestions'].forEach(id =>
   $(id).addEventListener('input', () => $('saveBar').classList.add('on')));
 
 function settingsFromForm() {
   const iso = v => v ? new Date(v).toISOString() : '';   // the browser's local time → ISO
   return { arcadeOpen: iso($('arcadeOpen').value), escapeOpen: iso($('escapeOpen').value), escapeEnd: iso($('escapeEnd').value),
            freezeGames: !$('uploadGames').checked, freezeRooms: !$('uploadRooms').checked,
-           showExamples: $('showExamples').checked, shortLink: $('shortLink').value.trim() };
+           showExamples: $('showExamples').checked, shortLink: $('shortLink').value.trim(),
+           maxQuestions: Number($('maxQuestions').value) || 0 };
 }
 function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
 function openNow(field) {
@@ -530,7 +536,7 @@ function renderTeams() {
       ${body}
       <div class="badges">
         <span class="badge ${has(t.id, 'game') ? 'yes' : ''}">🎮 משחק ${has(t.id, 'game') ? '✔' : '—'}</span>
-        <span class="badge ${nq(t.id) ? 'yes' : ''}">🔐 שאלות ${nq(t.id)}/3</span>
+        <span class="badge ${nq(t.id) ? 'yes' : ''}">🔐 שאלות ${nq(t.id)}${data.settings.maxQuestions ? '/' + data.settings.maxQuestions : ''}</span>
         <span class="badge ${t.hasPhoto ? 'yes' : ''}">📷 תמונה ${t.hasPhoto ? '✔' : '—'}</span>
       </div>
       <div class="photoRow dim">כותבים שאלות ב:
@@ -675,7 +681,7 @@ function renderQuestions() {
         <div><div class="t">${esc(x.title)}</div><div class="d">${esc(x.text)}</div></div>
         <div class="small">${esc(x.teamName)}</div>
         <div class="small">${LEVELS[x.level]}</div>
-        <div class="mono ltr" style="letter-spacing:1px;font-size:14px">${esc(x.answer)}</div>
+        <div class="mono ltr" style="letter-spacing:1px;font-size:14px">${x.answerType === 'expr' ? '🧮 ' + esc(x.numbers) + ' → ' + esc(x.answer) : esc(x.answer)}</div>
         <div class="small">${x.hints.length}</div>
         <div><label class="sw" title="${x.status === 'hidden' ? 'מוסתרת: לא תיכנס לחדרים' : 'בשימוש'}"><input type="checkbox" ${x.status === 'hidden' ? '' : 'checked'}
           onchange="act('adminSetQuestionStatus','${esc(x.id)}', this.checked ? 'live' : 'hidden')"><span></span></label></div>
@@ -687,10 +693,13 @@ function renderQuestions() {
             ${x.hasImage ? `<div id="qimg_${esc(x.id)}">${qImages[x.id] ? `<img src="${qImages[x.id]}" alt="">` : '<span class="dim">טוען תמונה…</span>'}</div>` : ''}
           </div>
           <div>
-            <h4>✅ תשובה</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.answer)}</div>
+            ${x.answerType === 'expr'
+              ? `<h4>🧮 תרגיל חשבוני</h4><div>המספרים: <b class="ltr">${esc(x.numbers)}</b> · המטרה: <b class="ltr">${esc(x.answer)}</b></div>
+                 <h4>✅ הפתרון של הצוות (האתר מקבל כל פתרון נכון)</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.solution)}</div>`
+              : `<h4>✅ תשובה</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.answer)}</div>`}
             ${x.alsoAccept ? `<h4>גם נכון</h4><div>${esc(x.alsoAccept)}</div>` : ''}
             <h4>💡 רמזים</h4><ol>${x.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
-            ${x.solution ? `<h4>⌨️ התוכנית שחישבה את התשובה</h4><pre>${esc(x.solution)}</pre>` : ''}
+            ${x.solution && x.answerType !== 'expr' ? `<h4>⌨️ התוכנית שחישבה את התשובה</h4><pre>${esc(x.solution)}</pre>` : ''}
           </div>
         </div>
       </div>`).join('')

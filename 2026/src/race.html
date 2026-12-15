@@ -63,6 +63,12 @@
   .answer { display:flex; gap:10px; margin-top:14px; }
   .answer input { flex:1; min-width:0; }
   .hints { margin-top:14px; }
+  .expr { background:#040a06; border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; }
+  .expr .nums { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+  .expr .nums span { min-width:42px; text-align:center; font-size:22px; font-weight:900; background:#12331f; border-radius:10px; padding:6px 10px; }
+  .expr .goal { font-size:18px; } .expr .goal b { color:var(--gold); font-size:24px; }
+  .ops { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .ops button { padding:6px 14px; font-size:20px; background:#12331f; color:var(--text); border:1px solid var(--line); }
   .hint { background:#2a2410; border:1px solid #5a4b17; color:#ffe7a0; border-radius:10px; padding:8px 12px; margin:6px 0; }
   .solvedBox { background:#0f2a18; border:1px solid var(--green); border-radius:12px; padding:12px; margin-top:12px; color:var(--green); font-weight:700; }
 
@@ -228,11 +234,19 @@ function renderQuestion() {
     <div class="title">${esc(q.title)}</div>
     <div class="text" dir="auto">${esc(q.text)}</div>
     ${q.code ? `<pre>${esc(q.code)}</pre>` : ''}
+    ${q.expr ? `<div class="expr">
+        <div>🧮 השתמשו בכל המספרים, כל אחד בדיוק פעם אחת:</div>
+        <div class="nums ltr">${q.expr.numbers.map(n => `<span>${esc(n)}</span>`).join('')}</div>
+        <div class="goal">צריך להגיע ל: <b class="ltr">${esc(q.expr.target)}</b></div>
+        <div class="dim" style="font-size:14px">מותר + − × ÷ וסוגריים. כותבים תרגיל, למשל <bdi dir="ltr">(1+2)*3</bdi></div>
+      </div>` : ''}
     ${q.hasImage ? `<div id="qimg">${images[q.id] ? `<img src="${images[q.id]}" alt="">` : '<div class="dim">טוען תמונה…</div>'}</div>` : ''}
     ${q.solved
       ? '<div class="solvedBox">🔓 המנעול פתוח! +10 נקודות</div>'
-      : `<div class="answer"><input type="text" id="guess" dir="auto" placeholder="התשובה שלכם" autocomplete="off"
-            onkeydown="if (event.key === 'Enter') answer()"><button onclick="answer()">בדיקה</button></div>
+      : `<div class="answer"><input type="text" id="guess" ${q.expr ? 'class="ltr" dir="ltr" placeholder="התרגיל שלכם"' : 'dir="auto" placeholder="התשובה שלכם"'}
+            autocomplete="off" onkeydown="if (event.key === 'Enter') answer()"><button onclick="answer()">בדיקה</button></div>
+         ${q.expr ? `<div class="ops">${['+', '−', '×', '÷', '(', ')'].map(o => `<button type="button" onclick="typeOp('${o}')">${o}</button>`).join('')}
+           <button type="button" onclick="typeOp('⌫')">⌫</button></div>` : ''}
          <div class="msg" id="answerMsg"></div>`}
     <div class="hints">
       ${q.hints.map((h, i) => `<div class="hint">💡 רמז ${i + 1}: ${esc(h)}</div>`).join('')}
@@ -254,10 +268,18 @@ function answer() {
   call('raceAnswer', token, id, g).then(d => {
     render(d);
     if (!d.correct && $('answerMsg')) {
-      $('answerMsg').className = 'msg bad'; $('answerMsg').textContent = '❌ לא נכון. נסו שוב.';
+      $('answerMsg').className = 'msg bad'; $('answerMsg').textContent = '❌ ' + (d.why || 'לא נכון. נסו שוב.');
       $('guess').value = g; $('guess').select();
     }
   }).catch(e => { $('answerMsg').className = 'msg bad'; $('answerMsg').textContent = e; });
+}
+
+// operator buttons for phones (expression questions)
+function typeOp(o) {
+  const g = $('guess');
+  if (o === '⌫') g.value = g.value.slice(0, -1);
+  else g.value += { '−': '-', '×': '*', '÷': '/' }[o] || o;
+  g.focus();
 }
 
 function hint() {
