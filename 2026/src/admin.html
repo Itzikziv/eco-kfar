@@ -457,7 +457,7 @@ function render(d) {
   data = d;
   const s = d.settings, b = d.baseUrl;
   $('nav').innerHTML = [['🏠 דף הבית', b], ['🎮 ארקייד', b + '?page=arcade'], ['🔐 חדרים', b + '?page=escape'],
-                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['📖 הוראות משחק', b + '?page=guide-game'], ['📖 הוראות שאלות', b + '?page=guide-questions']]
+                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['📖 הוראות משחק', b + '?page=guide-game'], ['📖 הוראות שאלות', b + '?page=guide-questions'], ['🔐 לומדים צפנים', b + '?page=learn-codes']]
     .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join('');
 
   const chip = (cls, text) => `<span class="chip ${cls}"><i></i>${text}</span>`;

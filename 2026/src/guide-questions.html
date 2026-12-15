@@ -118,6 +118,8 @@
         <pre>01001000 01001001</pre>
         <div class="ans">✅ התשובה: <b class="ltr">HI</b> <span class="dim"><bdi dir="ltr">(64 + 8 = 72 = H, 64 + 8 + 1 = 73 = I)</bdi></span></div></div>
     </div>
+    <div class="box green" style="margin:12px 0 0">📚 <b>לא מכירים את השיטות?</b> <a id="learnLink" href="learn-codes.html">לומדים צפנים</a>:
+      7 שיטות, עם דוגמאות, כלים לנסות ואתגרים. בערך 30–40 דקות.</div>
     <div class="tips">💡 <b>שיטות:</b> צופן קיסר, בינארי, ASCII, מורס, כתיבה הפוכה, החלפת אותיות במספרים. בהוראות נותנים מספיק מידע כדי שאפשר יהיה לפתור. <b>אם השיטה דורשת ידע שלא כולם מכירים, שימו את המפתח בתוך השאלה:</b> טבלה, דוגמה, או ההסבר. ככה הפותרים לומדים משהו חדש תוך כדי. <b>בדקו את ההצפנה פעמיים:</b> אות אחת שגויה, ואי אפשר לפתור.</div>
   </div>
 
@@ -230,7 +232,7 @@ System.out.println(x);</pre>
   <!-- 7 -->
   <h2 id="prepare">7. איך מתכוננים</h2>
   <ol>
-    <li>קוראים את הדף הזה עם הצוות.</li>
+    <li>קוראים את הדף הזה עם הצוות, ועוברים על <a id="learnLink2" href="learn-codes.html">לומדים צפנים</a>.</li>
     <li>כשתדעו את הקטגוריות שלכם, חושבים על <b>2–3 רעיונות</b> לכל קטגוריה. רושמים על דף: השאלה, התשובה, ואיך בדקתם.</li>
     <li>בשאלות קוד: כותבים ומריצים את הקוד מראש, כדי להיות בטוחים בתשובה.</li>
     <li>ביום האירוע מקלידים את השאלות באזור הצוותים, ובודקים איך הן נראות.</li>
@@ -240,7 +242,11 @@ System.out.println(x);</pre>
 
 <script>
 if (typeof google !== 'undefined' && google.script && google.script.run) {
-  google.script.run.withSuccessHandler(url => { document.getElementById('homeBtn').href = url; }).getBaseUrl();
+  google.script.run.withSuccessHandler(url => {
+    document.getElementById('homeBtn').href = url;
+    document.getElementById('learnLink').href = url + '?page=learn-codes';
+    document.getElementById('learnLink2').href = url + '?page=learn-codes';
+  }).getBaseUrl();
 }
 </script>
 </body>

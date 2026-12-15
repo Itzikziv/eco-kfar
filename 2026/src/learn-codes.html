@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>לומדים צפנים</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#08110c; --card:#0f1f16; --line:#1f3a2a; --green:#33ff66; --cyan:#2bd2ff; --gold:#ffd23f; --red:#ff5c7a;
+          --text:#e8fff0; --dim:#8fb39c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; line-height:1.65; font-size:17px;
+         background-image:radial-gradient(circle at 50% -20%, #12331f 0, transparent 60%); }
+  .wrap { max-width:880px; margin:0 auto; padding:18px 18px 60px; }
+  h1 { font-family:"Courier New", monospace; font-size:clamp(28px,6vw,42px); margin:8px 0 4px; color:var(--green);
+       text-shadow:0 0 14px #33ff6688; line-height:1.2; }
+  h2 { font-size:26px; margin:0 0 6px; color:var(--green); }
+  h3 { font-size:17px; margin:16px 0 4px; color:var(--cyan); }
+  a { color:var(--cyan); }
+  .dim { color:var(--dim); }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+  .mono { font-family:"Courier New", monospace; }
+  .homeBtn { display:inline-block; text-decoration:none; font-weight:700; font-size:16px; padding:6px 12px;
+             border-radius:10px; border:2px solid currentColor; color:var(--green); }
+  .toc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 18px; margin:16px 0;
+         display:flex; flex-wrap:wrap; gap:8px; }
+  .toc a { text-decoration:none; background:#12331f; color:var(--text); border-radius:20px; padding:5px 12px; font-size:15px; }
+  .toc a.done::after { content:' ✔'; color:var(--green); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; margin:22px 0; scroll-margin-top:12px; }
+  .lvl { display:inline-block; font-size:13px; color:#03140a; background:var(--green); border-radius:12px; padding:1px 10px; font-weight:700; margin-bottom:6px; }
+  .lvl.mid { background:var(--gold); } .lvl.hard { background:#ff9f43; }
+  .story { color:var(--dim); font-size:15px; border-inline-start:3px solid var(--line); padding-inline-start:10px; margin:8px 0; }
+  .example { background:#040a06; border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:8px 0; }
+  .example .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .arrow { color:var(--gold); font-weight:900; }
+  .big { font-family:"Courier New", monospace; font-size:22px; font-weight:700; direction:ltr; unicode-bidi:isolate; }
+  input[type=text], input[type=number] { font:inherit; font-size:17px; padding:8px 10px; border-radius:10px; border:1px solid var(--line);
+                                         background:#06100a; color:var(--text); }
+  button { font:inherit; font-weight:700; border:none; border-radius:10px; padding:8px 16px; cursor:pointer; background:var(--green); color:#03140a; }
+  button.alt { background:transparent; color:var(--green); border:2px solid var(--green); }
+  .tool { background:#0a1a10; border:1px dashed #3d6b4b; border-radius:12px; padding:12px 14px; margin-top:10px; }
+  .tool .out { font-family:"Courier New", monospace; font-size:20px; direction:ltr; text-align:left; background:#040a06; border-radius:8px;
+               padding:8px 10px; margin-top:8px; min-height:42px; overflow-wrap:anywhere; }
+  .challenge { background:#1d1808; border:1px solid #5a4b17; border-radius:12px; padding:12px 14px; margin-top:12px; }
+  .challenge b.t { color:var(--gold); }
+  .challenge .big { display:inline-block; }
+  .challenge .row { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .challenge input { flex:1; min-width:140px; }
+  .msg { min-height:24px; margin-top:6px; font-weight:700; }
+  .ok { color:var(--green); } .bad { color:var(--red); }
+  /* alphabet strips (Caesar) */
+  .strip { display:grid; grid-template-columns:repeat(26, 1fr); gap:2px; direction:ltr; font-family:"Courier New", monospace; font-weight:700; }
+  .strip span { text-align:center; padding:3px 0; background:#12331f; border-radius:4px; font-size:14px; }
+  .strip.shift span { background:#2a2410; color:var(--gold); }
+  @media (max-width:600px) { .strip span { font-size:10px; padding:2px 0; } }
+  /* tables */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(78px, 1fr)); gap:6px; direction:ltr; }
+  .grid div { background:#12331f; border-radius:8px; padding:4px 6px; text-align:center; font-family:"Courier New", monospace; font-size:15px; }
+  .grid div b { color:var(--gold); margin-inline-end:6px; }
+  /* bits */
+  .bits { display:grid; grid-template-columns:repeat(8, 1fr); gap:6px; direction:ltr; max-width:520px; }
+  .bit { text-align:center; }
+  .bit button { width:100%; font-size:26px; font-family:"Courier New", monospace; padding:6px 0; background:#12331f; color:var(--dim); }
+  .bit button.on { background:var(--green); color:#03140a; }
+  .bit small { display:block; color:var(--gold); font-weight:700; font-size:14px; }
+  .sum { font-size:20px; margin-top:10px; }
+  .sum b { color:var(--gold); font-size:26px; }
+  .tip { background:#0a1a10; border-radius:10px; padding:8px 12px; margin-top:10px; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
+  <h1>🔐 לומדים צפנים_</h1>
+  <div class="dim">מכתיבה הפוכה ועד בינארי: 7 שיטות להסתיר הודעות. בכל שיטה: הרעיון, דוגמה, כלי לנסות, ואתגר. בערך 30–40 דקות.</div>
+
+  <nav class="toc" id="toc">
+    <a href="#reverse">1. כתיבה הפוכה</a>
+    <a href="#numbers">2. אותיות כמספרים</a>
+    <a href="#caesar">3. צופן קיסר</a>
+    <a href="#morse">4. מורס</a>
+    <a href="#binary">5. בינארי</a>
+    <a href="#ascii">6. ASCII</a>
+    <a href="#combo">7. משלבים</a>
+  </nav>
+
+  <!-- 1 reverse -->
+  <section id="reverse">
+    <span class="lvl">קל</span>
+    <h2>1. כתיבה הפוכה</h2>
+    <p><b>הרעיון:</b> כותבים את ההודעה מהסוף להתחלה. הצופן הכי פשוט שיש, ובכל זאת במבט ראשון לא קוראים אותו.</p>
+    <div class="story">לאונרדו דה וינצ'י כתב את המחברות שלו בכתב ראי, הפוך מימין לשמאל.</div>
+    <div class="example"><div class="row"><span class="big">CODE</span><span class="arrow">←</span><span class="big">EDOC</span></div></div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b> כתבו משהו (גם בעברית)
+      <div><input type="text" id="revIn" value="שלום עולם" style="width:100%;margin-top:6px"></div>
+      <div class="out" id="revOut" dir="auto"></div>
+    </div>
+    <div class="challenge" data-answer="תוכנה">
+      <b class="t">🏁 אתגר:</b> מה המילה? <span class="big">הנכות</span>
+      <div class="row"><input type="text" dir="auto" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 2 numbers -->
+  <section id="numbers">
+    <span class="lvl">קל</span>
+    <h2>2. אותיות כמספרים</h2>
+    <p><b>הרעיון:</b> כל אות מקבלת את המקום שלה באלפבית: A=1, B=2, … Z=26. בעברית: א=1, ב=2, … ת=22.
+       בין האותיות שמים מקף או רווח.</p>
+    <div class="grid" id="a1z26"></div>
+    <div class="example"><div class="row"><span class="big">HI</span><span class="arrow">←</span><span class="big">8-9</span></div></div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b> כתבו מילה באנגלית או בעברית
+      <div><input type="text" id="numIn" value="JAVA" style="width:100%;margin-top:6px"></div>
+      <div class="out" id="numOut"></div>
+    </div>
+    <div class="challenge" data-answer="CODE">
+      <b class="t">🏁 אתגר:</b> מה המילה? <span class="big">3-15-4-5</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 3 caesar -->
+  <section id="caesar">
+    <span class="lvl mid">בינוני</span>
+    <h2>3. צופן קיסר</h2>
+    <p><b>הרעיון:</b> מזיזים כל אות מספר קבוע של מקומות קדימה באלפבית. בהזזה של 3: A הופכת ל-D, B ל-E, ו-Z חוזרת להתחלה והופכת ל-C.
+       <b>כדי לפענח,</b> מזיזים את אותו מספר מקומות אחורה.</p>
+    <div class="story">יוליוס קיסר שלח כך הודעות לגנרלים שלו, עם הזזה של 3, לפני יותר מ-2000 שנה.</div>
+    <h3>האלפבית, ומתחתיו האלפבית אחרי הזזה של <span id="shiftShown">3</span>:</h3>
+    <div class="strip" id="stripTop"></div>
+    <div class="strip shift" id="stripBottom" style="margin-top:3px"></div>
+    <div class="example"><div class="row"><span class="big">HELLO</span><span class="arrow">←</span><span class="big">KHOOR</span><span class="dim">(הזזה 3)</span></div></div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px">
+        <input type="text" id="caesarIn" value="ESCAPE ROOM" style="flex:1;min-width:180px" class="ltr">
+        <label>הזזה: <input type="number" id="caesarShift" value="3" min="0" max="25" style="width:70px"></label>
+      </div>
+      <div class="out" id="caesarOut"></div>
+      <div class="dim" style="font-size:14px">טיפ: הזזה של 13 היא מיוחדת: אותה הזזה גם מצפינה וגם מפענחת. נסו!</div>
+    </div>
+    <div class="challenge" data-answer="JAVA">
+      <b class="t">🏁 אתגר:</b> ההודעה הוצפנה בהזזה של 3. מה ההודעה המקורית? <span class="big">MDYD</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 4 morse -->
+  <section id="morse">
+    <span class="lvl mid">בינוני</span>
+    <h2>4. קוד מורס</h2>
+    <p><b>הרעיון:</b> כל אות היא רצף של אותות קצרים (<span class="mono">.</span>) וארוכים (<span class="mono">-</span>).
+       בין אות לאות שמים רווח, ובין מילה למילה שמים <span class="mono">/</span>.</p>
+    <div class="story">המציאו אותו בשנות ה-1830 כדי לשלוח הודעות בטלגרף, בחשמל, דרך חוטים. אפשר לשדר אותו גם באור, בצליל ואפילו בדפיקות.
+      הכי מפורסם: <span class="mono">... --- ...</span> = SOS.</div>
+    <div class="grid" id="morseTable"></div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b> כתבו באנגלית
+      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap">
+        <input type="text" id="morseIn" value="SOS" class="ltr" style="flex:1;min-width:180px">
+        <button class="alt" onclick="playMorse()">🔊 השמעה</button>
+      </div>
+      <div class="out" id="morseOut"></div>
+    </div>
+    <div class="challenge" data-answer="BUG">
+      <b class="t">🏁 אתגר:</b> מה המילה? <span class="big">-... ..- --.</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 5 binary -->
+  <section id="binary">
+    <span class="lvl hard">מאתגר</span>
+    <h2>5. בינארי (בסיס 2)</h2>
+    <p><b>הרעיון:</b> המחשב יודע רק שני מצבים: יש זרם (1) ואין זרם (0). כך הוא כותב כל מספר בעזרת 0 ו-1 בלבד.</p>
+    <p>במספרים רגילים (בסיס 10) לכל מקום יש ערך: אחדות, עשרות, מאות. בבינארי הערך <b>מכפיל את עצמו</b> בכל מקום:
+       <bdi dir="ltr"><b>1, 2, 4, 8, 16, 32, 64, 128</b></bdi>.
+       כדי לקרוא מספר בינארי, <b>מחברים את הערכים של המקומות שבהם יש 1</b>.</p>
+    <div class="example">
+      <div class="row"><span class="big">00000101</span><span class="arrow">←</span><span class="big">4 + 1 = 5</span></div>
+      <div class="row"><span class="big">00101010</span><span class="arrow">←</span><span class="big">?</span><span class="dim">(זה האתגר)</span></div>
+    </div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b> לחצו על הביטים כדי להדליק ולכבות אותם
+      <div class="bits" id="bits" style="margin-top:10px"></div>
+      <div class="sum" id="bitSum"></div>
+      <div style="margin-top:10px">או הפוך: מספר בין 0 ל-255 <input type="number" id="binNum" min="0" max="255" value="13" style="width:90px">
+        <span class="arrow">←</span> <span class="big" id="binNumOut"></span></div>
+    </div>
+    <div class="challenge" data-answer="42">
+      <b class="t">🏁 אתגר:</b> איזה מספר זה? <span class="big">00101010</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 6 ascii -->
+  <section id="ascii">
+    <span class="lvl hard">מאתגר</span>
+    <h2>6. ASCII: איך המחשב שומר אותיות</h2>
+    <p><b>הרעיון:</b> המחשב שומר רק מספרים. אז הוסכם שכל תו מקבל מספר: <bdi dir="ltr"><b>A=65, B=66 … Z=90</b></bdi>,
+       <bdi dir="ltr"><b>a=97 … z=122</b></bdi>, רווח = <bdi dir="ltr">32</bdi>, הספרה 0 = <bdi dir="ltr">48</bdi>. הטבלה הזו נקראת ASCII.</p>
+    <div class="story">ASCII נקבע ב-1963, וכל מחשב בעולם עדיין משתמש בו. גם הקוד <span class="ltr mono">'a' + 1</span> ב-Java עובד בזכותו: הוא חיבור של מספרים.</div>
+    <div class="grid" id="asciiTable"></div>
+    <div class="tool">
+      <b>נסו בעצמכם:</b> כתבו באנגלית
+      <div><input type="text" id="asciiIn" value="Hi!" class="ltr" style="width:100%;margin-top:6px"></div>
+      <div class="out" id="asciiOut"></div>
+    </div>
+    <div class="challenge" data-answer="CS">
+      <b class="t">🏁 אתגר:</b> מה המילה? <span class="big">67 83</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+  </section>
+
+  <!-- 7 combo -->
+  <section id="combo">
+    <span class="lvl hard">מאתגר</span>
+    <h2>7. משלבים שיטות</h2>
+    <p>בשאלה טובה אפשר לשלב שתי שיטות. למשל: <b>בינארי ← מספר ← אות לפי ASCII</b>.</p>
+    <div class="example">
+      <div class="row"><span class="big">01001000</span><span class="arrow">←</span><span class="big">64 + 8 = 72</span><span class="arrow">←</span><span class="big">H</span></div>
+    </div>
+    <div class="challenge" data-answer="JAVA">
+      <b class="t">🏁 אתגר הסיום:</b> מה המילה? <span class="big">01001010 01000001 01010110 01000001</span>
+      <div class="row"><input type="text" class="ltr" placeholder="התשובה"><button>בדיקה</button></div><div class="msg"></div>
+    </div>
+    <h3>✍️ כותבים שאלה מהשיטות האלה?</h3>
+    <ul>
+      <li>אם השיטה דורשת ידע שלא כולם מכירים, <b>שימו את המפתח בתוך השאלה</b>: את ערכי הבינארי, טבלת מורס, או <span class="ltr">A = 65</span>.</li>
+      <li>בדקו את ההצפנה פעמיים: אות אחת שגויה, ואי אפשר לפתור.</li>
+      <li>עוד: <a id="qGuide" href="guide-questions.html">איך כותבים שאלה טובה</a>.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const HE = 'אבגדהוזחטיכלמנסעפצקרשת';
+const FINALS = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+const MORSE = { A:'.-', B:'-...', C:'-.-.', D:'-..', E:'.', F:'..-.', G:'--.', H:'....', I:'..', J:'.---', K:'-.-', L:'.-..', M:'--',
+  N:'-.', O:'---', P:'.--.', Q:'--.-', R:'.-.', S:'...', T:'-', U:'..-', V:'...-', W:'.--', X:'-..-', Y:'-.--', Z:'--..',
+  0:'-----', 1:'.----', 2:'..---', 3:'...--', 4:'....-', 5:'.....', 6:'-....', 7:'--...', 8:'---..', 9:'----.' };
+const live = (id, fn) => { const run = () => fn($(id).value); $(id).addEventListener('input', run); run(); };
+
+// 1 reverse
+live('revIn', v => $('revOut').textContent = Array.from(v).reverse().join(''));
+
+// 2 letters as numbers
+$('a1z26').innerHTML = AZ.split('').map((c, i) => `<div><b>${c}</b>${i + 1}</div>`).join('');
+live('numIn', v => {
+  $('numOut').textContent = Array.from(v.toUpperCase()).map(c => {
+    c = FINALS[c] || c;
+    if (AZ.includes(c)) return AZ.indexOf(c) + 1;
+    if (HE.includes(c)) return HE.indexOf(c) + 1;
+    return c === ' ' ? '/' : '';
+  }).filter(x => x !== '').join('-');
+});
+
+// 3 caesar
+function caesar(text, k) {
+  k = ((Number(k) || 0) % 26 + 26) % 26;
+  return text.toUpperCase().replace(/[A-Z]/g, c => AZ[(AZ.indexOf(c) + k) % 26]);
+}
+function drawStrips() {
+  const k = Number($('caesarShift').value) || 0;
+  $('shiftShown').textContent = k;
+  $('stripTop').innerHTML = AZ.split('').map(c => `<span>${c}</span>`).join('');
+  $('stripBottom').innerHTML = AZ.split('').map(c => `<span>${caesar(c, k)}</span>`).join('');
+  $('caesarOut').textContent = caesar($('caesarIn').value, k);
+}
+$('caesarIn').addEventListener('input', drawStrips);
+$('caesarShift').addEventListener('input', drawStrips);
+drawStrips();
+
+// 4 morse
+$('morseTable').innerHTML = AZ.split('').map(c => `<div><b>${c}</b>${MORSE[c]}</div>`).join('');
+const toMorse = v => v.toUpperCase().split(' ').map(w => Array.from(w).map(c => MORSE[c] || '').filter(Boolean).join(' ')).filter(Boolean).join(' / ');
+live('morseIn', v => $('morseOut').textContent = toMorse(v));
+function playMorse() {
+  const code = toMorse($('morseIn').value);
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const unit = 0.08;
+  let t = ctx.currentTime + 0.05;
+  for (const ch of code) {
+    if (ch === '.' || ch === '-') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 650; o.connect(g); g.connect(ctx.destination);
+      const len = ch === '.' ? unit : unit * 3;
+      g.gain.setValueAtTime(0.2, t); g.gain.setValueAtTime(0, t + len);
+      o.start(t); o.stop(t + len);
+      t += len + unit;
+    } else t += unit * 2;
+  }
+}
+
+// 5 binary
+const VALUES = [128, 64, 32, 16, 8, 4, 2, 1];
+let bits = [0, 0, 0, 0, 1, 1, 0, 1];
+function drawBits() {
+  $('bits').innerHTML = VALUES.map((v, i) => `<div class="bit"><small>${v}</small><button class="${bits[i] ? 'on' : ''}" onclick="flip(${i})">${bits[i]}</button></div>`).join('');
+  const parts = VALUES.filter((v, i) => bits[i]);
+  const n = parts.reduce((a, b) => a + b, 0);
+  $('bitSum').innerHTML = `<div dir="ltr" style="text-align:right">${parts.length ? parts.join(' + ') : '0'} = <b>${n}</b></div>` +
+    (n >= 32 && n <= 126 ? `<div class="dim" style="font-size:16px">ב-ASCII זה התו: <b class="ltr">${n === 32 ? '(רווח)' : String.fromCharCode(n)}</b></div>` : '');
+}
+function flip(i) { bits[i] = bits[i] ? 0 : 1; drawBits(); }
+drawBits();
+live('binNum', v => {
+  const n = Math.max(0, Math.min(255, Math.floor(Number(v) || 0)));
+  $('binNumOut').textContent = n.toString(2).padStart(8, '0');
+});
+
+// 6 ascii
+$('asciiTable').innerHTML = AZ.split('').map(c => `<div><b>${c}</b>${c.charCodeAt(0)}</div>`).join('') +
+  '<div><b>a</b>97</div><div><b>z</b>122</div><div><b>␣</b>32</div><div><b>0</b>48</div>';
+live('asciiIn', v => $('asciiOut').textContent = Array.from(v).map(c => c.charCodeAt(0) < 128 ? c.charCodeAt(0) : '?').join(' '));
+
+// challenges: checked here in the page (it's for learning). Case and spaces don't matter.
+const norm = s => String(s).toUpperCase().replace(/\s+/g, '');
+const DONE = 'csday.codesDone';
+let done = [];
+try { done = JSON.parse(localStorage.getItem(DONE) || '[]'); } catch (e) {}
+function markToc() {
+  document.querySelectorAll('#toc a').forEach(a => a.classList.toggle('done', done.includes(a.getAttribute('href').slice(1))));
+}
+document.querySelectorAll('.challenge').forEach(ch => {
+  const input = ch.querySelector('input'), msg = ch.querySelector('.msg'), sec = ch.closest('section').id;
+  const check = () => {
+    if (!input.value.trim()) return;
+    if (norm(input.value) === norm(ch.dataset.answer)) {
+      msg.className = 'msg ok'; msg.textContent = '✔ נכון!';
+      if (!done.includes(sec)) { done.push(sec); try { localStorage.setItem(DONE, JSON.stringify(done)); } catch (e) {} markToc(); }
+    } else { msg.className = 'msg bad'; msg.textContent = '✖ עוד לא. נסו שוב.'; }
+  };
+  ch.querySelector('button').onclick = check;
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+});
+markToc();
+
+if (typeof google !== 'undefined' && google.script && google.script.run) {
+  google.script.run.withSuccessHandler(url => {
+    $('homeBtn').href = url;
+    $('qGuide').href = url + '?page=guide-questions';
+  }).getBaseUrl();
+}
+</script>
+</body>
+</html>
