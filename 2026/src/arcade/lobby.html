@@ -21,6 +21,7 @@
     .icon { font-size:48px; text-align:center; }
     .title { font-size:22px; font-weight:700; text-align:center; margin:6px 0 2px; }
     .group { color:var(--dim); text-align:center; font-size:14px; }
+    .group img { width:26px; height:26px; object-fit:contain; vertical-align:middle; border-radius:6px; margin-inline-end:4px; }
     .desc { font-size:15px; margin:10px 0; min-height:36px; }
     .play { display:block; text-align:center; background:var(--neon); color:#fff; text-decoration:none;
             font-weight:700; padding:10px; border-radius:8px; font-size:19px; }
@@ -98,7 +99,7 @@
         <div class="cab${g.example ? ' example' : ''}">
           <div class="icon">${esc(g.icon)}</div>
           <div class="title"><bdi>${esc(g.title)}</bdi></div>
-          <div class="group">${g.example ? 'משחק לדוגמה' : 'נבנה ע"י <bdi>' + esc(g.group) + '</bdi>'}</div>
+          <div class="group">${g.example ? 'משחק לדוגמה' : (logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : '') + 'נבנה ע"י <bdi>' + esc(g.group) + '</bdi>'}</div>
           <div class="desc">${esc(g.description)}</div>
           <a class="play" href="${esc(g.url)}" target="_blank" rel="noopener">▶ שחקו</a>
           <div class="board"><h4>5 המובילים</h4>${top}</div>
@@ -130,10 +131,17 @@
       url:'../examples/games/memory.html', plays:3, top:[{ player:'יואב', score:9 }] }
   ] };
 
+  // Team logos: loaded once when the page opens
+  let logos = {};
+  let last = null;
+  if (IN_APPS_SCRIPT) {
+    google.script.run.withSuccessHandler(l => { logos = l || {}; if (last) render(last); }).getTeamLogos();
+  }
+
   function refresh() {
     if (!IN_APPS_SCRIPT) { render(DEMO); return; }
     google.script.run
-      .withSuccessHandler(render)
+      .withSuccessHandler(d => { last = d; render(d); })
       .withFailureHandler(err => {
         document.getElementById('status').textContent = 'שגיאה בטעינה: ' + err.message;
       })

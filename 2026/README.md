@@ -10,12 +10,20 @@ on the site itself; the files go to the teacher's Drive, never to this repo.
 | `<web app URL>?page=escape` | Escape lobby: team login, rooms, live board, the final door |
 | `<web app URL>?page=team` | Team area: upload and test (team code) |
 | `<web app URL>?page=admin` | Teacher page (teacher code) |
+| `<web app URL>?page=show` | The big screen, for the projector (teacher code) |
 | `<web app URL>?game=<id>` / `?room=<id>` | One game / one room |
 
 ## How it works
 
 - **Teams and codes.** The teacher adds teams on the teacher page; each gets a 6-character code
   (print the code cards from there). A team uses its code in the team area and in the escape lobby.
+- **Logos and group photos.** The teacher uploads them in the teams table (the browser shrinks them first).
+  Logos are public: arcade cabinets, the escape lobby, code cards, the big screen. Group photos are students:
+  only the teacher (teacher page, big screen) and the team itself (team area) see them. Both are saved
+  privately in the Drive folder and served through the app; there are no public Drive links.
+- **The big screen** (`?page=show`): a slideshow of the teams (photo, logo, name, members) and a live scoreboard
+  (the race with logos and progress bars, the arcade leaders). "Auto" alternates them.
+  Keys: T teams · S scoreboard · A auto · ← → next/previous team · F full screen.
 - **Uploads.** A team uploads one game and/or one room (an HTML file + details; for a room, the answer).
   Re-uploading makes a new version. The game/room id is the team id (`t01`, `t02`, ...).
   The platform picks each room's fragment.
@@ -61,9 +69,10 @@ src/                exactly what goes to Apps Script
   Arcade.gs         scores, the arcade lobby
   Escape.gs         answers, the escape lobby, the final door
   Admin.gs          the teacher page
+  Media.gs          team logos and group photos, the big screen's data
   Examples.gs       the list of example games and rooms
   platform.html     the PLATFORM object
-  home.html, team.html, admin.html, arcade/lobby.html, escape/lobby.html
+  home.html, team.html, admin.html, show.html, arcade/lobby.html, escape/lobby.html
   templates/        the starting templates for teams
   examples/         example games and rooms (public: their answers are in Examples.gs)
 student/README.md   the rules for students (Hebrew)

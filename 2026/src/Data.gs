@@ -9,7 +9,7 @@
  * Running it again is safe: it only adds what is missing.
  *
  * Tabs:
- *   Teams     id, name, code, members           (codes are secret)
+ *   Teams     id, name, code, members, logo, photo (codes are secret; logo/photo = Drive file ids)
  *   Items     the uploaded games and rooms
  *   Answers   room answers + fragments           (TEACHER ONLY)
  *   Scores    arcade scores
@@ -22,7 +22,7 @@
  */
 
 const SHEET_HEADERS = {
-  Teams:    ['id', 'name', 'code', 'members'],
+  Teams:    ['id', 'name', 'code', 'members', 'logo', 'photo'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog'],
   Answers:  ['room', 'answer', 'fragment'],
@@ -121,10 +121,17 @@ function withLock_(fn) {
 function ensureSheet_(ss, name, headers) {
   const sh = ss.getSheetByName(name) || ss.insertSheet(name);
   if (sh.getLastRow() === 0) sh.appendRow(headers);
+  addMissingHeaders_(sh, headers);
   sh.setFrozenRows(1);
   // Codes and answers stay text: otherwise "0110" becomes the number 110.
   if (name === 'Teams' || name === 'Answers') sh.getRange('A:D').setNumberFormat('@');
   return sh;
+}
+
+// A newer version of the platform can add columns: write their headers into row 1.
+function addMissingHeaders_(sh, headers) {
+  const row = sh.getDataRange().getValues()[0];
+  headers.forEach((h, i) => { if (!row[i]) sh.getRange(1, i + 1).setValue(h); });
 }
 
 // Text typed by students goes into the sheet as text, never as a formula ("=..." or "+...").

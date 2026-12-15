@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  /* The big screen: for a projector or a TV. Team slideshow + live scoreboard.
+     Keys: T teams · S scoreboard · A auto · → next team · F full screen */
+  :root { --bg:#0d0b1f; --card:#1a1640; --neon:#ff3cac; --cyan:#2bd2ff; --green:#33ff66; --gold:#ffd23f;
+          --text:#f2f0ff; --dim:#9a94c9; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+
+  #bar { position:fixed; top:0; inset-inline:0; display:flex; gap:10px; align-items:center; justify-content:space-between;
+         padding:12px 24px; background:linear-gradient(#0d0b1fee, #0d0b1f00); z-index:5; transition:opacity .4s; }
+  #bar.hide { opacity:0; pointer-events:none; }
+  #bar h1 { margin:0; font-size:2.6vh; color:var(--cyan); }
+  #bar button { font:inherit; font-size:1.8vh; font-weight:700; padding:6px 14px; border-radius:8px; cursor:pointer;
+                background:transparent; color:var(--dim); border:2px solid #3a3470; }
+  #bar button.on { color:#000; background:var(--cyan); border-color:var(--cyan); }
+
+  .mode { position:absolute; inset:0; display:none; }
+  .mode.on { display:block; }
+
+  /* ----- slideshow ----- */
+  #slide { position:absolute; inset:0; display:grid; grid-template-columns:62% 38%; transition:opacity .6s; }
+  #slide.fade { opacity:0; }
+  .pic { position:relative; overflow:hidden; background:#000; }
+  .pic .blur { position:absolute; inset:-30px; background-size:cover; background-position:center; filter:blur(30px) brightness(.45); }
+  .pic img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .pic .bigLogo { object-fit:contain; padding:12%; }
+  .info { display:flex; flex-direction:column; justify-content:center; gap:3vh; padding:6vh 4vw; }
+  .info .logo { width:22vh; height:22vh; object-fit:contain; border-radius:3vh; background:var(--card); padding:1.5vh; }
+  .info .name { font-size:8vh; font-weight:900; line-height:1.05; color:var(--gold); text-shadow:0 0 3vh #ffd23f55; }
+  .info .members { font-size:3.4vh; color:var(--text); line-height:1.5; }
+  .info .made { font-size:2.6vh; color:var(--dim); }
+  #dots { position:absolute; bottom:2.5vh; inset-inline:0; display:flex; justify-content:center; gap:1vh; }
+  #dots span { width:1.2vh; height:1.2vh; border-radius:50%; background:#ffffff33; }
+  #dots span.on { background:var(--gold); }
+
+  /* ----- scoreboard ----- */
+  #scores { padding:9vh 3vw 3vh; display:grid; grid-template-columns:58% 42%; gap:2.5vw; height:100%; }
+  #scores h2 { margin:0 0 2vh; font-size:4.2vh; }
+  .race h2 { color:var(--green); }
+  .arcade h2 { color:var(--neon); }
+  .rowT { display:grid; grid-template-columns:5vh 6vh 1fr 30% 10vh; gap:1.2vw; align-items:center;
+          background:var(--card); border-radius:1.5vh; padding:1.2vh 1.2vw; margin-bottom:1.2vh; font-size:3vh; }
+  .rowT .rank { font-weight:900; color:var(--dim); text-align:center; }
+  .rowT img, .rowT .noLogo { width:6vh; height:6vh; object-fit:contain; border-radius:1vh; background:#0d0b1f; }
+  .rowT .noLogo { display:grid; place-items:center; font-weight:900; color:var(--cyan); }
+  .rowT { grid-template-columns:5vh 6vh 1fr 30% 12vh !important; }
+  .rowT .n { font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar { height:2.2vh; background:#0d0b1f; border-radius:2vh; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--green); border-radius:2vh; transition:width 1s; }
+  .rowT .cnt { text-align:center; font-weight:700; }
+  .rowT.escaped { outline:3px solid var(--gold); }
+  .rowT.escaped .bar i { background:var(--gold); }
+  .games { display:grid; grid-template-columns:1fr 1fr; gap:1.2vh; }
+  .game { background:var(--card); border-radius:1.5vh; padding:1.5vh 1.2vw; }
+  .game .t { font-size:2.6vh; font-weight:700; }
+  .game .lead { font-size:3.4vh; font-weight:900; color:var(--gold); margin-top:.6vh; }
+  .game .by { font-size:2vh; color:var(--dim); margin-top:.4vh; display:flex; gap:.6vw; align-items:center; }
+  .game .by img { width:3vh; height:3vh; object-fit:contain; }
+  .empty { color:var(--dim); font-size:3vh; }
+  .countdown { font-size:6vh; font-weight:900; color:var(--gold); margin:2vh 0; }
+
+  #login { position:fixed; inset:0; display:grid; place-items:center; z-index:9; background:var(--bg); }
+  #login div { text-align:center; font-size:22px; }
+  #login input { font:inherit; font-size:24px; padding:8px; width:220px; text-align:center; direction:ltr; margin:10px; }
+  #login button { font:inherit; font-size:22px; padding:8px 18px; border-radius:8px; border:none; background:var(--cyan); cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="login">
+  <div>
+    <div>המסך הגדול · קוד מורה</div>
+    <input id="codeInput" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
+    <button onclick="login()">כניסה</button>
+    <div id="loginMsg" style="color:#ff5c7a;margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="bar">
+  <h1>יום מדעי המחשב</h1>
+  <div>
+    <button id="bTeams" onclick="setMode('teams')">קבוצות (T)</button>
+    <button id="bScores" onclick="setMode('scores')">תוצאות (S)</button>
+    <button id="bAuto" onclick="setMode('auto')">אוטומטי (A)</button>
+    <button onclick="fullscreen()">מסך מלא (F)</button>
+  </div>
+</div>
+
+<div class="mode" id="teamsMode">
+  <div id="slide">
+    <div class="pic"><div class="blur" id="blur"></div><img id="photo" alt=""></div>
+    <div class="info">
+      <img class="logo" id="logo" alt="">
+      <div class="name" id="name"></div>
+      <div class="members" id="members"></div>
+      <div class="made" id="made"></div>
+    </div>
+  </div>
+  <div id="dots"></div>
+</div>
+
+<div class="mode" id="scoresMode">
+  <div id="scores">
+    <div class="race"><h2>🔐 מרוץ החדרים</h2><div id="race"></div></div>
+    <div class="arcade"><h2>🎮 מובילי הארקייד</h2><div id="arcade"></div></div>
+  </div>
+</div>
+
+<script>
+const ON_SITE = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const KEY = 'csday.showCode';
+const SLIDE_SECONDS = 8, SCORES_SECONDS = 30;
+
+let code = '', teams = [], logos = {}, photos = {}, escape = null, arcade = null;
+let mode = 'auto', index = 0, timer = null;
+
+function call(fn, ...args) {
+  return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args));
+}
+
+function login() {
+  code = $('codeInput').value.trim();
+  if (!ON_SITE) { $('loginMsg').textContent = 'המסך עובד רק באתר.'; return; }
+  call('showGetTeams', code).then(t => {
+    teams = t;
+    try { localStorage.setItem(KEY, code); } catch (e) {}
+    $('login').style.display = 'none';
+    call('getTeamLogos').then(l => { logos = l || {}; showSlide(); });
+    refreshScores();
+    setInterval(refreshScores, 15000);
+    setInterval(() => call('showGetTeams', code).then(t => teams = t), 120000);   // new teams, new photos
+    setMode(location.hash.slice(1) || 'auto');
+  }).catch(e => { $('loginMsg').textContent = e.message; });
+}
+
+// ---------- modes ----------
+function setMode(m) {
+  mode = ['teams', 'scores', 'auto'].includes(m) ? m : 'auto';
+  history.replaceState(null, '', '#' + mode);
+  ['bTeams', 'bScores', 'bAuto'].forEach(b => $(b).classList.toggle('on', b === { teams: 'bTeams', scores: 'bScores', auto: 'bAuto' }[mode]));
+  clearTimeout(timer);
+  if (mode === 'scores') show('scores');
+  else { show('teams'); showSlide(); }
+}
+function show(which) {
+  $('teamsMode').classList.toggle('on', which === 'teams');
+  $('scoresMode').classList.toggle('on', which === 'scores');
+}
+
+// ---------- slideshow ----------
+function photo(id) {
+  if (!(id in photos)) photos[id] = call('showGetPhoto', code, id).catch(() => '');
+  return photos[id];
+}
+
+function showSlide() {
+  clearTimeout(timer);
+  if (!teams.length) { $('name').textContent = 'עוד אין קבוצות'; return; }
+  index = index % teams.length;
+  const t = teams[index];
+  const next = teams[(index + 1) % teams.length];
+  (t.hasPhoto ? photo(t.id) : Promise.resolve('')).then(url => {
+    $('slide').classList.add('fade');
+    setTimeout(() => {
+      const pic = url || logos[t.id] || '';
+      $('photo').src = pic || 'data:,';
+      $('photo').className = url ? '' : 'bigLogo';
+      $('photo').style.visibility = pic ? '' : 'hidden';
+      $('blur').style.backgroundImage = url ? 'url("' + url + '")' : 'none';
+      $('logo').style.display = logos[t.id] && url ? '' : 'none';
+      if (logos[t.id]) $('logo').src = logos[t.id];
+      $('name').textContent = t.name;
+      $('members').textContent = t.members.split(/\s*,\s*/).filter(Boolean).join(' · ');
+      const g = arcade && arcade.games.find(x => x.team === t.id);
+      const r = escape && escape.rooms.find(x => x.team === t.id);
+      $('made').textContent = [g ? '🎮 ' + g.title : '', r ? '🔐 ' + r.title : ''].filter(Boolean).join('   ');
+      $('dots').innerHTML = teams.map((_, i) => `<span class="${i === index ? 'on' : ''}"></span>`).join('');
+      $('slide').classList.remove('fade');
+    }, 600);
+    if (next.hasPhoto) photo(next.id);            // load the next photo in the background
+
+    timer = setTimeout(() => {
+      index++;
+      if (mode === 'auto' && index >= teams.length) {   // after a full round of teams: the scores
+        index = 0;
+        show('scores');
+        timer = setTimeout(() => { if (mode === 'auto') { show('teams'); showSlide(); } }, SCORES_SECONDS * 1000);
+      } else showSlide();
+    }, SLIDE_SECONDS * 1000);
+  });
+}
+
+// ---------- scoreboard ----------
+function refreshScores() {
+  Promise.all([call('getEscapeData', ''), call('getArcadeData')]).then(([e, a]) => {
+    escape = e; arcade = a;
+    renderScores();
+  }).catch(() => {});
+}
+
+function logoTag(id, name) {
+  return logos[id] ? `<img src="${logos[id]}" alt="">` : `<span class="noLogo">${esc(String(name || '').trim().charAt(0))}</span>`;
+}
+
+function countdownText(iso) {
+  if (!iso) return '';
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return '';
+  const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
+  return 'מתחילים בעוד ' + (h >= 24 ? Math.floor(h / 24) + ' ימים' : (h ? h + ':' : '') + String(m).padStart(2, '0') + (h ? '' : ' דק׳'));
+}
+
+function renderScores() {
+  if (!escape || !arcade) return;
+  // the race
+  let race = '';
+  if (!escape.open) race = `<div class="countdown">${esc(countdownText(escape.opensAt) || 'עוד לא התחיל')}</div>`;
+  const rows = escape.board.slice(0, 10);
+  race += rows.length
+    ? rows.map((t, i) => `<div class="rowT ${t.escaped ? 'escaped' : ''}">
+        <div class="rank">${t.escaped ? '🏆' : i + 1}</div>${logoTag(t.id, t.name)}
+        <div class="n"><bdi>${esc(t.name)}</bdi></div>
+        <div class="bar"><i style="width:${t.total ? Math.round(100 * t.count / t.total) : 0}%"></i></div>
+        <div class="cnt">${t.escaped ? t.minutes + ' דק׳' : t.count + '/' + t.total}</div></div>`).join('')
+    : (escape.open ? '<div class="empty">אף קבוצה עוד לא פתרה חדר.</div>' : '');
+  $('race').innerHTML = race;
+
+  // arcade leaders: the best score of each team game
+  const games = arcade.games.filter(g => !g.example);
+  $('arcade').innerHTML = !arcade.open
+    ? `<div class="countdown">${esc(countdownText(arcade.opensAt) || 'עוד לא נפתח')}</div>`
+    : games.length
+      ? '<div class="games">' + games.slice(0, 10).map(g => `<div class="game">
+          <div class="t">${esc(g.icon)} <bdi>${esc(g.title)}</bdi></div>
+          <div class="lead">${g.top[0] ? '<bdi>' + esc(g.top[0].player) + '</bdi> · <span class="ltr">' + esc(g.top[0].score) + '</span>' : '—'}</div>
+          <div class="by">${logos[g.team] ? `<img src="${logos[g.team]}" alt="">` : ''}<bdi>${esc(g.group)}</bdi> · ${g.plays} משחקים</div>
+        </div>`).join('') + '</div>'
+      : '<div class="empty">אין עדיין משחקים.</div>';
+}
+setInterval(renderScores, 30000);   // keep the countdowns fresh
+
+// ---------- controls ----------
+function fullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+document.addEventListener('keydown', e => {
+  if ($('login').style.display !== 'none') return;
+  const k = e.key.toLowerCase();
+  if (k === 't') setMode('teams');
+  else if (k === 's') setMode('scores');
+  else if (k === 'a') setMode('auto');
+  else if (k === 'f') fullscreen();
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { if (mode !== 'scores') { index += e.key === 'ArrowLeft' ? 1 : -1 + teams.length; showSlide(); } }
+});
+// the top bar hides when the mouse doesn't move
+let idle;
+document.addEventListener('mousemove', () => {
+  $('bar').classList.remove('hide');
+  clearTimeout(idle);
+  idle = setTimeout(() => $('bar').classList.add('hide'), 3000);
+});
+
+if (ON_SITE) {
+  let saved = '';
+  try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
+  if (saved) { $('codeInput').value = saved; login(); }
+}
+</script>
+</body>
+</html>

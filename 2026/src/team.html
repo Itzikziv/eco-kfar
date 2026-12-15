@@ -63,12 +63,16 @@
   <div id="dash" style="display:none">
     <div class="panel">
       <div class="row" style="justify-content:space-between">
-        <div>
-          <h2 id="teamName"></h2>
-          <div class="dim" id="teamMembers"></div>
+        <div class="row">
+          <img id="teamLogo" alt="" style="display:none;width:64px;height:64px;object-fit:contain;border-radius:10px;background:#0d0b1f">
+          <div>
+            <h2 id="teamName"></h2>
+            <div class="dim" id="teamMembers"></div>
+          </div>
         </div>
         <button class="btn alt" onclick="logout()">יציאה</button>
       </div>
+      <img id="teamPhoto" alt="" style="display:none;max-width:100%;max-height:260px;border-radius:10px;margin:10px 0">
       <div id="notices"></div>
       <div class="downloads dim">תבניות להתחלה:
         <a id="dlGame" href="templates/game.html" target="_blank">תבנית משחק</a> ·
@@ -156,6 +160,10 @@ function render(v) {
   $('dash').style.display = '';
   $('teamName').textContent = v.team.name;
   $('teamMembers').textContent = v.team.members;
+  [['teamLogo', v.team.logo], ['teamPhoto', v.team.photo]].forEach(([id, url]) => {
+    $(id).style.display = url ? '' : 'none';
+    if (url) $(id).src = url;
+  });
 
   const s = v.settings, n = [];
   n.push(v.open.game ? 'הארקייד פתוח לכולם.' : 'הארקייד ייפתח לכולם ' + (s.arcadeOpen ? 'ב-' + when(s.arcadeOpen) : 'ביום האירוע') +

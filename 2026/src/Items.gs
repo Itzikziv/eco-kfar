@@ -174,7 +174,8 @@ function teamView_(team) {
     return out;
   };
   return {
-    team: { id: team.id, name: team.name, members: team.members },
+    team: { id: team.id, name: team.name, members: team.members,
+            logo: teamImage_(team, 'logo'), photo: teamImage_(team, 'photo') },
     settings: s,
     open: { game: isOpen_('game', s), room: isOpen_('room', s) },
     game: view('game'),

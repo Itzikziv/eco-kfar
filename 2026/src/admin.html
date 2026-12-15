@@ -36,6 +36,14 @@
   details summary { cursor:pointer; color:var(--accent); }
   .ai { white-space:pre-wrap; background:#f6f7fb; padding:8px; border-radius:6px; max-width:420px; }
   .scroll { overflow-x:auto; }
+  .img { display:flex; gap:6px; align-items:center; white-space:nowrap; }
+  .img img { width:40px; height:40px; object-fit:contain; border-radius:6px; background:#f0f1f7; }
+  .img .none { width:40px; height:40px; border-radius:6px; background:#f0f1f7; display:inline-grid; place-items:center; color:var(--dim); }
+  .img label { display:inline; margin:0; font-weight:400; }
+  .img input[type=file] { display:none; }
+  .linklike { color:var(--accent); cursor:pointer; text-decoration:underline; font-size:13px; }
+  #viewer { position:fixed; inset:0; background:#000c; display:none; place-items:center; z-index:9; cursor:zoom-out; }
+  #viewer img { max-width:92vw; max-height:92vh; border-radius:10px; }
   #cards { display:none; }
   @media print {
     body { background:#fff; padding:0; }
@@ -48,6 +56,7 @@
                   font-weight:700; font-size:16px; text-decoration:none; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .tcard .short { font-size:14px; margin-top:6px; }
     .tcard .qr svg { width:110px; height:110px; display:block; }
+    .tcard .logo { width:56px; height:56px; object-fit:contain; float:left; }
   }
 </style>
 </head>
@@ -132,6 +141,7 @@
   <div id="cards"></div>
 </div>
 <div id="msg"></div>
+<div id="viewer" onclick="this.style.display='none'"><img alt=""></div>
 
 <script>
 const ON_SITE = typeof google !== 'undefined' && !!(google.script && google.script.run);
@@ -139,6 +149,7 @@ const $ = id => document.getElementById(id);
 const KEY = 'csday.adminCode';
 let code = '';
 let data = null;
+let logos = {};        // team id -> data URL
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const when = iso => iso ? new Date(iso).toLocaleString('he-IL', { timeZone:'Asia/Jerusalem', day:'2-digit', month:'2-digit',
@@ -160,7 +171,22 @@ function act(fn, ...args) { return run(fn, ...args).then(d => { render(d); toast
 function login() {
   code = $('codeInput').value.trim();
   if (!ON_SITE) { toast('תצוגה מקומית: הכניסה עובדת רק באתר.'); return; }
-  run('adminGetData').then(d => { try { sessionStorage.setItem(KEY, code); } catch (e) {} render(d); });
+  run('adminGetData').then(d => { try { sessionStorage.setItem(KEY, code); } catch (e) {} render(d); loadLogos(); });
+}
+
+function loadLogos() {
+  google.script.run.withSuccessHandler(l => { logos = l || {}; if (data) render(data); }).getTeamLogos();
+}
+
+function imgCell(t, kind) {
+  const has = kind === 'logo' ? !!logos[t.id] : t.hasPhoto;
+  const pic = kind === 'logo'
+    ? (logos[t.id] ? `<img src="${logos[t.id]}" alt="">` : '<span class="none">—</span>')
+    : (t.hasPhoto ? `<span class="none" style="color:var(--green)">✔</span>` : '<span class="none">—</span>');
+  return `<div class="img">${pic}
+    <label class="linklike">העלאה<input type="file" accept="image/*" onchange="uploadImage('${esc(t.id)}','${kind}',this)"></label>
+    ${kind === 'photo' && has ? `<span class="linklike" onclick="viewPhoto('${esc(t.id)}')">צפייה</span>` : ''}
+    ${has ? `<span class="linklike" onclick="removeImage('${esc(t.id)}','${kind}')">הסרה</span>` : ''}</div>`;
 }
 
 function render(d) {
@@ -178,17 +204,19 @@ function render(d) {
   $('pillGame').innerHTML = d.open.game ? '<span class="pill open">פתוח</span>' : '<span class="pill closed">סגור</span>';
   $('pillRoom').innerHTML = d.open.room ? '<span class="pill open">התחיל</span>' : '<span class="pill closed">לא התחיל</span>';
   const b = d.baseUrl;
-  $('links').innerHTML = [['דף הבית', b], ['ארקייד', b + '?page=arcade'], ['חדרים', b + '?page=escape'], ['אזור הצוותים', b + '?page=team']]
+  $('links').innerHTML = [['דף הבית', b], ['ארקייד', b + '?page=arcade'], ['חדרים', b + '?page=escape'], ['אזור הצוותים', b + '?page=team'], ['מסך גדול', b + '?page=show']]
     .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join(' · ');
 
   // teams
   $('teamCount').textContent = d.teams.length;
   const has = (team, type) => d.items.some(i => i.team === team && i.type === type);
-  $('teamsTable').innerHTML = '<tr><th>id</th><th>שם</th><th>חברי הצוות</th><th>קוד</th><th>משחק</th><th>חדר</th><th></th></tr>' +
+  $('teamsTable').innerHTML = '<tr><th>id</th><th>שם</th><th>חברי הצוות</th><th>לוגו</th><th>תמונת קבוצה</th><th>קוד</th><th>משחק</th><th>חדר</th><th></th></tr>' +
     d.teams.map(t => `<tr>
       <td class="ltr">${esc(t.id)}</td>
       <td><input type="text" id="tn_${esc(t.id)}" value="${esc(t.name)}"></td>
       <td><input type="text" id="tm_${esc(t.id)}" value="${esc(t.members)}"></td>
+      <td>${imgCell(t, 'logo')}</td>
+      <td>${imgCell(t, 'photo')}</td>
       <td class="code ltr">${esc(t.code)}</td>
       <td>${has(t.id, 'game') ? '✔' : '—'}</td>
       <td>${has(t.id, 'room') ? '✔' : '—'}</td>
@@ -201,6 +229,7 @@ function render(d) {
   const qr = qrSvg(teamUrl);
   $('cards').innerHTML = d.teams.map(t => `<div class="tcard">
       <div>
+        ${logos[t.id] ? `<img class="logo" src="${logos[t.id]}" alt="">` : ''}
         <div style="font-size:22px;font-weight:900">${esc(t.name)}</div>
         <div>${esc(t.members)}</div>
         <div style="margin-top:8px">קוד הצוות:</div>
@@ -238,6 +267,45 @@ function render(d) {
         <td><button class="small ${r.hidden ? 'ghost' : 'danger'}" onclick="hideScore(${r.row}, ${!r.hidden})">${r.hidden ? 'החזרה' : 'הסתרה'}</button></td>
       </tr>`).join('')
     : '<tr><td class="dim">אין עדיין ניקודים.</td></tr>';
+}
+
+// ---------- logos and group photos ----------
+// The browser shrinks the picture before sending it: logo up to 256px, photo up to 1280px.
+function shrinkImage(file, kind) {
+  return new Promise((ok, fail) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = kind === 'logo' ? 256 : 1280;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      const limit = kind === 'logo' ? 240000 : 680000;
+      // logos keep transparency (PNG) if small enough; otherwise JPEG, lower quality until it fits
+      let url = kind === 'logo' ? c.toDataURL('image/png') : '';
+      for (let q = 0.85; (!url || url.length > limit) && q >= 0.4; q -= 0.15) url = c.toDataURL('image/jpeg', q);
+      url.length > limit ? fail(new Error('התמונה גדולה מדי')) : ok(url);
+    };
+    img.onerror = () => fail(new Error('לא הצלחתי לקרוא את התמונה'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+function uploadImage(id, kind, input) {
+  const file = input.files[0];
+  if (!file) return;
+  toast('מעלה…');
+  shrinkImage(file, kind)
+    .then(url => run('adminSetTeamImage', id, kind, url))
+    .then(d => { render(d); loadLogos(); toast('נשמר ✔'); })
+    .catch(e => toast('שגיאה: ' + (e.message || e)));
+}
+function removeImage(id, kind) {
+  if (!confirm(kind === 'logo' ? 'להסיר את הלוגו?' : 'להסיר את תמונת הקבוצה?')) return;
+  run('adminSetTeamImage', id, kind, '').then(d => { render(d); loadLogos(); toast('הוסר'); });
+}
+function viewPhoto(id) {
+  run('showGetPhoto', id).then(url => { const v = $('viewer'); v.querySelector('img').src = url; v.style.display = 'grid'; });
 }
 
 // A QR code as SVG, or '' if the QR library didn't load

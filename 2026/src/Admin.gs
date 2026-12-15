@@ -32,7 +32,7 @@ function adminGetData(code) {
     settings: s,
     open: { game: isOpen_('game', s), room: isOpen_('room', s) },
     baseUrl: base,
-    teams: teams_().map(t => ({ id: t.id, name: t.name, code: t.code, members: t.members })),
+    teams: teams_().map(t => ({ id: t.id, name: t.name, code: t.code, members: t.members, hasLogo: !!t.logo, hasPhoto: !!t.photo })),
     items,
     scores: scores.slice(-40).reverse().map(r => ({
       row: r._row, time: r.time ? new Date(r.time).toISOString() : '', game: String(r.game),

@@ -7,6 +7,7 @@
  *   <url>?page=escape        escape-room lobby
  *   <url>?page=team          team area: upload and test (team code)
  *   <url>?page=admin         teacher page (teacher code)
+ *   <url>?page=show          the big screen: team slideshow + live scoreboard (teacher code)
  *   <url>?game=<id>          a game   (&t=<token> for a team's own test link)
  *   <url>?room=<id>          a room   (&t=<token>, given by the escape lobby)
  *   <url>?download=game|room the starting template, as a file
@@ -31,6 +32,7 @@ function doGet(e) {
   else if (p.page === 'escape') out = page_('escape/lobby', 'בריחה מהמעבדה');
   else if (p.page === 'team') out = page_('team', 'אזור הצוותים');
   else if (p.page === 'admin') out = page_('admin', 'עמוד המורה');
+  else if (p.page === 'show') out = page_('show', 'יום מדעי המחשב');
   else out = page_('home', 'יום מדעי המחשב');
   return out.addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }

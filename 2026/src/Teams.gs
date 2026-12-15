@@ -13,7 +13,7 @@
 function teams_() {
   return cached_('teams', 300, () => readRows_('Teams').filter(t => t.id).map(t => ({
     id: String(t.id), name: String(t.name), code: String(t.code), members: String(t.members || ''),
-    row: t._row
+    logo: String(t.logo || ''), photo: String(t.photo || ''), row: t._row
   })));
 }
 

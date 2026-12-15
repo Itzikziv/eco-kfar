@@ -33,7 +33,7 @@ function getArcadeData() {
         const mine = scores.filter(r => String(r.game) === g.id);
         mine.sort((a, b) => g.lowerIsBetter ? a.score - b.score : b.score - a.score);
         return {
-          id: g.id, title: g.title, group: g.group, icon: g.icon || '🎮', description: g.description || '',
+          id: g.id, team: g.team || '', title: g.title, group: g.group, icon: g.icon || '🎮', description: g.description || '',
           example: !!g.example,
           url: base + '?game=' + encodeURIComponent(g.id),
           plays: mine.length,

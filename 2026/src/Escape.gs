@@ -76,12 +76,12 @@ function getEscapeData(token) {
     me: team ? { id: team.id, name: team.name } : null,
     myRoom,
     rooms: pub.rooms.filter(r => r.team !== me).map(r => ({
-      id: r.id, title: r.title, group: r.group,
+      id: r.id, team: r.team, title: r.title, group: r.group,
       url: me ? link(r.id) : '',
       solved: !!(myRow && myRow.solved.includes(r.id))
     })),
     examples,
-    board: pub.board.map(b => ({ name: b.name, tries: b.tries, count: b.count, total: b.total,
+    board: pub.board.map(b => ({ id: b.id, name: b.name, tries: b.tries, count: b.count, total: b.total,
                                  escaped: b.escaped, minutes: b.minutes, me: b.id === me }))
   };
 }
