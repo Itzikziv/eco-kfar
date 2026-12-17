@@ -83,6 +83,8 @@ with sync_playwright() as p:
         return pg
     t1 = team_page(codes['team1'])
     check('הכחולים' in t1.inner_text('#teamName'), 'team page shows the team name')
+    check(t1.is_visible('#logoutBtn') and not t1.is_visible('#editPanel'), 'header: logout on top, edit panel closed')
+    check('בונים משחק עכשיו' in t1.inner_text('#statusCards') and 'אפשר לכתוב שאלות' in t1.inner_text('#statusCards'), 'status cards: what to do now')
     t1.set_input_files('#gameFile', game_file)
     t1.fill('#gameTitle', 'פגעו במטרה'); t1.fill('#gameDesc', 'לחצו על העיגול')
     t1.fill('#gameStory', 'חייזר קטן מחפש את הדרך הביתה.')
@@ -444,8 +446,8 @@ with sync_playwright() as p:
     t1.wait_for_function("document.getElementById('teamMsg').textContent.includes('הלוגו נשמר')")
     after = server('getTeamLogos')['result'].get('t01', '')
     check(after and after != before and len(after) < 250000, 'the team replaces its logo (shrunk)')
-    t1.click('button:has-text("עריכת חברי הצוות")'); t1.fill('#membersInput', 'דנה, עומר, נועה')
-    t1.click('#membersEdit button:has-text("שמירה")'); t1.wait_for_function("document.getElementById('teamMembers').textContent.includes('נועה')")
+    t1.click('.hero button:has-text("עריכה")'); t1.fill('#membersInput', 'דנה, עומר, נועה')
+    t1.click('#editPanel button:has-text("שמירה")'); t1.wait_for_function("document.getElementById('teamMembers').textContent.includes('נועה')")
     tm = [t for t in server('adminGetData', ADMIN)['result']['teams'] if t['id'] == 't01'][0]
     check(tm['members'] == 'דנה, עומר, נועה' and tm['name'] == 'הכחולים', 'members saved; the name stays the teacher\'s')
     check('error' in server('adminSetTeamImage', codes['team1'], 't01', 'photo', ''), "a team code can't change the group photo")

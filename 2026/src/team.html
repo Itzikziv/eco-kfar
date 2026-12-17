@@ -19,6 +19,28 @@
   .cards { display:block; }
   .cards > .card { display:none; }
   .cards > .card.on { display:block; }
+  .topRow { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .topRow .homeBtn { margin:0; line-height:1.5; }
+  .topBtn { background:transparent; cursor:pointer; font-family:inherit; color:var(--dim); border-color:#4a4380; }
+  .hero { padding:16px 18px; }
+  .heroTop { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .heroLogo { width:84px; height:84px; flex:none; border-radius:18px; background:#0d0b1f; border:1px solid #2f2a5c;
+              display:grid; place-items:center; overflow:hidden; }
+  .heroLogo img { width:100%; height:100%; object-fit:contain; }
+  .heroLogo span { font-size:34px; font-weight:900; color:var(--cyan); }
+  .heroWho { flex:1; min-width:180px; }
+  .heroName { font-size:30px; font-weight:900; line-height:1.15; }
+  .heroMembers { color:var(--dim); margin-top:4px; }
+  .heroPhoto { height:84px; max-width:150px; object-fit:cover; border-radius:14px; }
+  .editPanel { background:#0d0b1f; border-radius:12px; padding:12px 14px; margin-top:14px; }
+  .editRow { display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:6px 0; }
+  .statusCards { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+  @media (max-width:700px) { .statusCards { grid-template-columns:1fr; } }
+  .scard { background:#0d0b1f; border-radius:12px; padding:12px 14px; border:1px solid #2f2a5c; border-top:3px solid var(--dim); }
+  .scard.game { border-top-color:var(--neon); } .scard.room { border-top-color:var(--green); }
+  .scard .h { font-weight:900; font-size:18px; }
+  .scard .sub { color:var(--dim); font-size:14px; margin-top:2px; }
+  .scard a.go { display:inline-block; margin-top:8px; color:#000; background:var(--green); padding:5px 12px; border-radius:8px; text-decoration:none; font-weight:700; }
   .logoBox { width:72px; height:72px; flex:none; border-radius:14px; background:#0d0b1f; border:2px dashed #4a4380; cursor:pointer;
              display:grid; place-items:center; overflow:hidden; margin:0; }
   .logoBox:hover { border-color:var(--cyan); }
@@ -131,7 +153,10 @@
 </head>
 <body>
 <div class="wrap">
-  <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
+  <div class="topRow">
+    <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
+    <button class="homeBtn topBtn" id="logoutBtn" onclick="logout()" style="display:none">⎋ יציאה</button>
+  </div>
   <h1>אזור הצוותים</h1>
   <div class="dim">כאן מעלים את המשחק, כותבים את השאלות לחדר הבריחה, ובודקים הכול לפני שכולם רואים.</div>
 
@@ -148,35 +173,43 @@
 
   <!-- ===== DASHBOARD ===== -->
   <div id="dash" style="display:none">
-    <div class="panel">
-      <div class="row" style="justify-content:space-between">
-        <div class="row">
-          <label class="logoBox" title="לחצו כדי להחליף את הלוגו">
-            <img id="teamLogo" alt="" style="display:none">
-            <span id="teamLogoEmpty">🖼<small>לוגו</small></span>
-            <input type="file" id="logoFile" accept="image/*" style="display:none">
-          </label>
+    <div class="panel hero">
+      <div class="heroTop">
+        <div class="heroLogo"><img id="teamLogo" alt="" style="display:none"><span id="teamLogoEmpty"></span></div>
+        <div class="heroWho">
+          <div class="heroName" id="teamName"></div>
+          <div class="heroMembers" id="teamMembers"></div>
+        </div>
+        <img id="teamPhoto" class="heroPhoto" alt="" title="תמונת הקבוצה" style="display:none">
+        <button class="btn alt small" onclick="openEdit()">✏️ עריכה</button>
+      </div>
+
+      <!-- edit: the logo and the members (rare) -->
+      <div class="editPanel" id="editPanel" style="display:none">
+        <div class="editRow">
           <div>
-            <h2 id="teamName"></h2>
-            <div class="dim"><span id="teamMembers"></span>
-              <button class="link" onclick="editMembers()">✏️ עריכת חברי הצוות</button></div>
-            <div id="membersEdit" style="display:none;margin-top:6px">
-              <input type="text" id="membersInput" maxlength="200" placeholder="דנה, עומר, נועה" style="max-width:360px">
-              <button class="small" onclick="saveMembers()">שמירה</button>
-              <button class="btn alt small" onclick="$('membersEdit').style.display='none'">ביטול</button>
-            </div>
-            <div class="dim" style="font-size:13px;margin-top:4px">
-              <button class="link" onclick="$('logoFile').click()">🖼 החלפת הלוגו</button>
-              <span id="logoRemoveWrap"> · <button class="link" onclick="removeLogo()">הסרה</button></span>
-              · הלוגו מופיע בארקייד, בטבלת הנקודות ובמסך הגדול.
-            </div>
-            <div class="msg" id="teamMsg"></div>
+            <b>לוגו</b>
+            <div class="dim" style="font-size:13px">מופיע בארקייד, בטבלת הנקודות ובמסך הגדול</div>
+          </div>
+          <div class="row">
+            <button class="btn alt small" onclick="$('logoFile').click()">החלפה</button>
+            <button class="btn alt small" id="logoRemoveBtn" onclick="removeLogo()">הסרה</button>
+            <input type="file" id="logoFile" accept="image/*" style="display:none">
           </div>
         </div>
-        <button class="btn alt" onclick="logout()">יציאה</button>
+        <div class="editRow">
+          <div><b>חברי הצוות</b></div>
+          <input type="text" id="membersInput" maxlength="200" placeholder="דנה, עומר, נועה" style="flex:1;min-width:200px">
+        </div>
+        <div class="dim" style="font-size:13px">את שם הצוות ואת תמונת הקבוצה משנה המורה.</div>
+        <div class="row" style="margin-top:8px">
+          <button class="small" onclick="saveMembers()">שמירה</button>
+          <button class="btn alt small" onclick="closeEdit()">סגירה</button>
+        </div>
+        <div class="msg" id="teamMsg"></div>
       </div>
-      <img id="teamPhoto" alt="" title="תמונת הקבוצה (המורה מעלה אותה)" style="display:none;max-width:100%;max-height:130px;border-radius:10px;margin:10px 0">
-      <div id="notices"></div>
+
+      <div class="statusCards" id="statusCards"></div>
     </div>
 
     <div class="tabs" id="teamTabs">
@@ -370,6 +403,8 @@ function login() {
 
 function logout() {
   store.set(''); code = ''; view = null;
+  $('logoutBtn').style.display = 'none';
+  closeEdit();
   $('dash').style.display = 'none'; $('loginPanel').style.display = '';
   $('codeInput').value = '';
 }
@@ -379,22 +414,18 @@ function render(v) {
   $('loginPanel').style.display = 'none';
   $('dash').style.display = '';
   $('teamName').textContent = v.team.name;
-  $('teamMembers').textContent = v.team.members;
+  $('teamMembers').textContent = v.team.members || '';
+  $('logoutBtn').style.display = '';
   [['teamLogo', v.team.logo], ['teamPhoto', v.team.photo]].forEach(([id, url]) => {
     $(id).style.display = url ? '' : 'none';
     if (url) $(id).src = url;
   });
   $('teamLogoEmpty').style.display = v.team.logo ? 'none' : '';
-  $('logoRemoveWrap').style.display = v.team.logo ? '' : 'none';
+  $('teamLogoEmpty').textContent = (v.team.name || '').trim().charAt(0);
+  $('logoRemoveBtn').style.display = v.team.logo ? '' : 'none';
 
-  const s = v.settings, n = [];
-  n.push(v.open.game ? 'הארקייד פתוח לכולם.' : 'הארקייד ייפתח לכולם ' + (s.arcadeOpen ? 'ב-' + when(s.arcadeOpen) : 'ביום האירוע') +
-         '. עד אז רק אתם רואים את המשחק שלכם, וכל משחק הוא בדיקה.');
-  n.push(v.open.room ? 'מרוץ החדרים התחיל.' : 'מרוץ החדרים יתחיל ' + (s.escapeOpen ? 'ב-' + when(s.escapeOpen) : 'ביום האירוע') + '.');
-  if (s.freezeGames) n.push('ההעלאה של משחקים נסגרה.');
-  if (s.freezeRooms) n.push('כתיבת השאלות לחדר הבריחה נסגרה.');
-  $('notices').innerHTML = n.map(() => '<div class="notice"></div>').join('');
-  [...$('notices').children].forEach((d, i) => d.textContent = n[i]);
+  const s = v.settings;
+  renderStatus(v, s);
 
   card('game', v.game, s.freezeGames);
   renderQuestions(v.questions, s.freezeRooms);
@@ -403,7 +434,33 @@ function render(v) {
 }
 
 const NAMES = { game: 'המשחק', room: 'החדר' };
-let learnUrl = 'learn-codes.html';      // the cipher course (the full link once the page knows its address)
+
+// Two short status cards: what to do now, and when things open.
+function renderStatus(v, s) {
+  const onDay = iso => iso ? 'ב-' + when(iso) : 'ביום האירוע';
+  const ended = s.escapeEnd && Date.now() >= new Date(s.escapeEnd).getTime();
+  const game = v.open.game
+    ? ['הארקייד פתוח! 🎉', 'כולם יכולים לשחק במשחק שלכם.']
+    : s.freezeGames
+      ? ['ההעלאה של משחקים נסגרה', v.game ? 'המשחק שלכם יופיע בארקייד. הארקייד נפתח ' + onDay(s.arcadeOpen) + '.' : 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '.']
+      : ['בונים משחק עכשיו!', 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '. עד אז רק אתם רואים את המשחק.'];
+  const room = ended ? ['המרוץ נגמר 🏁', 'תודה שהשתתפתם!']
+    : v.open.room ? ['המרוץ התחיל!', 'נכנסים עם קוד הצוות.', true]
+    : s.freezeRooms ? ['כתיבת השאלות נסגרה', 'המרוץ מתחיל ' + onDay(s.escapeOpen) + '.']
+    : ['אפשר לכתוב שאלות', 'המרוץ מתחיל ' + onDay(s.escapeOpen) + '.'];
+  const card = (cls, icon, [h, sub, go]) => `<div class="scard ${cls}"><div class="h">${icon} ${escHtml(h)}</div>
+    <div class="sub">${escHtml(sub)}</div>${go ? `<a class="go" href="${escHtml(raceUrl)}" target="_blank">למרוץ ←</a>` : ''}</div>`;
+  $('statusCards').innerHTML = card('game', '🎮', game) + card('room', '🔐', room);
+}
+
+function openEdit() {
+  $('membersInput').value = view.team.members || '';
+  $('teamMsg').textContent = '';
+  $('editPanel').style.display = '';
+}
+function closeEdit() { $('editPanel').style.display = 'none'; }
+let learnUrl = 'learn-codes.html';
+let raceUrl = 'race.html';      // the cipher course (the full link once the page knows its address)
 
 // ---------- the team's logo and members (the name and the group photo stay with the teacher) ----------
 $('logoFile').onchange = () => {
@@ -420,14 +477,8 @@ function removeLogo() {
   if (!confirm('להסיר את הלוגו?')) return;
   run('teamSetLogo', [code, ''], v => { render(v); sayIn('teamMsg')('הלוגו הוסר', 'ok'); }, e => sayIn('teamMsg')(e, 'bad'));
 }
-function editMembers() {
-  $('membersInput').value = view.team.members || '';
-  $('membersEdit').style.display = '';
-  $('membersInput').focus();
-}
 function saveMembers() {
   run('teamSetMembers', [code, $('membersInput').value], v => {
-    $('membersEdit').style.display = 'none';
     render(v);
     sayIn('teamMsg')('נשמר ✔', 'ok');
   }, e => sayIn('teamMsg')(e, 'bad'));
@@ -918,6 +969,8 @@ if (ON_SITE) {
     $('qGuideLink').href = url + '?page=guide-questions';
     $('learnLink').href = url + '?page=learn-codes';
     learnUrl = url + '?page=learn-codes';
+    raceUrl = url + '?page=escape';
+    if (view) renderStatus(view, view.settings);
   }, () => {});
   const saved = store.get();
   if (saved) { $('codeInput').value = saved; login(); }
