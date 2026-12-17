@@ -838,13 +838,21 @@ function renderCards() {
     </div>`).join('');
 }
 // printCards() prints all the cards; printCards(id) prints one team's card
+// The page title is the file name the browser suggests for "Save as PDF": "קבוצת <name>".
+let titleBeforePrint = '';
 function printCards(id) {
   renderCards();
   document.body.classList.toggle('print-one', !!id);
   document.querySelectorAll('#cards .tcard').forEach(c => c.classList.toggle('pick', c.dataset.id === id));
+  const t = id ? data.teams.find(x => x.id === id) : null;
+  titleBeforePrint = document.title;
+  document.title = t ? 'קבוצת ' + t.name : 'כרטיסי קוד – כל הצוותים';
   window.print();
 }
-window.addEventListener('afterprint', () => document.body.classList.remove('print-one'));
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('print-one');
+  if (titleBeforePrint) { document.title = titleBeforePrint; titleBeforePrint = ''; }
+});
 
 // ---------- start ----------
 let startTab = 'settings';
