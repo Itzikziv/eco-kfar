@@ -490,12 +490,9 @@ function showTab(name) {
   document.querySelectorAll('#teamTabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
   $('gameCard').classList.toggle('on', name === 'game');
   $('qCard').classList.toggle('on', name === 'questions');
-  try { localStorage.setItem('csday.teamTab', name); } catch (e) {}
 }
 document.querySelectorAll('#teamTabs .tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
-let startTab = 'game';
-try { startTab = localStorage.getItem('csday.teamTab') || 'game'; } catch (e) {}
-showTab(startTab);
+showTab('game');                       // the page always opens on the game tab
 const shown = { game: null, room: null };     // 'new' or 'exists': what the card showed last time
 
 // A card has two parts: the details, and the file.
