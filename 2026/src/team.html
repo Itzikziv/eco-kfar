@@ -177,9 +177,6 @@
       </div>
       <img id="teamPhoto" alt="" title="תמונת הקבוצה (המורה מעלה אותה)" style="display:none;max-width:100%;max-height:130px;border-radius:10px;margin:10px 0">
       <div id="notices"></div>
-      <div class="downloads dim">להתחלה:
-        <a id="dlGame" href="templates/game.html" target="_blank">תבנית משחק</a>
-      </div>
     </div>
 
     <div class="tabs" id="teamTabs">
@@ -190,7 +187,10 @@
       <!-- GAME -->
       <div class="card game" id="gameCard">
         <h2>🎮 המשחק <span class="tag">לא חובה</span></h2>
-        <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
+        <div style="display:flex;gap:18px;flex-wrap:wrap">
+          <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
+          <a id="dlGame" href="templates/game.html" target="_blank" style="color:var(--cyan);font-weight:700">⬇ תבנית משחק להתחלה</a>
+        </div>
         <div class="status" id="gameStatus"></div>
 
         <div class="gameSecs">
