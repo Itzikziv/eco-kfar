@@ -273,6 +273,16 @@ function deleteQuestion(code, id) {
   return teamView_(team);
 }
 
+// The authors try an answer to their own question: nothing is saved or counted.
+function teamCheckAnswer(code, id, guess) {
+  const team = requireTeam_(code);
+  const q = questions_().find(x => String(x.id) === String(id) && x.team === team.id);
+  if (!q) throw new Error('השאלה לא נמצאה');
+  if (!String(guess || '').trim()) return { ok: false, why: 'צריך לכתוב תשובה' };
+  if (q.answerType === 'expr') return checkExpr_(guess, q.numbers, q.answer);
+  return { ok: isRightAnswer_(q, guess), why: '' };
+}
+
 // For teamView_: the team's questions, its buckets, and the limits.
 function teamQuestionsView_(team) {
   return {

@@ -942,11 +942,26 @@ function questionHtml(q, img) {
       <div>צריך להגיע ל: <b class="ltr">${escHtml(q.answer)}</b></div>
       <div class="dim" style="font-size:13px">כל מספר בדיוק פעם אחת · מותר + − × ÷ וסוגריים</div></div>` : ''}
     ${img ? `<img src="${img}" alt="">` : ''}
-    <div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>
+    ${q.id ? `<div class="qanswer"><input type="text" id="tryAnswer" dir="auto" placeholder="נסו לענות כמו הפותרים"><button type="button" id="tryBtn" onclick="tryAnswer()">בדיקה</button></div>
+      <div id="tryMsg" class="dim" style="margin-top:6px;font-size:13px">🧪 בדיקה שלכם בלבד: אפשר לנסות כמה תשובות, שום דבר לא נשמר ולא נספר.</div>`
+      : `<div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>`}
     ${q.hints.length ? `<div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>` : ''}`;
 }
+let previewId = null;
+function tryAnswer() {
+  const guess = $('tryAnswer').value, msg = $('tryMsg'), btn = $('tryBtn');
+  if (!guess.trim()) { msg.className = 'warn'; msg.textContent = 'צריך לכתוב תשובה'; return; }
+  btn.disabled = true;
+  run('teamCheckAnswer', [code, previewId, guess], r => {
+    btn.disabled = false;
+    msg.className = r.ok ? 'ok' : 'bad';
+    msg.textContent = r.ok ? '✔ מתקבל – הפותרים יקבלו את התשובה הזו' : '✖ לא מתקבל' + (r.why ? ' – ' + r.why : '');
+  }, e => { btn.disabled = false; msg.className = 'bad'; msg.textContent = e; });
+}
 function showPreview(q, img) {
+  previewId = q.id;
   $('qPreview').innerHTML = questionHtml(q, img);
+  if ($('tryAnswer')) $('tryAnswer').addEventListener('keydown', e => { if (e.key === 'Enter') tryAnswer(); });
   $('qPreviewBox').style.display = '';
   $('qPreviewBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
