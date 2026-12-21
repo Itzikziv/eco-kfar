@@ -504,7 +504,10 @@ with sync_playwright() as p:
     spread = lambda m: all(sum(1 for y in m if y['class'] == c) <= max(1, -(-size[c] // 20)) for c in size)
     ok = all(len(m) == 5 and len({x['pot'] for x in m}) == 5 and spread(m) for m in teams.values())
     check(r['state']['drawn'] == 100 and len(teams) == 20 and ok, 'draw: 20 teams of 5, one from each pot, classes spread')
-    check('level' not in json.dumps(r['state']) and 'tag' not in json.dumps(r['state']), 'the draw screen never gets levels or tags')
+    check(all(k not in json.dumps(r['state']) for k in ('level', 'tag', 'pot')), 'the draw screen never gets levels, tags or pots')
+    rounds = {}
+    for x in st: rounds.setdefault(x['round'], set()).add(x['pot'])
+    check(len(rounds) == 5 and all(len(p) >= 3 for p in rounds.values()), 'the rounds on screen mix students from different pots')
     adm.click('.tab[data-tab=students]'); adm.click('#pane-students button:has-text("יצירת צוותים")'); adm.wait_for_timeout(600)
     d = server('adminGetData', ADMIN)['result']
     check(len(d['teams']) == 22 and any(t['name'] == 'השועלים' and len(t['members'].split(',')) == 5 for t in d['teams']),

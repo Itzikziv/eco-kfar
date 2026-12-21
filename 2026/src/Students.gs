@@ -3,13 +3,14 @@
  *
  * The teacher fills the Students tab (or makes demo students). Each student has a
  * level (1–3) and an optional tag (coder / creative / leader): TEACHER ONLY. The big screen and
- * everything students can see never get them (drawState_ leaves them out, and the pot order is shuffled).
+ * everything students can see never get them: the screen gets no levels, no tags and no pots.
  *
  * POTS (like the World Cup draw): the students are sorted by strength and cut into 5 pots,
  * one pot per team member. Every team gets exactly one student from each pot, so the teams come out balanced.
  *
- * THE DRAW (?page=draw, teacher code): pot by pot, the wheel picks a random student from the pot.
- * The student goes to a RANDOM team that has no one from this pot yet and keeps the rules:
+ * ROUNDS are NOT pots: the students are cut into 5 random rounds of mixed levels, so the wheel never
+ * shows a group of "strong" or "weak" students. Round by round, the wheel picks a random student.
+ * The student goes to a RANDOM team that has no one from the student's pot yet and keeps the rules:
  *   - classes are spread: no two from the same class (or, for a class bigger than the number of teams,
  *     at most class size ÷ teams, rounded up)
  *   - at most 3 from the same grade (more only if a grade is too big for that)
@@ -48,7 +49,7 @@ function students_() {
     id: String(s.id), name: String(s.name), grade: Number(s.grade) || '', class: String(s.class || ''),
     gender: String(s.gender || ''), level: Number(s.level) || 2, tag: String(s.tag || ''),
     pot: Number(s.pot) || 0, slot: Number(s.slot) || 0, drawOrder: Number(s.drawOrder) || 0,
-    plan: Number(s.plan) || 0, row: s._row
+    plan: Number(s.plan) || 0, round: Number(s.round) || 0, row: s._row
   }));
 }
 
@@ -77,6 +78,13 @@ function computePots_(list) {
   for (let i = 1; i <= chunks; i++) order.splice(Math.floor(Math.random() * (order.length + 1)), 0, i);
   list.map(s => [score(s), s]).sort((a, b) => b[0] - a[0])
       .forEach(([, s], i) => { s.pot = order[Math.floor(i / per)]; });
+  return makeRounds_(list);
+}
+
+// The rounds on the big screen: random groups of mixed levels (as many rounds as pots, same sizes).
+function makeRounds_(list) {
+  const per = teamCount_(list.length);
+  shuffle_(list.slice()).forEach((s, i) => { s.round = Math.floor(i / per) + 1; });
   return list;
 }
 
@@ -202,20 +210,29 @@ function adminComputePots(code) {
 // What the big screen may see: no levels, no tags.
 function drawState_(list) {
   list = list || students_();
-  const pots = [...new Set(list.map(s => s.pot))].filter(Boolean).sort((a, b) => a - b);
+  const rounds = [...new Set(list.map(s => s.round))].filter(Boolean).sort((a, b) => a - b);
   const left = list.filter(s => !s.slot);
   return {
-    students: list.map(s => ({ id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, pot: s.pot,
+    students: list.map(s => ({ id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, round: s.round,
                                slot: s.slot, drawOrder: s.drawOrder })),
-    slots: slots_(list.length), pots,
-    pot: left.length ? Math.min(...left.map(s => s.pot)) : 0,     // the pot being drawn now; 0 = done
+    slots: slots_(list.length), rounds,
+    round: left.length ? Math.min(...left.map(s => s.round)) : 0,  // the round being drawn now; 0 = done
     drawn: list.length - left.length, total: list.length
   };
 }
 
 function getDraw(code) {
   requireAdmin_(code);
-  return drawState_();
+  return withLock_(() => drawState_(withRounds_(students_())));
+}
+
+// Students saved before rounds existed: give them rounds (only the ones not drawn yet).
+function withRounds_(list) {
+  if (list.every(s => s.round)) return list;
+  const per = teamCount_(list.length);
+  shuffle_(list.filter(s => !s.round)).forEach((s, i) => { s.round = 100 + Math.floor(i / per); });
+  writeStudents_(list);
+  return list;
 }
 
 // The most a team may have from one class / grade / gender: spread evenly, so a class bigger than the
@@ -314,9 +331,10 @@ function drawOne_(list) {
     list.forEach(m => { m.plan = m.slot ? m.slot : plan ? plan[m.id] : 0; });
     planned = !!plan;
   }
-  const pot = Math.min(...left.map(s => s.pot));
-  const inPot = left.filter(s => s.pot === pot);
-  const s = inPot[Math.floor(Math.random() * inPot.length)];
+  const round = Math.min(...left.map(s => s.round));
+  const inRound = left.filter(s => s.round === round);
+  const s = inRound[Math.floor(Math.random() * inRound.length)];
+  const pot = s.pot;                                              // the team must not have this pot yet
   const slots = slots_(list.length);
   const members = n => list.filter(m => m.slot === n);
   // the teams that still need someone from this pot, in a random order: the student goes to a random team
@@ -339,8 +357,8 @@ function drawOne_(list) {
   skipped.splice(0, skipped.length, ...skipped.filter(k => open.indexOf(k.slot) < open.indexOf(slot)));
   s.slot = s.plan = slot;
   s.drawOrder = Math.max(0, ...list.map(m => m.drawOrder || 0)) + 1;
-  return { id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, pot, slot, skipped, open,
-           wheel: inPot.map(m => ({ id: m.id, name: m.name })) };
+  return { id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, round, slot, skipped, open,
+           wheel: inRound.map(m => ({ id: m.id, name: m.name })) };
 }
 
 function shuffle_(a) {
@@ -361,27 +379,27 @@ function writeDraw_(s, list) {
   }
 }
 
-// One student (the wheel). The wheel shows the names that were in the pot before this draw.
+// One student (the wheel). The wheel shows the names that were in the round before this draw.
 function drawNext(code) {
   requireAdmin_(code);
   return withLock_(() => {
-    const list = students_();
+    const list = withRounds_(students_());
     const ev = drawOne_(list);
     if (ev) writeDraw_(list.find(m => m.id === ev.id), list);
     return { event: ev, state: drawState_(list) };
   });
 }
 
-// The rest of the current pot, all at once.
+// The rest of the current round, all at once.
 function drawPot(code) {
   requireAdmin_(code);
   return withLock_(() => {
-    const list = students_();
+    const list = withRounds_(students_());
     const left = list.filter(s => !s.slot);
     if (!left.length) return { events: [], state: drawState_(list) };
-    const pot = Math.min(...left.map(s => s.pot));
+    const round = Math.min(...left.map(s => s.round));
     const events = [];
-    while (list.some(s => !s.slot && s.pot === pot)) events.push(drawOne_(list));
+    while (list.some(s => !s.slot && s.round === round)) events.push(drawOne_(list));
     writeStudents_(list);
     return { events, state: drawState_(list) };
   });
@@ -402,7 +420,7 @@ function drawReset(code) {
   withLock_(() => {
     const list = students_();
     list.forEach(s => { s.slot = ''; s.drawOrder = ''; s.plan = ''; });
-    writeStudents_(list);
+    writeStudents_(makeRounds_(list));                            // new random rounds
   });
   return adminGetStudents(code);
 }

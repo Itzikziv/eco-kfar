@@ -152,19 +152,19 @@ function login() {
 }
 
 // ---------- state ----------
-function potNames(s, pot) {
-  return s.students.filter(x => x.pot === pot && !x.slot).sort((a, b) => a.id < b.id ? -1 : 1).map(x => ({ id: x.id, name: x.name }));
+function roundNames(s, round) {
+  return s.students.filter(x => x.round === round && !x.slot).sort((a, b) => a.id < b.id ? -1 : 1).map(x => ({ id: x.id, name: x.name }));
 }
 function setState(s, keepWheel) {
   state = s;
-  if (!keepWheel) { wheelNames = s.pot ? potNames(s, s.pot) : []; drawWheel(); }
+  if (!keepWheel) { wheelNames = s.round ? roundNames(s, s.round) : []; drawWheel(); }
   renderHeader(); renderTeams();
 }
 function renderHeader() {
-  const s = state, i = s.pots.indexOf(s.pot) + 1;
-  $('round').textContent = s.pot ? 'סיבוב ' + i + ' מתוך ' + s.pots.length : '🎉 ההגרלה הסתיימה';
+  const s = state, i = s.rounds.indexOf(s.round) + 1;
+  $('round').textContent = s.round ? 'סיבוב ' + i + ' מתוך ' + s.rounds.length : '🎉 ההגרלה הסתיימה';
   $('progress').innerHTML = 'הוגרלו <b>' + s.drawn + '</b> מתוך <b>' + s.total + '</b>';
-  $('bSpin').disabled = $('bPot').disabled = !s.pot || busy;
+  $('bSpin').disabled = $('bPot').disabled = !s.round || busy;
   $('bUndo').disabled = !s.drawn || busy;
 }
 function renderTeams() {
@@ -264,10 +264,10 @@ function freeSpin() {
 
 // ---------- the draw ----------
 async function spin() {
-  if (busy || !state || !state.pot) return;
+  if (busy || !state || !state.round) return;
   busy = true; renderHeader();
-  const roundBefore = state.pot;
-  if (!wheelNames.length) wheelNames = potNames(state, state.pot);
+  const roundBefore = state.round;
+  if (!wheelNames.length) wheelNames = roundNames(state, state.round);
   $('result').className = ''; $('result').innerHTML = '<div id="hint">🥁 …</div>';
   const wheel = wheelNames.length > 1 ? freeSpin() : null;
   try {
@@ -288,7 +288,7 @@ async function spin() {
     wheelNames = wheelNames.filter(w => w.id !== ev.id);
     await sleep(500);
     angle = 0;
-    if (r.state.pot && r.state.pot === roundBefore) drawWheel();
+    if (r.state.round && r.state.round === roundBefore) drawWheel();
     else await nextRound(r.state);
   } catch (e) { wheel?.cancel(); toast('שגיאה: ' + e.message); }
   finally { busy = false; if (state) renderHeader(); }
@@ -332,7 +332,7 @@ async function teamRoulette(ev) {
 
 // The rest of the round: fast, no wheel.
 async function drawRound() {
-  if (busy || !state || !state.pot) return;
+  if (busy || !state || !state.round) return;
   busy = true; renderHeader();
   try {
     const r = await call('drawPot', code);
@@ -359,7 +359,7 @@ async function drawRound() {
 }
 
 async function nextRound(s) {
-  if (!s.pot) {
+  if (!s.round) {
     wheelNames = []; drawWheel();
     $('result').className = 'pop';
     $('result').innerHTML = '<div class="who">🎉 כל הצוותים מוכנים!</div>';
@@ -367,9 +367,9 @@ async function nextRound(s) {
     confetti(250);
     return;
   }
-  const i = s.pots.indexOf(s.pot) + 1;
-  await banner('סיבוב ' + i, 'עוד ' + s.students.filter(x => x.pot === s.pot && !x.slot).length + ' שמות בגלגל');
-  wheelNames = potNames(s, s.pot); angle = 0; drawWheel();
+  const i = s.rounds.indexOf(s.round) + 1;
+  await banner('סיבוב ' + i, 'עוד ' + s.students.filter(x => x.round === s.round && !x.slot).length + ' שמות בגלגל');
+  wheelNames = roundNames(s, s.round); angle = 0; drawWheel();
   $('result').className = ''; $('result').innerHTML = '<div id="hint">לחצו על הגלגל או על רווח</div>';
 }
 async function banner(text, small) {
