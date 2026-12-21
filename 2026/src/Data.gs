@@ -31,7 +31,7 @@ const SHEET_HEADERS = {
               'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated', 'answerType', 'numbers'],
   Rooms:    ['team', 'q1', 'q2', 'q3', 'q4', 'built'],
   RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct', 'code'],
-  Students: ['id', 'name', 'grade', 'class', 'gender', 'level', 'tag', 'pot', 'slot', 'drawOrder'],
+  Students: ['id', 'name', 'grade', 'class', 'gender', 'level', 'tag', 'pot', 'slot', 'drawOrder', 'plan'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],

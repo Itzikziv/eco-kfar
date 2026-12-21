@@ -15,7 +15,8 @@
  *   - at most 3 from the same grade (more only if a grade is too big for that)
  *   - at most 4 of the same gender (when the gender is filled in)
  * The teams are tried in a random order; one that breaks a rule is skipped on screen (it flashes red).
- * A look-ahead makes sure the whole rest of the draw can still be done without breaking a rule.
+ * A saved plan (the 'plan' column) always holds a way to finish the whole draw without breaking a rule.
+ * A student goes to a random team only if the draw can still be finished after it; otherwise to the plan's team.
  * If there's no way to keep all the rules, the first free team gets the student anyway.
  * At the end, "יצירת צוותים" turns the draw into real teams with codes.
  */
@@ -46,7 +47,8 @@ function students_() {
   return readRows_('Students').filter(s => s.id).map(s => ({
     id: String(s.id), name: String(s.name), grade: Number(s.grade) || '', class: String(s.class || ''),
     gender: String(s.gender || ''), level: Number(s.level) || 2, tag: String(s.tag || ''),
-    pot: Number(s.pot) || 0, slot: Number(s.slot) || 0, drawOrder: Number(s.drawOrder) || 0, row: s._row
+    pot: Number(s.pot) || 0, slot: Number(s.slot) || 0, drawOrder: Number(s.drawOrder) || 0,
+    plan: Number(s.plan) || 0, row: s._row
   }));
 }
 
@@ -270,7 +272,7 @@ function canComplete_(list, tries) {
     const byTeam = {};
     list.forEach(m => { if (m.slot) (byTeam[m.slot] = byTeam[m.slot] || []).push(m); });
     const members = n => byTeam[n] || [];
-    const ok = pots.every(p => {
+    const ok = (t % 2 ? shuffle_(pots.slice()) : pots).every(p => {     // every other try: the pots in a random order
       const people = shuffle_(list.filter(m => !m.slot && m.pot === p));
       const open = shuffle_(slots.filter(n => members(n).length < TEAM_SIZE && !members(n).some(m => m.pot === p)));
       const got = matchTeams_(people, open, members);
@@ -278,9 +280,26 @@ function canComplete_(list, tries) {
       people.forEach((m, i) => (byTeam[got[i]] = byTeam[got[i]] || []).push(m));
       return true;
     });
-    if (ok) return true;
+    if (ok) {                                      // the plan: student id -> team
+      const plan = {};
+      Object.keys(byTeam).forEach(n => byTeam[n].forEach(m => { if (!m.slot) plan[m.id] = Number(n); }));
+      return plan;
+    }
   }
-  return false;
+  return null;
+}
+
+// Does the saved plan still work? (Every student not drawn yet has a team in it, and no team breaks a rule.)
+function planOk_(list) {
+  const byTeam = {};
+  for (const m of list) {
+    const n = m.slot || m.plan;
+    if (!n) return false;
+    (byTeam[n] = byTeam[n] || []).push(m);
+  }
+  return Object.values(byTeam).every(team => team.length <= TEAM_SIZE &&
+    new Set(team.map(m => m.pot)).size === team.length &&
+    team.every((m, i) => !ruleBreak_(team.slice(0, i), m)));
 }
 
 // Draws one student from the current pot (in memory). Returns the event, or null when all are drawn.
@@ -288,12 +307,18 @@ function drawOne_(list) {
   caps_(list);
   const left = list.filter(s => !s.slot);
   if (!left.length) return null;
+  // Keep a valid plan for everyone not drawn yet. Then the rules can never get stuck.
+  let planned = planOk_(list);
+  if (!planned) {
+    const plan = canComplete_(list, 300);
+    list.forEach(m => { m.plan = m.slot ? m.slot : plan ? plan[m.id] : 0; });
+    planned = !!plan;
+  }
   const pot = Math.min(...left.map(s => s.pot));
   const inPot = left.filter(s => s.pot === pot);
   const s = inPot[Math.floor(Math.random() * inPot.length)];
   const slots = slots_(list.length);
   const members = n => list.filter(m => m.slot === n);
-  // the teams that still need someone from this pot
   // the teams that still need someone from this pot, in a random order: the student goes to a random team
   const open = shuffle_(slots.filter(t => { const team = members(t.n); return team.length < TEAM_SIZE && !team.some(m => m.pot === pot); })
                     .map(t => t.n));
@@ -303,15 +328,16 @@ function drawOne_(list) {
     const why = ruleBreak_(members(n), s);
     if (why) { skipped.push({ slot: n, why }); continue; }
     if (!fallback) fallback = n;
-    // Look ahead: after this, can the rest of this pot, and every later pot, still be placed without breaking a rule?
+    if (planned && n === s.plan) { slot = n; break; }             // the plan already works with this team
+    // Look ahead: can the whole rest of the draw still be done without breaking a rule?
     s.slot = n;
-    const fine = canComplete_(list, 12);
+    const plan = canComplete_(list, 8);
     s.slot = 0;
-    if (fine) { slot = n; break; }
+    if (plan) { list.forEach(m => { if (!m.slot && m !== s) m.plan = plan[m.id]; }); slot = n; break; }
   }
-  if (!slot) slot = fallback || open[0] || slots[0].n;            // no perfect way: keep as many rules as possible
+  if (!slot) slot = planned ? s.plan : fallback || open[0] || slots[0].n;   // the plan's team; without a plan: keep what we can
   skipped.splice(0, skipped.length, ...skipped.filter(k => open.indexOf(k.slot) < open.indexOf(slot)));
-  s.slot = slot;
+  s.slot = s.plan = slot;
   s.drawOrder = Math.max(0, ...list.map(m => m.drawOrder || 0)) + 1;
   return { id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, pot, slot, skipped, open,
            wheel: inPot.map(m => ({ id: m.id, name: m.name })) };
@@ -323,9 +349,16 @@ function shuffle_(a) {
 }
 
 // Writes only one student's slot and drawOrder (one call: fast, so the wheel never waits long).
-function writeDraw_(s) {
-  const h = SHEET_HEADERS.Students;
-  studentSheet_().getRange(s.row, h.indexOf('slot') + 1, 1, 2).setValues([[s.slot || '', s.drawOrder || '']]);
+function writeDraw_(s, list) {
+  const h = SHEET_HEADERS.Students, sh = studentSheet_();
+  sh.getRange(s.row, h.indexOf('slot') + 1, 1, 2).setValues([[s.slot || '', s.drawOrder || '']]);
+  if (list) {                                    // the plan column, in one call
+    const last = Math.max(...list.map(m => m.row));
+    const col = [];
+    for (let r = 2; r <= last; r++) col.push(['']);
+    list.forEach(m => { col[m.row - 2] = [m.plan || '']; });
+    sh.getRange(2, h.indexOf('plan') + 1, col.length, 1).setValues(col);
+  }
 }
 
 // One student (the wheel). The wheel shows the names that were in the pot before this draw.
@@ -334,7 +367,7 @@ function drawNext(code) {
   return withLock_(() => {
     const list = students_();
     const ev = drawOne_(list);
-    if (ev) writeDraw_(list.find(m => m.id === ev.id));
+    if (ev) writeDraw_(list.find(m => m.id === ev.id), list);
     return { event: ev, state: drawState_(list) };
   });
 }
@@ -359,7 +392,7 @@ function drawUndo(code) {
   return withLock_(() => {
     const list = students_();
     const last = list.filter(s => s.slot).sort((a, b) => b.drawOrder - a.drawOrder)[0];
-    if (last) { last.slot = ''; last.drawOrder = ''; writeDraw_(last); }
+    if (last) { last.plan = last.slot; last.slot = ''; last.drawOrder = ''; writeDraw_(last); }   // the plan stays valid
     return { undone: last ? last.name : '', state: drawState_(list) };
   });
 }
@@ -368,7 +401,7 @@ function drawReset(code) {
   requireAdmin_(code);
   withLock_(() => {
     const list = students_();
-    list.forEach(s => { s.slot = ''; s.drawOrder = ''; });
+    list.forEach(s => { s.slot = ''; s.drawOrder = ''; s.plan = ''; });
     writeStudents_(list);
   });
   return adminGetStudents(code);
