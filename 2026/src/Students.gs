@@ -9,13 +9,13 @@
  * one pot per team member. Every team gets exactly one student from each pot, so the teams come out balanced.
  *
  * THE DRAW (?page=draw, teacher code): pot by pot, the wheel picks a random student from the pot.
- * The student goes to the first team (in order) that has no one from this pot yet and keeps the rules:
+ * The student goes to a RANDOM team that has no one from this pot yet and keeps the rules:
  *   - classes are spread: no two from the same class (or, for a class bigger than the number of teams,
  *     at most class size ÷ teams, rounded up)
  *   - at most 3 from the same grade (more only if a grade is too big for that)
  *   - at most 4 of the same gender (when the gender is filled in)
- * A team that breaks a rule is skipped on screen ("אותה כיתה, עוברים לקבוצה הבאה").
- * A look-ahead makes sure the rest of the pot can still be placed without breaking a rule.
+ * The teams are tried in a random order; one that breaks a rule is skipped on screen (it flashes red).
+ * A look-ahead makes sure the whole rest of the draw can still be done without breaking a rule.
  * If there's no way to keep all the rules, the first free team gets the student anyway.
  * At the end, "יצירת צוותים" turns the draw into real teams with codes.
  */
@@ -36,9 +36,9 @@ function gradeName_(g) {
   return { 10: 'י׳', 11: 'י״א', 12: 'י״ב' }[Number(g)] || String(g);
 }
 
+// The tab is made the first time it's needed (older setups don't have it). After that: no extra work.
 function studentSheet_() {
-  const ss = SpreadsheetApp.openById(secret_('SHEET_ID'));
-  return ensureSheet_(ss, 'Students', SHEET_HEADERS.Students);
+  return sheet_('Students') || ensureSheet_(SpreadsheetApp.openById(secret_('SHEET_ID')), 'Students', SHEET_HEADERS.Students);
 }
 
 function students_() {
@@ -46,7 +46,7 @@ function students_() {
   return readRows_('Students').filter(s => s.id).map(s => ({
     id: String(s.id), name: String(s.name), grade: Number(s.grade) || '', class: String(s.class || ''),
     gender: String(s.gender || ''), level: Number(s.level) || 2, tag: String(s.tag || ''),
-    pot: Number(s.pot) || 0, slot: Number(s.slot) || 0, drawOrder: Number(s.drawOrder) || 0
+    pot: Number(s.pot) || 0, slot: Number(s.slot) || 0, drawOrder: Number(s.drawOrder) || 0, row: s._row
   }));
 }
 
@@ -241,10 +241,10 @@ function ruleBreak_(team, s) {
   return '';
 }
 
-// Is there a way to give every student in `people` a different team from `teams` with no rule broken?
-// (Bipartite matching, Kuhn's algorithm: 20 × 20 is instant.)
-function canPlaceAll_(people, teams, members) {
-  if (people.length > teams.length) return false;
+// Gives every student in `people` a different team from `teams` with no rule broken, if possible.
+// Returns the team of each person, or null. (Bipartite matching, Kuhn's algorithm: 20 × 20 is instant.)
+function matchTeams_(people, teams, members) {
+  if (people.length > teams.length) return null;
   const ok = people.map(p => teams.map(n => !ruleBreak_(members(n), p)));
   const owner = teams.map(() => -1);
   const tryPerson = (i, seen) => {
@@ -255,18 +255,32 @@ function canPlaceAll_(people, teams, members) {
     }
     return false;
   };
-  return people.every((p, i) => tryPerson(i, []));
+  if (!people.every((p, i) => tryPerson(i, []))) return null;
+  const out = [];
+  owner.forEach((i, j) => { if (i >= 0) out[i] = teams[j]; });
+  return out;
 }
 
-// Each later pot on its own: can its students still find a team each? (A cheap check, good enough in practice.)
-function laterPotsFit_(list, pot) {
-  const byTeam = {};
-  list.forEach(m => { if (m.slot) (byTeam[m.slot] = byTeam[m.slot] || []).push(m); });
-  const members = n => byTeam[n] || [];
+// Can the whole rest of the draw (every student not drawn yet) still be done without breaking a rule?
+// Tries a few random completions, pot by pot. Used as a look-ahead before each placement.
+function canComplete_(list, tries) {
   const slots = slots_(list.length).map(t => t.n);
-  const later = [...new Set(list.filter(m => !m.slot && m.pot !== pot).map(m => m.pot))];
-  return later.every(p => canPlaceAll_(list.filter(m => !m.slot && m.pot === p),
-                                       slots.filter(n => members(n).length < TEAM_SIZE && !members(n).some(m => m.pot === p)), members));
+  const pots = [...new Set(list.filter(m => !m.slot).map(m => m.pot))].sort((a, b) => a - b);
+  for (let t = 0; t < tries; t++) {
+    const byTeam = {};
+    list.forEach(m => { if (m.slot) (byTeam[m.slot] = byTeam[m.slot] || []).push(m); });
+    const members = n => byTeam[n] || [];
+    const ok = pots.every(p => {
+      const people = shuffle_(list.filter(m => !m.slot && m.pot === p));
+      const open = shuffle_(slots.filter(n => members(n).length < TEAM_SIZE && !members(n).some(m => m.pot === p)));
+      const got = matchTeams_(people, open, members);
+      if (!got) return false;
+      people.forEach((m, i) => (byTeam[got[i]] = byTeam[got[i]] || []).push(m));
+      return true;
+    });
+    if (ok) return true;
+  }
+  return false;
 }
 
 // Draws one student from the current pot (in memory). Returns the event, or null when all are drawn.
@@ -280,9 +294,9 @@ function drawOne_(list) {
   const slots = slots_(list.length);
   const members = n => list.filter(m => m.slot === n);
   // the teams that still need someone from this pot
-  const open = slots.filter(t => { const team = members(t.n); return team.length < TEAM_SIZE && !team.some(m => m.pot === pot); })
-                    .map(t => t.n);
-  const others = inPot.filter(m => m !== s);
+  // the teams that still need someone from this pot, in a random order: the student goes to a random team
+  const open = shuffle_(slots.filter(t => { const team = members(t.n); return team.length < TEAM_SIZE && !team.some(m => m.pot === pot); })
+                    .map(t => t.n));
   const skipped = [];
   let slot = 0, fallback = 0;
   for (const n of open) {
@@ -291,7 +305,7 @@ function drawOne_(list) {
     if (!fallback) fallback = n;
     // Look ahead: after this, can the rest of this pot, and every later pot, still be placed without breaking a rule?
     s.slot = n;
-    const fine = canPlaceAll_(others, open.filter(x => x !== n), members) && laterPotsFit_(list, pot);
+    const fine = canComplete_(list, 12);
     s.slot = 0;
     if (fine) { slot = n; break; }
   }
@@ -299,8 +313,19 @@ function drawOne_(list) {
   skipped.splice(0, skipped.length, ...skipped.filter(k => open.indexOf(k.slot) < open.indexOf(slot)));
   s.slot = slot;
   s.drawOrder = Math.max(0, ...list.map(m => m.drawOrder || 0)) + 1;
-  return { id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, pot, slot, skipped,
+  return { id: s.id, name: s.name, grade: gradeName_(s.grade), class: s.class, pot, slot, skipped, open,
            wheel: inPot.map(m => ({ id: m.id, name: m.name })) };
+}
+
+function shuffle_(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+// Writes only one student's slot and drawOrder (one call: fast, so the wheel never waits long).
+function writeDraw_(s) {
+  const h = SHEET_HEADERS.Students;
+  studentSheet_().getRange(s.row, h.indexOf('slot') + 1, 1, 2).setValues([[s.slot || '', s.drawOrder || '']]);
 }
 
 // One student (the wheel). The wheel shows the names that were in the pot before this draw.
@@ -309,7 +334,7 @@ function drawNext(code) {
   return withLock_(() => {
     const list = students_();
     const ev = drawOne_(list);
-    if (ev) writeStudents_(list);
+    if (ev) writeDraw_(list.find(m => m.id === ev.id));
     return { event: ev, state: drawState_(list) };
   });
 }
@@ -334,7 +359,7 @@ function drawUndo(code) {
   return withLock_(() => {
     const list = students_();
     const last = list.filter(s => s.slot).sort((a, b) => b.drawOrder - a.drawOrder)[0];
-    if (last) { last.slot = ''; last.drawOrder = ''; writeStudents_(list); }
+    if (last) { last.slot = ''; last.drawOrder = ''; writeDraw_(last); }
     return { undone: last ? last.name : '', state: drawState_(list) };
   });
 }

@@ -65,6 +65,7 @@
   .team .m.empty { color:#ffffff22; }
   .team .m.new { animation:slideIn .6s ease-out; color:var(--gold); }
   @keyframes slideIn { from { transform:translateX(-30%); opacity:0; } to { transform:none; opacity:1; } }
+  .team.hop { border-color:var(--cyan); box-shadow:0 0 2.5vh #2bd2ffaa; transform:scale(1.04); z-index:2; }
   .team.win { border-color:var(--green); box-shadow:0 0 3vh #33ff6688; transform:scale(1.06); z-index:3; }
   .team.skip { border-color:var(--red); box-shadow:0 0 3vh #ff5c7a88; animation:shake .4s; }
   .team .why { position:absolute; inset:auto 0 0 0; background:var(--red); color:#fff; font-size:1.5vh; font-weight:700;
@@ -224,28 +225,41 @@ function drawWheel() {
   cx.beginPath(); cx.arc(W / 2, W / 2, r, 0, Math.PI * 2); cx.lineWidth = 10; cx.strokeStyle = '#ffd23f'; cx.stroke();
 }
 
-// Spins so that segment `idx` stops under the pointer. Ticks as segments pass.
-function spinTo(idx, ms) {
-  const n = wheelNames.length, seg = Math.PI * 2 / n;
-  // The center of segment idx is at -PI/2 + (idx+.5)*seg + angle; it must end at -PI/2 (the top).
-  const jitter = (Math.random() - 0.5) * seg * 0.6;
-  let target = -((idx + 0.5) * seg) + jitter;
-  const turns = 6 + Math.floor(Math.random() * 3);
-  target -= Math.PI * 2 * turns;
-  while (target > angle - Math.PI * 2 * turns) target -= Math.PI * 2;
-  const start = angle, t0 = performance.now();
-  let lastSeg = Math.floor(-start / seg);
-  return new Promise(done => {
-    function frame(now) {
-      const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 4);
-      angle = start + (target - start) * e;
-      drawWheel();
-      const s = Math.floor(-angle / seg);
-      if (s !== lastSeg) { lastSeg = s; tick(); }
-      if (p < 1) requestAnimationFrame(frame); else done();
+// The wheel starts turning the moment you press (the server answers while it turns),
+// then slows down and stops on the drawn name.
+const SPEED = Math.PI * 2 / 650;           // radians per ms at full speed
+function freeSpin() {
+  const seg = () => Math.PI * 2 / Math.max(1, wheelNames.length);
+  let mode = 'free', t0 = performance.now(), last = t0, lastSeg = Math.floor(-angle / seg());
+  let stop = null, cancelled = false;
+  function frame(now) {
+    if (cancelled) return;
+    const dt = now - last; last = now;
+    if (mode === 'free') {
+      const ramp = Math.min(1, (now - t0) / 350);                 // speeds up quickly
+      angle -= SPEED * ramp * dt;
+    } else {
+      const u = Math.min(1, (now - stop.t0) / stop.T);
+      angle = stop.a0 - stop.D * (1 - Math.pow(1 - u, 3));       // starts at full speed, ends at 0
+      if (u >= 1) { drawWheel(); stop.done(); return; }
     }
+    drawWheel();
+    const k = Math.floor(-angle / seg());
+    if (k !== lastSeg) { lastSeg = k; tick(); }
     requestAnimationFrame(frame);
-  });
+  }
+  requestAnimationFrame(frame);
+  return {
+    stopAt(idx) {
+      const n = wheelNames.length, sg = Math.PI * 2 / n, TAU = Math.PI * 2;
+      // segment idx is under the pointer when angle = -(idx + .5) * sg (+ a little jitter)
+      const target = -(idx + 0.5) * sg + (Math.random() - 0.5) * sg * 0.6;
+      let D = (((angle - target) % TAU) + TAU) % TAU;
+      while (D < SPEED * 1900 / 3) D += TAU;                     // about 2 seconds of slowing down
+      return new Promise(done => { stop = { a0: angle, D, T: 3 * D / SPEED, t0: performance.now(), done }; mode = 'stop'; });
+    },
+    cancel() { cancelled = true; }
+  };
 }
 
 // ---------- the draw ----------
@@ -253,50 +267,67 @@ async function spin() {
   if (busy || !state || !state.pot) return;
   busy = true; renderHeader();
   const roundBefore = state.pot;
+  if (!wheelNames.length) wheelNames = potNames(state, state.pot);
+  $('result').className = ''; $('result').innerHTML = '<div id="hint">🥁 …</div>';
+  const wheel = wheelNames.length > 1 ? freeSpin() : null;
   try {
-    const r = await call('drawNext', code);
+    const [r] = await Promise.all([call('drawNext', code), sleep(wheel ? 700 : 0)]);
     const ev = r.event;
-    if (!ev) { setState(r.state); return; }
-    wheelNames = ev.wheel.slice().sort((a, b) => a.id < b.id ? -1 : 1);
-    const idx = wheelNames.findIndex(w => w.id === ev.id);
-    $('result').className = ''; $('result').innerHTML = '<div id="hint">🥁 …</div>';
-    if (wheelNames.length > 1) await spinTo(idx, 4800); else { drawWheel(); await sleep(400); }
-    showWinner(ev);
+    if (!ev) { wheel?.cancel(); setState(r.state); return; }
+    const names = ev.wheel.slice().sort((a, b) => a.id < b.id ? -1 : 1);
+    if (names.map(w => w.id).join() !== wheelNames.map(w => w.id).join()) wheelNames = names;   // drawn elsewhere meanwhile
+    if (wheel) await wheel.stopAt(wheelNames.findIndex(w => w.id === ev.id));
+    showWinner(ev, false);
     fanfare(); confetti(70);
-    await sleep(900);
-    await showSkips(ev.skipped);
-    await landIn(ev);
+    await sleep(450);
+    await teamRoulette(ev);
+    showWinner(ev, true);
     fresh[ev.id] = true;
     setState(r.state, true);
+    $('team' + ev.slot)?.classList.add('win');
     wheelNames = wheelNames.filter(w => w.id !== ev.id);
-    await sleep(600);
+    await sleep(500);
     angle = 0;
     if (r.state.pot && r.state.pot === roundBefore) drawWheel();
     else await nextRound(r.state);
-  } catch (e) { toast('שגיאה: ' + e.message); }
+  } catch (e) { wheel?.cancel(); toast('שגיאה: ' + e.message); }
   finally { busy = false; if (state) renderHeader(); }
 }
 
-function showWinner(ev) {
+function showWinner(ev, withTeam) {
   const t = state.slots.find(s => s.n === ev.slot);
-  $('result').className = 'pop';
+  $('result').className = withTeam ? '' : 'pop';
   $('result').innerHTML = `<div class="who">${esc(ev.name)}</div><div class="cls">${esc(ev.class)}</div>
-    <div class="to">← ${t.icon} ${esc(t.name)}</div>`;
+    <div class="to">${withTeam ? '← ' + t.icon + ' ' + esc(t.name) : '<span style="color:var(--dim)">לאיזו קבוצה? …</span>'}</div>`;
 }
-async function showSkips(skipped) {
-  for (const s of skipped || []) {
-    const el = $('team' + s.slot); if (!el) continue;
-    el.classList.add('skip');
-    el.insertAdjacentHTML('beforeend', `<div class="why">⚠ ${esc(s.why)} · לקבוצה הבאה</div>`);
-    buzz();
-    await sleep(skipped.length > 3 ? 500 : 900);
-    el.classList.remove('skip'); el.querySelector('.why')?.remove();
+
+// The team roulette: a light jumps between the open teams, slows down, and lands.
+// It can stop on a team that breaks a rule: that one flashes red, and the light jumps on.
+async function teamRoulette(ev) {
+  const open = ev.open || [ev.slot];
+  const lit = n => { document.querySelectorAll('.team.hop').forEach(e => e.classList.remove('hop')); $('team' + n)?.classList.add('hop'); };
+  let prev = 0;
+  const hop = async ms => {
+    let n; do { n = open[Math.floor(Math.random() * open.length)]; } while (open.length > 1 && n === prev);
+    prev = n; lit(n); tick(); await sleep(ms);
+  };
+  if (open.length > 1) {
+    const hops = Math.min(10, 4 + open.length);
+    for (let i = 0; i < hops; i++) await hop(60 + i * i * 2.5);
+    for (const sk of (ev.skipped || []).slice(-2)) {             // at most 2 red stops, to keep it quick
+      lit(sk.slot);
+      const el = $('team' + sk.slot);
+      el.classList.add('skip');
+      el.insertAdjacentHTML('beforeend', `<div class="why">⚠ ${esc(sk.why)}</div>`);
+      buzz(); await sleep(750);
+      el.classList.remove('skip', 'hop'); el.querySelector('.why')?.remove();
+      await hop(140); await hop(190);
+    }
   }
-}
-async function landIn(ev) {
-  const el = $('team' + ev.slot); if (!el) return;
-  el.classList.add('win');
-  await sleep(700);
+  lit(ev.slot); prev = ev.slot;
+  document.querySelector('.team.hop')?.classList.replace('hop', 'win');
+  beep(880, 0.15, 0, 'triangle', 0.1);
+  await sleep(400);
 }
 
 // The rest of the round: fast, no wheel.
@@ -306,7 +337,7 @@ async function drawRound() {
   try {
     const r = await call('drawPot', code);
     for (const ev of r.events) {
-      showWinner(ev);
+      showWinner(ev, true);
       for (const s of ev.skipped) { const el = $('team' + s.slot); if (el) { el.classList.add('skip'); setTimeout(() => el.classList.remove('skip'), 300); } }
       const el = $('team' + ev.slot);
       if (el) el.classList.add('win');
@@ -317,7 +348,7 @@ async function drawRound() {
       fresh[ev.id] = true; renderTeams();
       $('team' + ev.slot)?.classList.add('win');
       tick();
-      await sleep(550);
+      await sleep(420);
     }
     fanfare(); confetti(60);
     setState(r.state, true);
@@ -345,7 +376,7 @@ async function banner(text, small) {
   $('bannerText').innerHTML = esc(text) + (small ? '<small>' + esc(small) + '</small>' : '');
   $('banner').classList.add('on');
   fanfare();
-  await sleep(2200);
+  await sleep(1600);
   $('banner').classList.remove('on');
 }
 
