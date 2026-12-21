@@ -267,7 +267,7 @@ function deleteQuestion(code, id) {
   withLock_(() => {
     const row = readRows_('Questions').find(r => String(r.id) === String(id) && String(r.team) === team.id);
     if (!row) throw new Error('השאלה לא נמצאה');
-    questionSheet_().deleteRow(row._row);
+    deleteRows_(questionSheet_(), row._row, 1);
   });
   uncache_('questions');
   return teamView_(team);

@@ -28,13 +28,26 @@ class Sheet {
   constructor(name) { this.name = name; this.rows = []; }
   getName() { return this.name; }
   appendRow(r) { this.rows.push(r.map(storeValue)); return this; }
-  deleteRow(n) { this.rows.splice(n - 1, 1); return this; }
-  deleteRows(n, k) { this.rows.splice(n - 1, k); return this; }
-  getLastRow() { return this.rows.length; }
-  setFrozenRows() {}
+  deleteRow(n) { return this.deleteRows(n, 1); }
+  getFrozenRows() { return this.frozen || 0; }
+  getMaxRows() { return this.rows.length; }        // a sheet with no spare empty rows: the strict case
+  insertRowAfter() { this.rows.push([]); return this; }
+  deleteRows(n, k) {
+    if (this.frozen && n - 1 <= this.frozen && n - 1 + k >= this.rows.length)   // like the real Sheets
+      throw new Error('Sorry, it is not possible to delete all non-frozen rows.');
+    this.rows.splice(n - 1, k); return this;
+  }
+  getLastColumn() { return Math.max(0, ...this.rows.map(r => r.length)); }
+  getLastRow() {                                   // like Sheets: the last row with something in it
+    let n = this.rows.length;
+    while (n > 0 && this.rows[n - 1].every(v => v === '' || v === null || v === undefined)) n--;
+    return n;
+  }
+  setFrozenRows(n) { this.frozen = n; }
   getDataRange() {
     const w = Math.max(1, ...this.rows.map(r => r.length));
-    return { getValues: () => (this.rows.length ? this.rows : [['']]).map(r => {
+    const used = this.rows.slice(0, this.getLastRow());
+    return { getValues: () => (used.length ? used : [['']]).map(r => {
       const c = r.slice(); while (c.length < w) c.push(''); return c; }) };
   }
   getRange(a, b, nr, nc) {
@@ -43,6 +56,8 @@ class Sheet {
                                  while (r.length < ci) r.push(''); r[ci - 1] = storeValue(v); };
     return { setValue: v => put(a, b, v),
              setValues: vals => { vals.forEach((row, i) => row.forEach((v, j) => put(a + i, b + j, v))); },
+             clearContent: () => { for (let i = 0; i < (nr || 1); i++) for (let j = 0; j < (nc || 1); j++)
+                                     if (this.rows[a - 1 + i]) put(a + i, b + j, ''); },
              setNumberFormat() { return this; } };
   }
 }

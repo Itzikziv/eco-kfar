@@ -123,6 +123,14 @@ function setCell_(name, row, header, value) {
   sh.getRange(row, col).setValue(value);
 }
 
+// Deletes rows safely. Sheets refuses to delete EVERY row under the frozen header
+// ("Sorry, it is not possible to delete all non-frozen rows"), so in that case add one empty row first.
+function deleteRows_(sh, start, count) {
+  if (count < 1) return;
+  if (start <= sh.getFrozenRows() + 1 && start + count - 1 >= sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
+  sh.deleteRows(start, count);
+}
+
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);

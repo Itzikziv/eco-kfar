@@ -77,7 +77,7 @@ function buildRooms_(all) {
       rows.push([t.id].concat(ids, ['', '', '', '']).slice(0, 5).concat([new Date()]));
     });
 
-    if (all && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+    if (all && sh.getLastRow() > 1) deleteRows_(sh, 2, sh.getLastRow() - 1);
     rows.forEach(r => sh.appendRow(r));
     uncache_('race');
     return rows.length;
@@ -303,7 +303,7 @@ function adminResetRace(code) {
     const ss = SpreadsheetApp.openById(secret_('SHEET_ID'));
     ['Rooms', 'RaceLog'].forEach(name => {
       const sh = ss.getSheetByName(name);
-      if (sh && sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+      if (sh && sh.getLastRow() > 1) deleteRows_(sh, 2, sh.getLastRow() - 1);
     });
   });
   uncache_('race');
@@ -320,7 +320,7 @@ function adminDeleteTeam(code, teamId) {
       const sh = ss.getSheetByName(name);
       if (!sh) return;
       readRows_(name).filter(r => String(r[col]) === teamId).map(r => r._row).sort((a, b) => b - a)
-        .forEach(row => sh.deleteRow(row));
+        .forEach(row => deleteRows_(sh, row, 1));
     };
     del('Questions', 'team');
     del('Rooms', 'team');

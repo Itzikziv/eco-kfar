@@ -57,7 +57,8 @@ function students_() {
 function writeStudents_(list) {
   const sh = studentSheet_();
   const h = SHEET_HEADERS.Students;
-  if (sh.getLastRow() > 1) sh.deleteRows(2, sh.getLastRow() - 1);
+  // Clear the old rows (never delete them: Sheets refuses to delete every row under the frozen header)
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(h.length, sh.getLastColumn())).clearContent();
   if (list.length) sh.getRange(2, 1, list.length, h.length).setValues(list.map(s => h.map(k => {
     const v = s[k] === undefined || s[k] === null ? '' : s[k];
     return typeof v === 'string' ? cellText_(v) : v;
@@ -327,7 +328,7 @@ function drawOne_(list) {
   // Keep a valid plan for everyone not drawn yet. Then the rules can never get stuck.
   let planned = planOk_(list);
   if (!planned) {
-    const plan = canComplete_(list, 300);
+    const plan = canComplete_(list, 300) || canComplete_(list, 1500);   // rare hard cases: try harder
     list.forEach(m => { m.plan = m.slot ? m.slot : plan ? plan[m.id] : 0; });
     planned = !!plan;
   }
