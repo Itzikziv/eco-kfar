@@ -480,6 +480,35 @@ with sync_playwright() as p:
     r = server('saveQuestion', codes['team1'], {'bucket': 'codes', 'level': 1, 'title': 'מילואים', 'text': 't', 'code': 'QW', 'answer': 'a', 'hints': []})
     check('result' in r and len(r['result']['questions']['list']) == 4 and r['result']['questions']['max'] == 0, 'no limit: a 4th question is accepted')
     check(r['result']['questions']['list'][-1]['hints'] == [], 'a question without hints is accepted')
+
+    # ---------- students and the live team draw ----------
+    adm.click('.tab[data-tab=students]'); adm.wait_for_timeout(300)
+    adm.click('#pane-students button:has-text("לדוגמה")'); adm.wait_for_selector('#stPots .pot')
+    st = server('adminGetStudents', ADMIN)['result']
+    check(len(st['students']) == 100 and len(st['slots']) == 20 and adm.locator('#stPots .pot').count() == 5,
+          'students tab: 100 demo students in 5 pots, 20 teams')
+    check(server('getDraw', 'WRONG').get('error') == 'קוד המורה לא נכון', 'the draw needs the teacher code')
+    scr = new_page(); scr.goto(BASE + '?page=draw'); scr.fill('#codeInput', ADMIN); scr.click('#login button')
+    scr.wait_for_selector('#teams .team'); scr.wait_for_timeout(300)
+    check(scr.locator('#teams .team').count() == 20 and 'מתוך 5' in scr.inner_text('#round'), 'draw screen: 20 team cards, round 1 of 5')
+    scr.keyboard.press('Space'); scr.wait_for_function('!busy && state.drawn === 1', timeout=20000)
+    check(scr.locator('#teams .m:not(.empty)').count() == 1, 'spin: one student lands in a team card')
+    scr.keyboard.press('KeyZ'); scr.wait_for_function('!busy && state.drawn === 0', timeout=10000)
+    check(True, 'undo: the student goes back to the wheel')
+    for _ in range(5): r = server('drawPot', ADMIN)['result']
+    st = server('adminGetStudents', ADMIN)['result']['students']
+    teams = {}
+    for x in st: teams.setdefault(x['slot'], []).append(x)
+    size = {}
+    for x in st: size[x['class']] = size.get(x['class'], 0) + 1
+    spread = lambda m: all(sum(1 for y in m if y['class'] == c) <= max(1, -(-size[c] // 20)) for c in size)
+    ok = all(len(m) == 5 and len({x['pot'] for x in m}) == 5 and spread(m) for m in teams.values())
+    check(r['state']['drawn'] == 100 and len(teams) == 20 and ok, 'draw: 20 teams of 5, one from each pot, classes spread')
+    check('level' not in json.dumps(r['state']) and 'tag' not in json.dumps(r['state']), 'the draw screen never gets levels or tags')
+    adm.click('.tab[data-tab=students]'); adm.click('#pane-students button:has-text("יצירת צוותים")'); adm.wait_for_timeout(600)
+    d = server('adminGetData', ADMIN)['result']
+    check(len(d['teams']) == 22 and any(t['name'] == 'השועלים' and len(t['members'].split(',')) == 5 for t in d['teams']),
+          'the draw becomes 20 real teams with members')
     browser.close()
 
 print('\nsheet reads:', stats()['counters'])

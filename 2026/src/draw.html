@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  /* The live team draw, for the projector. Teacher code only.
+     Keys: Space spin · P the whole round · Z undo · M sound · F full screen
+     The screen never shows levels or tags (the server doesn't send them). */
+  :root { --bg:#0d0b1f; --card:#1a1640; --line:#2c2660; --neon:#ff3cac; --cyan:#2bd2ff; --green:#33ff66;
+          --gold:#ffd23f; --red:#ff5c7a; --text:#f2f0ff; --dim:#9a94c9; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:radial-gradient(ellipse at 70% 40%, #1c1650 0%, var(--bg) 60%);
+               color:var(--text); font-family:"Rubik", Arial, sans-serif; }
+  button { font:inherit; cursor:pointer; }
+
+  #login { position:fixed; inset:0; display:grid; place-items:center; z-index:20; background:var(--bg); }
+  #login > div { text-align:center; font-size:22px; }
+  #login input { font:inherit; font-size:24px; padding:8px; width:220px; text-align:center; direction:ltr; margin:10px; }
+  #login button { font-size:22px; padding:8px 18px; border-radius:8px; border:none; background:var(--cyan); }
+
+  header { height:9vh; display:flex; align-items:center; gap:2vw; padding:0 2vw; }
+  header h1 { margin:0; font-size:4.2vh; font-weight:900; color:var(--gold); text-shadow:0 0 2vh #ffd23f55; white-space:nowrap; }
+  #round { font-size:2.6vh; font-weight:700; padding:.6vh 1.4vw; border-radius:99px; background:var(--neon); color:#fff; }
+  #progress { font-size:2.4vh; color:var(--dim); }
+  #progress b { color:var(--text); }
+  .grow { flex:1; }
+  .ctl { display:flex; gap:.6vw; opacity:.35; transition:opacity .3s; }
+  .ctl:hover { opacity:1; }
+  .ctl button { font-size:1.7vh; font-weight:700; padding:.7vh .9vw; border-radius:8px; background:transparent; color:var(--dim); border:2px solid var(--line); }
+  .ctl button.main { color:#000; background:var(--cyan); border-color:var(--cyan); }
+  .ctl button:disabled { opacity:.4; cursor:default; }
+
+  main { height:91vh; display:grid; grid-template-columns:38vw 1fr; gap:1.5vw; padding:0 2vw 2vh; }
+
+  /* ----- the wheel ----- */
+  #wheelBox { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2vh; }
+  #wheelWrap { position:relative; width:min(36vw, 66vh); aspect-ratio:1; }
+  #wheel { width:100%; height:100%; display:block; filter:drop-shadow(0 0 3vh #2bd2ff44); }
+  #pointer { position:absolute; top:-1.2vh; left:50%; transform:translateX(-50%); width:0; height:0;
+             border-left:2.2vh solid transparent; border-right:2.2vh solid transparent; border-top:4.4vh solid var(--gold);
+             filter:drop-shadow(0 .4vh .6vh #000); z-index:2; }
+  #hub { position:absolute; inset:0; margin:auto; width:16%; height:16%; border-radius:50%; background:var(--bg);
+         border:.6vh solid var(--gold); display:grid; place-items:center; font-size:4.4vh; cursor:pointer; z-index:2; }
+  #hub:hover { transform:scale(1.06); }
+  #result { min-height:11vh; text-align:center; }
+  #result .who { font-size:6vh; font-weight:900; line-height:1.1; }
+  #result .cls { font-size:2.4vh; color:var(--dim); }
+  #result .to { font-size:3vh; font-weight:700; margin-top:.6vh; }
+  #result.pop .who { animation:pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform:scale(.3); opacity:0; } to { transform:scale(1); opacity:1; } }
+  #hint { font-size:2vh; color:var(--dim); }
+
+  /* ----- the teams ----- */
+  #teams { display:grid; gap:1vh .7vw; height:100%; min-height:0; }
+  .team { position:relative; min-height:0; display:flex; flex-direction:column; justify-content:flex-start; background:var(--card); border:2px solid var(--line); border-radius:1.4vh; overflow:hidden;
+          transition:transform .3s, border-color .3s, box-shadow .3s; }
+  .team .th { display:flex; align-items:center; gap:.4vw; padding:.5vh .5vw; font-weight:900; font-size:var(--tfs, 2vh);
+              background:hsl(var(--h) 70% 45% / .35); border-bottom:2px solid hsl(var(--h) 80% 60% / .6); }
+  .team .th .ic { font-size:1.3em; flex:none; }
+  .team .th .tn { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  .team .m { padding:.15vh .6vw; font-size:var(--mfs, 1.65vh); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1.2em; }
+  .team .m small { color:var(--dim); font-size:.8em; }
+  .team .m.empty { color:#ffffff22; }
+  .team .m.new { animation:slideIn .6s ease-out; color:var(--gold); }
+  @keyframes slideIn { from { transform:translateX(-30%); opacity:0; } to { transform:none; opacity:1; } }
+  .team.win { border-color:var(--green); box-shadow:0 0 3vh #33ff6688; transform:scale(1.06); z-index:3; }
+  .team.skip { border-color:var(--red); box-shadow:0 0 3vh #ff5c7a88; animation:shake .4s; }
+  .team .why { position:absolute; inset:auto 0 0 0; background:var(--red); color:#fff; font-size:1.5vh; font-weight:700;
+               padding:.4vh .4vw; text-align:center; }
+  @keyframes shake { 0%,100% { transform:none; } 25% { transform:translateX(-.6vw); } 75% { transform:translateX(.6vw); } }
+
+  /* ----- round title and the end ----- */
+  #banner { position:fixed; inset:0; display:none; place-items:center; z-index:10; background:#0d0b1fcc; }
+  #banner.on { display:grid; }
+  #banner div { text-align:center; font-size:12vh; font-weight:900; color:var(--gold); text-shadow:0 0 5vh #ffd23f88;
+                animation:pop .6s cubic-bezier(.2,1.6,.4,1); }
+  #banner small { display:block; font-size:3.5vh; color:var(--text); font-weight:400; margin-top:2vh; }
+  #confetti { position:fixed; inset:0; pointer-events:none; z-index:11; }
+  #toast { position:fixed; bottom:3vh; left:50%; transform:translateX(-50%); background:var(--card); border:2px solid var(--cyan);
+           padding:1vh 2vw; border-radius:1vh; font-size:2.2vh; display:none; z-index:12; }
+</style>
+</head>
+<body>
+<div id="login">
+  <div>
+    <div>🎰 הגרלת הצוותים · קוד מורה</div>
+    <input id="codeInput" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
+    <button onclick="login()">כניסה</button>
+    <div id="loginMsg" style="color:#ff5c7a;margin-top:8px"></div>
+  </div>
+</div>
+
+<header>
+  <h1>🎰 הגרלת הצוותים</h1>
+  <span id="round"></span>
+  <span id="progress"></span>
+  <div class="grow"></div>
+  <div class="ctl">
+    <button class="main" id="bSpin" onclick="spin()">🎡 סיבוב (רווח)</button>
+    <button id="bPot" onclick="drawRound()">⏩ כל הסיבוב (P)</button>
+    <button id="bUndo" onclick="undo()">↶ ביטול (Z)</button>
+    <button id="bSound" onclick="toggleSound()">🔊 (M)</button>
+    <button onclick="fullscreen()">⛶ (F)</button>
+  </div>
+</header>
+
+<main>
+  <section id="wheelBox">
+    <div id="wheelWrap">
+      <div id="pointer"></div>
+      <canvas id="wheel" width="900" height="900"></canvas>
+      <div id="hub" onclick="spin()" title="סיבוב">🎰</div>
+    </div>
+    <div id="result"><div id="hint">לחצו על הגלגל או על רווח</div></div>
+  </section>
+  <section id="teams"></section>
+</main>
+
+<div id="banner"><div id="bannerText"></div></div>
+<canvas id="confetti"></canvas>
+<div id="toast"></div>
+
+<script>
+const ON_SITE = typeof google !== 'undefined' && !!(google.script && google.script.run);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const KEY = 'csday.showCode';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let code = '', state = null, busy = false, sound = true;
+let angle = 0;                     // the wheel's rotation (radians)
+let wheelNames = [];               // [{id, name}] on the wheel now
+let fresh = {};                    // student id -> true: just added (animates in its team card)
+
+function call(fn, ...args) {
+  return new Promise((ok, fail) => google.script.run.withSuccessHandler(ok)
+    .withFailureHandler(e => fail(new Error(e.message || e)))[fn](...args));
+}
+function toast(t) { const m = $('toast'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = 'none', 2600); }
+
+function login() {
+  code = $('codeInput').value.trim();
+  if (!ON_SITE) { $('loginMsg').textContent = 'המסך עובד רק באתר.'; return; }
+  call('getDraw', code).then(s => {
+    try { localStorage.setItem(KEY, code); } catch (e) {}
+    $('login').style.display = 'none';
+    setState(s);
+  }).catch(e => { $('loginMsg').textContent = e.message; });
+}
+
+// ---------- state ----------
+function potNames(s, pot) {
+  return s.students.filter(x => x.pot === pot && !x.slot).sort((a, b) => a.id < b.id ? -1 : 1).map(x => ({ id: x.id, name: x.name }));
+}
+function setState(s, keepWheel) {
+  state = s;
+  if (!keepWheel) { wheelNames = s.pot ? potNames(s, s.pot) : []; drawWheel(); }
+  renderHeader(); renderTeams();
+}
+function renderHeader() {
+  const s = state, i = s.pots.indexOf(s.pot) + 1;
+  $('round').textContent = s.pot ? 'סיבוב ' + i + ' מתוך ' + s.pots.length : '🎉 ההגרלה הסתיימה';
+  $('progress').innerHTML = 'הוגרלו <b>' + s.drawn + '</b> מתוך <b>' + s.total + '</b>';
+  $('bSpin').disabled = $('bPot').disabled = !s.pot || busy;
+  $('bUndo').disabled = !s.drawn || busy;
+}
+function renderTeams() {
+  const n = state.slots.length, cols = n <= 6 ? 2 : n <= 12 ? 3 : n <= 16 ? 4 : 5;
+  const rows = Math.ceil(n / cols);
+  const box = $('teams');
+  box.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+  box.style.gridTemplateRows = 'repeat(' + rows + ', minmax(0, 1fr))';
+  box.style.setProperty('--tfs', Math.min(2.6, 12 / rows) + 'vh');
+  box.style.setProperty('--mfs', Math.min(2.2, 9.5 / rows) + 'vh');
+  const size = Math.max(5, ...state.slots.map(t => state.students.filter(x => x.slot === t.n).length));
+  box.innerHTML = state.slots.map(t => {
+    const ms = state.students.filter(x => x.slot === t.n).sort((a, b) => a.drawOrder - b.drawOrder);
+    const lines = [];
+    for (let i = 0; i < size; i++) {
+      const m = ms[i];
+      lines.push(m ? `<div class="m${fresh[m.id] ? ' new' : ''}">${esc(m.name)} <small>${esc(m.class)}</small></div>`
+                   : '<div class="m empty">·</div>');
+    }
+    return `<div class="team" id="team${t.n}" style="--h:${t.hue}"><div class="th"><span class="ic">${t.icon}</span><span class="tn">${esc(t.name)}</span></div>${lines.join('')}</div>`;
+  }).join('');
+  fresh = {};
+}
+
+// ---------- the wheel ----------
+const cv = $('wheel'), cx = cv.getContext('2d');
+function drawWheel() {
+  const W = cv.width, r = W / 2 - 10, n = wheelNames.length;
+  cx.clearRect(0, 0, W, W);
+  cx.save(); cx.translate(W / 2, W / 2);
+  if (!n) {
+    cx.beginPath(); cx.arc(0, 0, r, 0, Math.PI * 2); cx.fillStyle = '#1a1640'; cx.fill();
+    cx.lineWidth = 8; cx.strokeStyle = '#ffd23f'; cx.stroke(); cx.restore(); return;
+  }
+  cx.rotate(angle);
+  const seg = Math.PI * 2 / n;
+  const fs = Math.max(16, Math.min(40, 520 / n + 10));
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + i * seg;           // segment 0 starts at the top (the pointer)
+    cx.beginPath(); cx.moveTo(0, 0); cx.arc(0, 0, r, a0, a0 + seg); cx.closePath();
+    cx.fillStyle = `hsl(${Math.round(i * 360 / n)} 75% ${i % 2 ? 50 : 42}%)`; cx.fill();
+    cx.lineWidth = 3; cx.strokeStyle = '#0d0b1f'; cx.stroke();
+    cx.save(); cx.rotate(a0 + seg / 2);
+    // keep the names readable: on the left half of the wheel, turn the text around
+    const mid = ((a0 + seg / 2 + angle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    const flip = mid > Math.PI / 2 && mid < Math.PI * 1.5;
+    if (flip) cx.rotate(Math.PI);
+    cx.textAlign = flip ? 'left' : 'right'; cx.textBaseline = 'middle'; cx.direction = 'rtl';
+    cx.fillStyle = '#fff'; cx.font = `700 ${fs}px Rubik, Arial`;
+    cx.shadowColor = '#000a'; cx.shadowBlur = 6;
+    let t = wheelNames[i].name;
+    while (cx.measureText(t).width > r * 0.72 && t.length > 3) t = t.slice(0, -1);
+    if (t !== wheelNames[i].name) t += '…';
+    cx.fillText(t, flip ? -(r - 24) : r - 24, 0);
+    cx.restore();
+  }
+  cx.restore();
+  cx.beginPath(); cx.arc(W / 2, W / 2, r, 0, Math.PI * 2); cx.lineWidth = 10; cx.strokeStyle = '#ffd23f'; cx.stroke();
+}
+
+// Spins so that segment `idx` stops under the pointer. Ticks as segments pass.
+function spinTo(idx, ms) {
+  const n = wheelNames.length, seg = Math.PI * 2 / n;
+  // The center of segment idx is at -PI/2 + (idx+.5)*seg + angle; it must end at -PI/2 (the top).
+  const jitter = (Math.random() - 0.5) * seg * 0.6;
+  let target = -((idx + 0.5) * seg) + jitter;
+  const turns = 6 + Math.floor(Math.random() * 3);
+  target -= Math.PI * 2 * turns;
+  while (target > angle - Math.PI * 2 * turns) target -= Math.PI * 2;
+  const start = angle, t0 = performance.now();
+  let lastSeg = Math.floor(-start / seg);
+  return new Promise(done => {
+    function frame(now) {
+      const p = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - p, 4);
+      angle = start + (target - start) * e;
+      drawWheel();
+      const s = Math.floor(-angle / seg);
+      if (s !== lastSeg) { lastSeg = s; tick(); }
+      if (p < 1) requestAnimationFrame(frame); else done();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+// ---------- the draw ----------
+async function spin() {
+  if (busy || !state || !state.pot) return;
+  busy = true; renderHeader();
+  const roundBefore = state.pot;
+  try {
+    const r = await call('drawNext', code);
+    const ev = r.event;
+    if (!ev) { setState(r.state); return; }
+    wheelNames = ev.wheel.slice().sort((a, b) => a.id < b.id ? -1 : 1);
+    const idx = wheelNames.findIndex(w => w.id === ev.id);
+    $('result').className = ''; $('result').innerHTML = '<div id="hint">🥁 …</div>';
+    if (wheelNames.length > 1) await spinTo(idx, 4800); else { drawWheel(); await sleep(400); }
+    showWinner(ev);
+    fanfare(); confetti(70);
+    await sleep(900);
+    await showSkips(ev.skipped);
+    await landIn(ev);
+    fresh[ev.id] = true;
+    setState(r.state, true);
+    wheelNames = wheelNames.filter(w => w.id !== ev.id);
+    await sleep(600);
+    angle = 0;
+    if (r.state.pot && r.state.pot === roundBefore) drawWheel();
+    else await nextRound(r.state);
+  } catch (e) { toast('שגיאה: ' + e.message); }
+  finally { busy = false; if (state) renderHeader(); }
+}
+
+function showWinner(ev) {
+  const t = state.slots.find(s => s.n === ev.slot);
+  $('result').className = 'pop';
+  $('result').innerHTML = `<div class="who">${esc(ev.name)}</div><div class="cls">${esc(ev.class)}</div>
+    <div class="to">← ${t.icon} ${esc(t.name)}</div>`;
+}
+async function showSkips(skipped) {
+  for (const s of skipped || []) {
+    const el = $('team' + s.slot); if (!el) continue;
+    el.classList.add('skip');
+    el.insertAdjacentHTML('beforeend', `<div class="why">⚠ ${esc(s.why)} · לקבוצה הבאה</div>`);
+    buzz();
+    await sleep(skipped.length > 3 ? 500 : 900);
+    el.classList.remove('skip'); el.querySelector('.why')?.remove();
+  }
+}
+async function landIn(ev) {
+  const el = $('team' + ev.slot); if (!el) return;
+  el.classList.add('win');
+  await sleep(700);
+}
+
+// The rest of the round: fast, no wheel.
+async function drawRound() {
+  if (busy || !state || !state.pot) return;
+  busy = true; renderHeader();
+  try {
+    const r = await call('drawPot', code);
+    for (const ev of r.events) {
+      showWinner(ev);
+      for (const s of ev.skipped) { const el = $('team' + s.slot); if (el) { el.classList.add('skip'); setTimeout(() => el.classList.remove('skip'), 300); } }
+      const el = $('team' + ev.slot);
+      if (el) el.classList.add('win');
+      // put the name into its card now (the full state comes at the end)
+      state.students.find(x => x.id === ev.id).slot = ev.slot;
+      state.students.find(x => x.id === ev.id).drawOrder = 1e9;
+      wheelNames = wheelNames.filter(w => w.id !== ev.id); drawWheel();
+      fresh[ev.id] = true; renderTeams();
+      $('team' + ev.slot)?.classList.add('win');
+      tick();
+      await sleep(550);
+    }
+    fanfare(); confetti(60);
+    setState(r.state, true);
+    await sleep(500);
+    await nextRound(r.state);
+  } catch (e) { toast('שגיאה: ' + e.message); }
+  finally { busy = false; if (state) renderHeader(); }
+}
+
+async function nextRound(s) {
+  if (!s.pot) {
+    wheelNames = []; drawWheel();
+    $('result').className = 'pop';
+    $('result').innerHTML = '<div class="who">🎉 כל הצוותים מוכנים!</div>';
+    await banner('🎉 יש לנו ' + s.slots.length + ' צוותים!', 'מחפשים את השולחן של הקבוצה שלכם');
+    confetti(250);
+    return;
+  }
+  const i = s.pots.indexOf(s.pot) + 1;
+  await banner('סיבוב ' + i, 'עוד ' + s.students.filter(x => x.pot === s.pot && !x.slot).length + ' שמות בגלגל');
+  wheelNames = potNames(s, s.pot); angle = 0; drawWheel();
+  $('result').className = ''; $('result').innerHTML = '<div id="hint">לחצו על הגלגל או על רווח</div>';
+}
+async function banner(text, small) {
+  $('bannerText').innerHTML = esc(text) + (small ? '<small>' + esc(small) + '</small>' : '');
+  $('banner').classList.add('on');
+  fanfare();
+  await sleep(2200);
+  $('banner').classList.remove('on');
+}
+
+async function undo() {
+  if (busy || !state || !state.drawn) return;
+  busy = true;
+  try {
+    const r = await call('drawUndo', code);
+    angle = 0; setState(r.state);
+    $('result').className = ''; $('result').innerHTML = '<div id="hint">בוטל: ' + esc(r.undone) + '</div>';
+    toast('↶ בוטל: ' + r.undone);
+  } catch (e) { toast('שגיאה: ' + e.message); }
+  finally { busy = false; renderHeader(); }
+}
+
+// ---------- sound (no files: tiny generated beeps) ----------
+let ac = null;
+function audio() { if (!ac) try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} return ac; }
+function beep(freq, dur, when, type, vol) {
+  if (!sound || !audio()) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (when || 0);
+  o.type = type || 'square'; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol || 0.06, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+function tick() { beep(1400, 0.03, 0, 'square', 0.04); }
+function buzz() { beep(140, 0.25, 0, 'sawtooth', 0.08); }
+function fanfare() { [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, i * 0.11, 'triangle', 0.1)); }
+function toggleSound() { sound = !sound; $('bSound').textContent = (sound ? '🔊' : '🔇') + ' (M)'; }
+
+// ---------- confetti ----------
+const cc = $('confetti'), cctx = cc.getContext('2d');
+let bits = [], raf = 0;
+function confetti(n) {
+  cc.width = innerWidth; cc.height = innerHeight;
+  for (let i = 0; i < n; i++) bits.push({ x: innerWidth * (0.2 + Math.random() * 0.6), y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 16,
+    vy: -Math.random() * 16 - 4, s: 6 + Math.random() * 8, h: Math.random() * 360, r: Math.random() * 6, life: 120 + Math.random() * 60 });
+  if (!raf) raf = requestAnimationFrame(stepConfetti);
+}
+function stepConfetti() {
+  cctx.clearRect(0, 0, cc.width, cc.height);
+  bits = bits.filter(b => b.life-- > 0 && b.y < cc.height + 20);
+  for (const b of bits) {
+    b.vy += 0.45; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += 0.15;
+    cctx.save(); cctx.translate(b.x, b.y); cctx.rotate(b.r);
+    cctx.fillStyle = `hsl(${b.h} 90% 60%)`; cctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); cctx.restore();
+  }
+  raf = bits.length ? requestAnimationFrame(stepConfetti) : 0;
+  if (!raf) cctx.clearRect(0, 0, cc.width, cc.height);
+}
+
+function fullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+
+addEventListener('keydown', e => {
+  if ($('login').style.display !== 'none') return;
+  const k = (e.code || '').replace('Key', '').toLowerCase();   // by key position: works with a Hebrew keyboard too
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); spin(); }
+  else if (k === 'p') drawRound();
+  else if (k === 'z') undo();
+  else if (k === 'm') toggleSound();
+  else if (k === 'f') fullscreen();
+});
+addEventListener('resize', () => { if (state) renderTeams(); });
+
+drawWheel();
+let saved = '';
+try { saved = localStorage.getItem(KEY) || ''; } catch (e) {}
+if (saved) { $('codeInput').value = saved; login(); }
+</script>
+</body>
+</html>

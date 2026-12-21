@@ -34,6 +34,7 @@ function doGet(e) {
   else if (p.page === 'team') out = page_('team', 'אזור הצוותים');
   else if (p.page === 'admin') out = page_('admin', 'עמוד המורה');
   else if (p.page === 'show') out = page_('show', 'יום מדעי המחשב');
+  else if (p.page === 'draw') out = page_('draw', 'הגרלת הצוותים');
   else if (p.page === 'guide-game') out = page_('guide-game', 'איך בונים משחק לארקייד');
   else if (p.page === 'guide-questions') out = page_('guide-questions', 'איך כותבים שאלה לחדר הבריחה');
   else if (p.page === 'learn-codes') out = page_('learn-codes', 'לומדים צפנים');

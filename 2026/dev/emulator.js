@@ -37,9 +37,12 @@ class Sheet {
     return { getValues: () => (this.rows.length ? this.rows : [['']]).map(r => {
       const c = r.slice(); while (c.length < w) c.push(''); return c; }) };
   }
-  getRange(a, b) {
+  getRange(a, b, nr, nc) {
     if (typeof a === 'string') return { setNumberFormat() { return this; } };
-    return { setValue: v => { const r = this.rows[a - 1]; while (r.length < b) r.push(''); r[b - 1] = storeValue(v); },
+    const put = (ri, ci, v) => { while (this.rows.length < ri) this.rows.push([]); const r = this.rows[ri - 1];
+                                 while (r.length < ci) r.push(''); r[ci - 1] = storeValue(v); };
+    return { setValue: v => put(a, b, v),
+             setValues: vals => { vals.forEach((row, i) => row.forEach((v, j) => put(a + i, b + j, v))); },
              setNumberFormat() { return this; } };
   }
 }

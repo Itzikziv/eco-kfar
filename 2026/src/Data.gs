@@ -18,6 +18,7 @@
  *   Questions the escape-race questions the teams write (with answers: TEACHER ONLY)
  *   Rooms     each team's room in the race: 4 question ids
  *   RaceLog   every answer and every hint in the race
+ *   Students  the students for the live team draw: level and tag (TEACHER ONLY), pot, drawn slot
  *
  * SPEED: Apps Script runs at most 30 requests at the same time for the
  * account that deploys it. So pages and lobbies never read the sheet
@@ -30,6 +31,7 @@ const SHEET_HEADERS = {
               'hint1', 'hint2', 'hint3', 'solution', 'status', 'updated', 'answerType', 'numbers'],
   Rooms:    ['team', 'q1', 'q2', 'q3', 'q4', 'built'],
   RaceLog:  ['time', 'team', 'question', 'kind', 'value', 'correct', 'code'],
+  Students: ['id', 'name', 'grade', 'class', 'gender', 'level', 'tag', 'pot', 'slot', 'drawOrder'],
   Items:    ['id', 'type', 'team', 'title', 'icon', 'description', 'lowerIsBetter',
              'fileId', 'version', 'updated', 'status', 'aiLog', 'story', 'credits'],
   Answers:  ['room', 'answer', 'fragment'],
@@ -165,7 +167,7 @@ function uncache_(...keys) {
 }
 
 function clearAllCache_() {
-  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape', 'questions', 'race');
+  uncache_('settings', 'teams', 'items', 'answers', 'arcade', 'escape', 'questions', 'race', 'students');
 }
 
 // Big texts (uploaded HTML files) are cached in pieces: one cache value is limited to 100KB.

@@ -136,6 +136,17 @@
   .answer { display:flex; align-items:center; gap:8px; }
   .frag { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--dark); color:#fff; font-weight:900; }
   .empty { padding:40px; text-align:center; color:var(--dim); }
+  .pots { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
+  .pot { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
+  .pot h3 { margin:0; padding:10px 14px; font-size:15px; background:#fafbfe; border-bottom:1px solid var(--soft); display:flex; justify-content:space-between; }
+  .st { display:grid; grid-template-columns:1fr auto auto auto; gap:6px; align-items:center; padding:5px 10px; border-top:1px solid var(--soft); font-size:13px; }
+  .st:first-of-type { border-top:none; }
+  .st .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st .nm small { color:var(--dim); }
+  .st select { font-size:12px; padding:2px 4px; border-radius:6px; }
+  .st .slot { font-size:12px; color:var(--dim); white-space:nowrap; }
+  .st .x { border:none; background:none; color:#c2c0d8; cursor:pointer; padding:0 2px; }
+  .st .x:hover { color:var(--red); }
   .note { background:var(--gold2); color:#7a5212; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:14px; }
 
   /* ---------- questions ---------- */
@@ -232,6 +243,7 @@
 
     <div class="tabs" id="tabs">
       <button class="tab" data-tab="settings">⚙️ הגדרות</button>
+      <button class="tab" data-tab="students">🎰 תלמידים והגרלה <span class="n" id="nStudents">·</span></button>
       <button class="tab" data-tab="teams">👥 צוותים <span class="n" id="nTeams">0</span></button>
       <button class="tab" data-tab="games">🎮 משחקים <span class="n" id="nGames">0</span></button>
       <button class="tab" data-tab="questions">🔐 שאלות <span class="n" id="nQuestions">0</span></button>
@@ -297,6 +309,34 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- STUDENTS AND THE DRAW -->
+    <section class="pane" id="pane-students">
+      <div class="toolbar">
+        <div id="stSummary" class="dim"></div>
+        <div class="grow"></div>
+        <button class="btn" id="stDrawLink" onclick="openDraw()">🎰 מסך ההגרלה</button>
+        <button class="btn ghost" onclick="$('stImport').classList.toggle('on')">📋 הדבקת תלמידים</button>
+        <button class="btn ghost" onclick="demoStudents()">🧪 100 תלמידים לדוגמה</button>
+        <button class="btn ghost" onclick="stAct('adminComputePots')">🔀 חלוקה מחדש לסירים</button>
+        <button class="btn ghost" onclick="drawToTeams()">✔ יצירת צוותים מההגרלה</button>
+        <button class="btn danger" onclick="drawResetAsk()">↺ איפוס ההגרלה</button>
+      </div>
+      <div class="note">
+        🔒 <b>הרמה והתגית נשארות כאן בלבד.</b> מסך ההגרלה מציג רק שמות וכיתות, וסדר הסיבובים מעורבב, כך שאי אפשר לנחש מי "חזק".
+        כל צוות מקבל תלמיד/ה אחד/ת מכל סיר, ולכן הצוותים מאוזנים. בהגרלה: הכיתות מתפזרות (אין שניים מאותה כיתה, אלא אם הכיתה גדולה ממספר הצוותים), עד 3 מאותה שכבה, עד 4 מאותו מין.
+      </div>
+      <div class="panel" id="stImport">
+        <b>הדבקת תלמידים</b> (מחליף את הרשימה הקיימת)
+        <div class="dim">תלמיד/ה בכל שורה, אפשר להעתיק עמודות ישר מגיליון:
+          <span class="ltr">שם | שכבה | כיתה | מין | רמה | תגית</span><br>
+          שכבה: י / יא / יב · מין: ב / נ · רמה: 1 (צריך חיזוק) עד 3 (חזק) · תגית: מתכנת / יצירתי / מוביל (לא חובה)</div>
+        <textarea id="stText" placeholder="נועה כהן | יא | יא2 | נ | 3 | מתכנת&#10;איתי לוי | י | י1 | ב | 2 |"></textarea>
+        <button class="btn" onclick="importStudents()">שמירה</button>
+        <button class="btn ghost" onclick="$('stImport').classList.remove('on')">ביטול</button>
+      </div>
+      <div class="pots" id="stPots"></div>
     </section>
 
     <!-- TEAMS -->
@@ -430,6 +470,7 @@ function login() {
     $('dash').style.display = '';
     render(d);
     loadLogos();
+    if (curTab === 'students') loadStudents();
   });
 }
 function logout() {
@@ -444,11 +485,14 @@ function loadLogos() {
 }
 
 // ---------- tabs ----------
+let curTab = 'settings';
 function showTab(name) {
   if (!$('pane-' + name)) name = 'settings';
+  curTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name));
   try { sessionStorage.setItem('csday.adminTab', name); } catch (e) {}
+  if (name === 'students' && code) loadStudents();
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.tab));
 
@@ -457,7 +501,7 @@ function render(d) {
   data = d;
   const s = d.settings, b = d.baseUrl;
   $('nav').innerHTML = [['🏠 דף הבית', b], ['🎮 ארקייד', b + '?page=arcade'], ['🔐 חדרים', b + '?page=escape'],
-                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['📖 הוראות משחק', b + '?page=guide-game'], ['📖 הוראות שאלות', b + '?page=guide-questions'], ['🔐 לומדים צפנים', b + '?page=learn-codes']]
+                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['🎰 הגרלה', b + '?page=draw'], ['📖 הוראות משחק', b + '?page=guide-game'], ['📖 הוראות שאלות', b + '?page=guide-questions'], ['🔐 לומדים צפנים', b + '?page=learn-codes']]
     .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join('');
 
   const chip = (cls, text) => `<span class="chip ${cls}"><i></i>${text}</span>`;
@@ -853,6 +897,55 @@ window.addEventListener('afterprint', () => {
   document.body.classList.remove('print-one');
   if (titleBeforePrint) { document.title = titleBeforePrint; titleBeforePrint = ''; }
 });
+
+// ---------- students and the draw ----------
+let stData = null;
+function stRun(fn, ...args) { return run(fn, ...args).then(d => { renderStudents(d); return d; }); }
+function stAct(fn, ...args) { return stRun(fn, ...args).then(() => toast('נשמר ✔')); }
+function loadStudents() { if (code) stRun('adminGetStudents'); }
+function renderStudents(d) {
+  stData = d;
+  const list = d.students, n = list.length;
+  $('nStudents').textContent = n;
+  const teams = d.slots.length;
+  $('stSummary').innerHTML = n ? `<b>${n}</b> תלמידים · <b>${teams}</b> צוותים של עד ${d.teamSize} · הוגרלו <b>${d.drawn}</b> מתוך ${n}`
+                               : 'אין עדיין תלמידים: הדביקו רשימה או צרו 100 לדוגמה כדי לנסות את ההגרלה.';
+  const slotName = k => { const t = d.slots.find(x => x.n === k); return t ? t.icon + ' ' + t.name : ''; };
+  const pots = [...new Set(list.map(x => x.pot))].sort((a, b) => a - b);
+  const lv = s => `<select title="רמה" onchange="stAct('adminUpdateStudent','${s.id}','level',this.value)">
+      ${[3, 2, 1].map(l => `<option value="${l}"${s.level === l ? ' selected' : ''}>${'★'.repeat(l)}</option>`).join('')}</select>`;
+  const tg = s => `<select title="תגית" onchange="stAct('adminUpdateStudent','${s.id}','tag',this.value)">
+      <option value="">–</option>${Object.entries(d.tags).map(([k, v]) => `<option value="${k}"${s.tag === k ? ' selected' : ''}>${v}</option>`).join('')}</select>`;
+  const avg = a => a.length ? (a.reduce((x, s) => x + s.level, 0) / a.length).toFixed(1) : '–';
+  $('stPots').innerHTML = pots.map(p => {
+    const inPot = list.filter(s => s.pot === p).sort((a, b) => b.level - a.level || (a.name < b.name ? -1 : 1));
+    return `<div class="pot"><h3><span>סיר ${p} · ${inPot.length} תלמידים</span><span class="dim">רמה ממוצעת ${avg(inPot)}</span></h3>
+      ${inPot.map(s => `<div class="st"><span class="nm">${s.gender === 'נ' ? '👧' : s.gender === 'ב' ? '👦' : ''} ${esc(s.name)} <small>${esc(s.class)}</small>
+        ${s.slot ? `<span class="slot">→ ${slotName(s.slot)}</span>` : ''}</span>${lv(s)}${tg(s)}
+        <button class="x" title="מחיקה" onclick="deleteStudent('${s.id}')">✕</button></div>`).join('')}</div>`;
+  }).join('');
+}
+function openDraw() { window.open(data.baseUrl + '?page=draw', '_blank'); }
+function demoStudents() {
+  if (stData && stData.students.length && !confirm('ליצור 100 תלמידים לדוגמה? הרשימה הקיימת תוחלף.')) return;
+  stAct('adminDemoStudents', 100);
+}
+function importStudents() {
+  if (stData && stData.students.length && !confirm('להחליף את רשימת התלמידים הקיימת?')) return;
+  stRun('adminImportStudents', $('stText').value).then(() => { $('stImport').classList.remove('on'); toast('נשמר ✔'); });
+}
+function deleteStudent(id) {
+  const s = stData.students.find(x => x.id === id);
+  if (confirm('למחוק את ' + s.name + ' מהרשימה?')) stAct('adminDeleteStudent', id);
+}
+function drawResetAsk() {
+  if (confirm('לאפס את ההגרלה? כל התלמידים יחזרו לגלגל. הצוותים שכבר נוצרו לא נמחקים.')) stAct('drawReset');
+}
+function drawToTeams() {
+  if (!stData || stData.drawn < stData.students.length) { toast('ההגרלה עוד לא נגמרה'); return; }
+  if (!confirm('ליצור ' + stData.slots.length + ' צוותים מההגרלה? צוות עם אותו שם יקבל את החברים החדשים.')) return;
+  act('adminDrawToTeams').then(() => showTab('teams'));
+}
 
 // ---------- start ----------
 let startTab = 'settings';
