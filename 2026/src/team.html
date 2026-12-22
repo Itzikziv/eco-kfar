@@ -5,157 +5,160 @@
 <meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0d0b1f; --card:#1a1640; --neon:#ff3cac; --cyan:#2bd2ff; --green:#33ff66; --gold:#ffd23f;
-          --red:#ff5c7a; --text:#f2f0ff; --dim:#9a94c9; }
+  /* Calm, like the teacher page: white and grays, dark text, ONE accent. Green/red/amber only for messages. */
+  :root { --bg:#f6f7f9; --card:#fff; --soft:#f3f4f6; --line:#e3e5ea; --line2:#d0d4dc; --accent:#2f5fd0; --accent2:#e9effc;
+          --neon:#2f5fd0; --cyan:#2f5fd0; --green:#1a7f37; --gold:#9a6700; --red:#c4302b; --text:#1f2328; --dim:#656d76; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; padding:16px; line-height:1.5; }
   .wrap { max-width:1000px; margin:0 auto; }
-  h1 { font-size:clamp(28px,6vw,44px); margin:4px 0 2px; color:var(--cyan); text-shadow:0 0 10px var(--cyan); }
+  h1 { font-size:clamp(26px,5vw,34px); margin:4px 0 2px; color:var(--text); }
   h2 { margin:0 0 6px; font-size:24px; }
   .dim { color:var(--dim); }
-  .homeBtn { display:inline-block; margin-bottom:8px; text-decoration:none; font-weight:700; font-size:16px; padding:6px 12px;
-             border-radius:10px; border:2px solid currentColor; color:var(--cyan); }
-  .panel { background:var(--card); border-radius:14px; padding:18px; margin:14px 0; }
+  .homeBtn { display:inline-block; margin-bottom:8px; text-decoration:none; font-weight:500; font-size:15px; padding:6px 12px;
+             border-radius:8px; border:1px solid var(--line2); color:var(--text); background:#fff; }
+  .homeBtn:hover { background:var(--soft); }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin:14px 0; }
   .cards { display:block; }
   .cards > .card { display:none; }
   .cards > .card.on { display:block; }
   .topRow { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
   .topRow .homeBtn { margin:0; line-height:1.5; }
-  .topBtn { background:transparent; cursor:pointer; font-family:inherit; color:var(--dim); border-color:#4a4380; }
+  .topBtn { cursor:pointer; font-family:inherit; color:var(--text); }
   .hero { padding:16px 18px; }
   .heroTop { display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
-  .heroLogo { width:84px; height:84px; flex:none; border-radius:18px; background:#0d0b1f; border:1px solid #2f2a5c;
+  .heroLogo { width:84px; height:84px; flex:none; border-radius:18px; background:var(--soft); border:1px solid var(--line);
               display:grid; place-items:center; overflow:hidden; }
   .heroLogo img { width:100%; height:100%; object-fit:contain; }
-  .heroLogo span { font-size:34px; font-weight:900; color:var(--cyan); }
+  .heroLogo span { font-size:32px; font-weight:700; color:#9aa1ab; }
   .heroWho { flex:1; min-width:180px; }
-  .heroName { font-size:30px; font-weight:900; line-height:1.15; }
+  .heroName { font-size:26px; font-weight:700; line-height:1.15; }
   .heroMembers { color:var(--dim); margin-top:4px; }
   .heroPhoto { height:84px; max-width:150px; object-fit:cover; border-radius:14px; }
-  .editPanel { background:#0d0b1f; border-radius:12px; padding:12px 14px; margin-top:14px; }
+  .editPanel { background:var(--soft); border-radius:12px; padding:12px 14px; margin-top:14px; }
   .editRow { display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:6px 0; }
   .statusCards { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
   @media (max-width:700px) { .statusCards { grid-template-columns:1fr; } }
-  .scard { background:#0d0b1f; border-radius:12px; padding:12px 14px; border:1px solid #2f2a5c; border-top:3px solid var(--dim); }
-  .scard.game { border-top-color:var(--neon); } .scard.room { border-top-color:var(--green); }
-  .scard .h { font-weight:900; font-size:18px; }
+  .scard { background:var(--soft); border-radius:10px; padding:12px 14px; border:1px solid var(--line); }
+  .scard .h { font-weight:700; font-size:16px; }
   .scard .sub { color:var(--dim); font-size:14px; margin-top:2px; }
-  .scard a.go { display:inline-block; margin-top:8px; color:#000; background:var(--green); padding:5px 12px; border-radius:8px; text-decoration:none; font-weight:700; }
-  .logoBox { width:72px; height:72px; flex:none; border-radius:14px; background:#0d0b1f; border:2px dashed #4a4380; cursor:pointer;
+  .scard a.go { display:inline-block; margin-top:8px; color:#fff; background:var(--accent); padding:5px 12px; border-radius:8px; text-decoration:none; font-weight:700; }
+  .logoBox { width:72px; height:72px; flex:none; border-radius:14px; background:var(--soft); border:2px dashed var(--line2); cursor:pointer;
              display:grid; place-items:center; overflow:hidden; margin:0; }
   .logoBox:hover { border-color:var(--cyan); }
   .logoBox img { width:100%; height:100%; object-fit:contain; }
   .logoBox span { font-size:26px; text-align:center; line-height:1; }
   .logoBox small { display:block; font-size:12px; color:var(--dim); margin-top:4px; }
-  button.link { background:none; border:none; padding:0; margin:0; color:var(--cyan); font-size:inherit; font-weight:400;
-                text-decoration:underline; cursor:pointer; }
-  .tabs { display:flex; gap:6px; margin:18px 0 0; border-bottom:2px solid #2f2a5c; }
-  .tab { background:none; border:none; border-bottom:3px solid transparent; margin:0 0 -2px; padding:12px 18px; border-radius:0;
-         color:var(--dim); font-size:18px; font-weight:700; cursor:pointer; }
+  button.link { background:none; border:none; padding:0; margin:0; color:var(--accent); font-size:inherit; font-weight:400;
+                cursor:pointer; }
+  button.link:hover { text-decoration:underline; }
+  a { color:var(--accent); }
+  .tabs { display:flex; gap:2px; margin:18px 0 0; border-bottom:1px solid var(--line); }
+  .tab { background:none; border:none; border-bottom:2px solid transparent; margin:0 0 -1px; padding:12px 18px; border-radius:0;
+         color:var(--dim); font-size:17px; font-weight:400; cursor:pointer; }
+  .tab:hover { color:var(--text); }
   .tab small { font-weight:400; font-size:13px; color:var(--dim); margin-inline-start:6px; }
-  .tab.on[data-tab=game] { color:var(--neon); border-bottom-color:var(--neon); }
-  .tab.on[data-tab=questions] { color:var(--green); border-bottom-color:var(--green); }
+  .tab.on { color:var(--text); font-weight:700; border-bottom-color:var(--accent); }
   .cards > .card { border-top-left-radius:0; border-top-right-radius:0; border-top:none; }
   .cards > .card > h2 { display:none; }             /* the tab says it */
   .gameSecs { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
   .gameSecs .sec { margin-top:12px; }
   @media (max-width:800px) { .gameSecs { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:2px solid var(--cyan); border-radius:14px; padding:16px; }
-  .card.room { border-color:var(--green); }
-  .card.room h2 { color:var(--green); }
-  .card.game h2 { color:var(--neon); }
-  .tag { font-size:13px; font-weight:700; padding:2px 8px; border-radius:10px; background:#0006; margin-inline-start:6px; vertical-align:middle; }
-  label { display:block; margin-top:10px; font-weight:700; font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .tag { font-size:13px; font-weight:400; color:var(--dim); margin-inline-start:6px; vertical-align:middle; }
+  label { display:block; margin-top:10px; font-weight:500; font-size:15px; }
   label small { font-weight:400; color:var(--dim); }
   input[type=text], input[type=password], textarea { font:inherit; font-size:16px; width:100%; padding:8px 10px; border-radius:8px;
-    border:1px solid #4a4380; background:#0d0b1f; color:var(--text); }
+    border:1px solid var(--line2); background:#fff; color:var(--text); }
+  input:focus, textarea:focus { outline:2px solid var(--accent2); border-color:var(--accent); }
   textarea { min-height:90px; resize:vertical; }
   input[type=file] { font:inherit; color:var(--dim); margin-top:4px; }
   .ltr { direction:ltr; unicode-bidi:isolate; }
-  button, .btn { font:inherit; font-size:17px; font-weight:700; border:none; border-radius:9px; padding:9px 18px; cursor:pointer;
-                 background:var(--cyan); color:#000; text-decoration:none; display:inline-block; margin-top:12px; }
-  .btn.alt { background:transparent; color:var(--cyan); border:2px solid var(--cyan); }
+  button, .btn { font:inherit; font-size:16px; font-weight:500; border:1px solid var(--accent); border-radius:8px; padding:8px 16px; cursor:pointer;
+                 background:var(--accent); color:#fff; text-decoration:none; display:inline-block; margin-top:12px; }
+  button:hover, .btn:hover { filter:brightness(1.07); }
+  .btn.alt { background:#fff; color:var(--text); border:1px solid var(--line2); }
+  .btn.alt:hover { background:var(--soft); filter:none; }
   button:disabled { opacity:.5; cursor:wait; }
-  .status { background:#0d0b1f; border-radius:8px; padding:8px 10px; margin:8px 0; font-size:15px; }
+  .status { background:var(--soft); border-radius:8px; padding:8px 10px; margin:8px 0; font-size:15px; }
   .msg { margin-top:10px; min-height:22px; font-weight:700; }
   .ok { color:var(--green); } .bad { color:var(--red); } .warn { color:var(--gold); }
   #codeInput { font-size:24px; letter-spacing:4px; text-transform:uppercase; max-width:240px; text-align:center; direction:ltr; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  .notice { border-inline-start:4px solid var(--gold); padding:6px 12px; background:#0d0b1f; border-radius:6px; margin:6px 0; }
+  .notice { border:1px solid var(--line); padding:8px 12px; background:var(--soft); border-radius:8px; margin:6px 0; }
   .downloads a { color:var(--cyan); }
-  .sec { background:#0d0b1f; border-radius:10px; padding:4px 12px 12px; margin-top:12px; }
-  .sec > summary { cursor:pointer; font-weight:700; font-size:17px; padding:8px 0 4px; color:var(--text); }
-  .sec[open] > summary { color:var(--cyan); }
-  .status .title { font-size:22px; font-weight:900; }
+  .sec { background:#fff; border:1px solid var(--line); border-radius:10px; padding:4px 12px 12px; margin-top:12px; }
+  .sec > summary { cursor:pointer; font-weight:700; font-size:16px; padding:8px 0 4px; color:var(--text); }
+  .status .title { font-size:20px; font-weight:700; }
   .status .line { color:var(--dim); font-size:14px; }
-  .dirty { box-shadow:0 0 0 3px var(--gold); }
+  .dirty { box-shadow:0 0 0 2px #d4a72c; }
   .card.new .keep, .card.new button[id$="Save"] { display:none; }
   .card.wide { grid-column:1 / -1; }
   .btn.small, button.small { font-size:14px; padding:5px 12px; margin-top:0; }
   .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
-  .chips button { margin:0; background:#0d0b1f; color:var(--text); border:2px solid #4a4380; font-size:15px; padding:7px 12px; }
-  .chips button.on { border-color:var(--green); background:#10240f; color:var(--green); }
+  .chips button { margin:0; background:#fff; color:var(--text); border:1px solid var(--line2); font-size:15px; padding:7px 12px; }
+  .chips button:hover { background:var(--soft); filter:none; }
+  .chips button.on { border-color:var(--accent); background:var(--accent2); color:var(--text); }
   .chips button small { display:block; font-weight:400; font-size:12px; color:var(--dim); }
   .codeArea { font-family:"Courier New", monospace; direction:ltr; text-align:left; min-height:120px; font-size:14px; }
   .qBuckets { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
-  .qBuckets span { font-size:13px; padding:4px 10px; border-radius:12px; background:#0d0b1f; border:1px solid #4a4380; }
-  .qItem { display:flex; gap:12px; align-items:center; background:#0d0b1f; border-radius:10px; padding:10px 12px; margin:8px 0; flex-wrap:wrap; }
+  .qBuckets span { font-size:13px; padding:4px 10px; border-radius:8px; background:#fff; border:1px solid var(--line2); }
+  .qItem { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; flex-wrap:wrap; }
   .qItem .t { font-weight:700; flex:1; min-width:160px; }
   .qItem .m { color:var(--dim); font-size:13px; }
   /* how a question looks to the solvers (the same look as in the race) */
-  .qview { background:#0d0b1f; border:2px solid var(--green); border-radius:14px; padding:16px; margin-top:8px; }
+  .qview { background:#fff; border:1px solid var(--line2); border-radius:10px; padding:16px; margin-top:8px; }
   .qview .qhead { display:flex; gap:10px; align-items:center; color:var(--dim); font-size:14px; }
-  .qview .qtitle { font-size:22px; font-weight:900; margin:6px 0; color:var(--green); }
+  .qview .qtitle { font-size:21px; font-weight:700; margin:6px 0; color:var(--text); }
   .qview .qtext { white-space:pre-wrap; font-size:17px; line-height:1.6; }
-  .qview pre { background:#06050f; border:1px solid #2f2a5c; border-radius:10px; padding:12px; direction:ltr; text-align:left;
+  .qview pre { background:#f6f8fa; border:1px solid var(--line); border-radius:10px; padding:12px; direction:ltr; text-align:left;
                font-family:"Courier New", monospace; font-size:15px; overflow-x:auto; }
   .qview img { max-width:100%; border-radius:10px; margin-top:8px; }
   .qview .qanswer { display:flex; gap:8px; margin-top:12px; }
   .qview .qanswer input { flex:1; }
   /* the editor */
   .bucketCards { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin:14px 0; }
-  .bcard { background:#0d0b1f; border:2px solid #4a4380; border-radius:14px; padding:14px; cursor:pointer; text-align:right; color:var(--text);
+  .bcard { background:#fff; border:1px solid var(--line2); border-radius:10px; padding:14px; cursor:pointer; text-align:right; color:var(--text);
            font:inherit; margin:0; display:block; }
-  .bcard:hover:not(:disabled) { border-color:var(--green); }
+  .bcard:hover:not(:disabled) { border-color:var(--accent); background:var(--accent2); filter:none; }
   .bcard:disabled { opacity:.4; cursor:default; }
   .bcard .i { font-size:30px; }
-  .bcard .n { font-weight:900; font-size:18px; margin:4px 0; }
+  .bcard .n { font-weight:700; font-size:17px; margin:0 0 4px; }
   .bcard .d { color:var(--dim); font-size:14px; font-weight:400; line-height:1.5; }
   .edHead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px 0 8px; flex-wrap:wrap; }
   .edGrid { display:grid; grid-template-columns:minmax(0, 3fr) minmax(240px, 2fr); gap:18px; align-items:start; }
   @media (max-width:800px) { .edGrid { grid-template-columns:1fr; } }
   .edCap { color:var(--dim); font-size:14px; margin-bottom:6px; }
-  .qview.edit input[type=text], .qview.edit textarea { background:transparent; border:1px dashed #3d6b4b; border-radius:8px; color:var(--text); }
-  .qview.edit input[type=text]:focus, .qview.edit textarea:focus { border-style:solid; border-color:var(--green); outline:none; }
-  .qview.edit .edTitle { font-size:22px; font-weight:900; color:var(--green); width:100%; margin:6px 0; }
+  .qview.edit input[type=text], .qview.edit textarea { background:transparent; border:1px dashed var(--line2); border-radius:8px; color:var(--text); }
+  .qview.edit input[type=text]:focus, .qview.edit textarea:focus { border-style:solid; border-color:var(--accent); outline:none; }
+  .qview.edit .edTitle { font-size:21px; font-weight:700; color:var(--text); width:100%; margin:6px 0; }
   .qview.edit .edText { font-size:17px; line-height:1.6; width:100%; resize:vertical; min-height:60px; }
-  .qview.edit .edCode { background:#06050f; font-family:"Courier New", monospace; direction:ltr; text-align:left; font-size:15px;
+  .qview.edit .edCode { background:#f6f8fa; font-family:"Courier New", monospace; direction:ltr; text-align:left; font-size:15px;
                         width:100%; min-height:70px; margin-top:4px; }
   .edLbl { color:var(--dim); font-size:13px; margin-top:12px; }
   .edAdd { display:inline-block; cursor:pointer; color:var(--cyan); font-size:14px; margin-top:10px; font-weight:400; }
   #qImagePrev { max-width:100%; max-height:240px; border-radius:10px; margin-top:10px; }
   .edHints input { margin-top:6px; }
   .qview.edit .qanswer { opacity:.55; }
-  .private { background:#1d1808; border:1px solid #5a4b17; border-radius:14px; padding:12px 16px 16px; margin-top:14px; }
-  .privHead { font-weight:900; color:var(--gold); }
-  .edGuide { background:#0d0b1f; border:1px solid #2f2a5c; border-radius:14px; padding:14px 16px; position:sticky; top:12px; font-size:15px; line-height:1.6; }
-  .edGuide h4 { margin:12px 0 4px; color:var(--cyan); }
+  .private { background:var(--soft); border:1px dashed var(--line2); border-radius:10px; padding:12px 16px 16px; margin-top:14px; }
+  .privHead { font-weight:700; color:var(--text); }
+  .edGuide { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; position:sticky; top:12px; font-size:15px; line-height:1.6; }
+  .edGuide h4 { margin:12px 0 4px; color:var(--text); }
   .edGuide h4:first-child { margin-top:0; }
   .edGuide ol, .edGuide ul { margin:0; padding-inline-start:20px; }
-  .edGuide .ex { border:1px solid #2f2a5c; border-radius:10px; padding:10px; margin-top:6px; font-size:14px; }
-  .edGuide .ex pre { background:#06050f; border-radius:8px; padding:8px; direction:ltr; text-align:left; font-family:"Courier New", monospace;
+  .edGuide .ex { border:1px solid var(--line); border-radius:10px; padding:10px; margin-top:6px; font-size:14px; }
+  .edGuide .ex pre { background:#f6f8fa; border-radius:8px; padding:8px; direction:ltr; text-align:left; font-family:"Courier New", monospace;
                      font-size:13px; margin:6px 0; white-space:pre-wrap; }
-  .edGuide .exAns { color:var(--gold); margin-top:6px; }
-  .exprBox { background:#06050f; border:1px solid #2f2a5c; border-radius:10px; padding:10px 12px; margin-top:10px; display:grid; gap:6px; font-size:16px; }
+  .edGuide .exAns { color:var(--dim); margin-top:6px; }
+  .exprBox { background:#f6f8fa; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; display:grid; gap:6px; font-size:16px; }
   .exprBox input { padding:4px 8px; font-size:16px; }
-  .qview .exprBox b { color:var(--gold); }
+  .qview .exprBox b { color:var(--text); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topRow">
-    <a class="homeBtn" id="homeBtn" href="home.html">⌂ לדף הבית</a>
-    <button class="homeBtn topBtn" id="logoutBtn" onclick="logout()" style="display:none">⎋ יציאה</button>
+    <a class="homeBtn" id="homeBtn" href="home.html">לדף הבית</a>
+    <button class="homeBtn topBtn" id="logoutBtn" onclick="logout()" style="display:none">יציאה</button>
   </div>
   <h1>אזור הצוותים</h1>
   <div class="dim">כאן מעלים את המשחק, כותבים את השאלות לחדר הבריחה, ובודקים הכול לפני שכולם רואים.</div>
@@ -181,7 +184,7 @@
           <div class="heroMembers" id="teamMembers"></div>
         </div>
         <img id="teamPhoto" class="heroPhoto" alt="" title="תמונת הקבוצה" style="display:none">
-        <button class="btn alt small" onclick="openEdit()">✏️ עריכה</button>
+        <button class="btn alt small" onclick="openEdit()">עריכה</button>
       </div>
 
       <!-- edit: the logo and the members (rare) -->
@@ -213,16 +216,16 @@
     </div>
 
     <div class="tabs" id="teamTabs">
-      <button class="tab" data-tab="game">🎮 המשחק <small id="tabGameInfo"></small></button>
-      <button class="tab" data-tab="questions">🔐 השאלות לחדר הבריחה <small id="tabQInfo"></small></button>
+      <button class="tab" data-tab="game">המשחק <small id="tabGameInfo"></small></button>
+      <button class="tab" data-tab="questions">השאלות לחדר הבריחה <small id="tabQInfo"></small></button>
     </div>
     <div class="cards">
       <!-- GAME -->
       <div class="card game" id="gameCard">
-        <h2>🎮 המשחק <span class="tag">לא חובה</span></h2>
+        <h2>המשחק <span class="tag">לא חובה</span></h2>
         <div style="display:flex;gap:18px;flex-wrap:wrap">
-          <a id="guideLink" href="guide-game.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך בונים משחק</a>
-          <a id="dlGame" href="templates/game.html" target="_blank" style="color:var(--cyan);font-weight:700">⬇ תבנית משחק להתחלה</a>
+          <a id="guideLink" href="guide-game.html" target="_blank" style="font-weight:500">הוראות: איך בונים משחק</a>
+          <a id="dlGame" href="templates/game.html" target="_blank" style="font-weight:500">תבנית משחק להתחלה</a>
         </div>
         <div class="status" id="gameStatus"></div>
 
@@ -257,11 +260,11 @@
 
       <!-- QUESTIONS (the escape race) -->
       <div class="card room wide" id="qCard">
-        <h2>🔐 השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
+        <h2>השאלות שלנו לחדר הבריחה <span class="tag">חובה</span></h2>
         <div class="dim"><span id="qHowMany">כותבים שאלות</span> ביום האירוע, <b>בלי AI</b>. במרוץ כל צוות מקבל חדר של 4 שאלות, אחת מכל קטגוריה, מצוותים אחרים.</div>
         <div style="display:flex;gap:18px;flex-wrap:wrap">
-          <a id="qGuideLink" href="guide-questions.html" target="_blank" style="color:var(--cyan);font-weight:700">📖 הוראות: איך כותבים שאלה טובה</a>
-          <a id="learnLink" href="learn-codes.html" target="_blank" style="color:var(--cyan);font-weight:700">🔐 לומדים צפנים: קיסר, מורס, בינארי, ASCII ועוד</a>
+          <a id="qGuideLink" href="guide-questions.html" target="_blank" style="font-weight:500">הוראות: איך כותבים שאלה טובה</a>
+          <a id="learnLink" href="learn-codes.html" target="_blank" style="font-weight:500">לומדים צפנים: קיסר, מורס, בינארי, ASCII ועוד</a>
         </div>
         <div class="qBuckets" id="qBuckets"></div>
         <div id="qList"></div>
@@ -288,11 +291,11 @@
                 <div id="qTypeBox" style="display:none;margin-bottom:10px">
                   <div class="edLbl" style="margin-top:0">סוג התשובה</div>
                   <div class="chips" id="qTypeChips">
-                    <button type="button" data-type="text">🔤 מילה או מספר</button>
-                    <button type="button" data-type="expr">🧮 תרגיל חשבוני (כמו משחק 24)</button>
+                    <button type="button" data-type="text">מילה או מספר</button>
+                    <button type="button" data-type="expr">תרגיל חשבוני (כמו משחק 24)</button>
                   </div>
                 </div>
-                <div class="edCap">👀 כך הפותרים יראו את השאלה. כותבים ישר בתוך הכרטיס.</div>
+                <div class="edCap">כך הפותרים יראו את השאלה. כותבים ישר בתוך הכרטיס.</div>
                 <div class="qview edit">
                   <div class="qhead"><span id="edBucket"></span><span id="edLevel"></span></div>
                   <input type="text" class="edTitle" id="qTitle" maxlength="60" placeholder="כותרת קצרה">
@@ -302,7 +305,7 @@
                     <textarea class="edCode" id="qCode" maxlength="3000" spellcheck="false" rows="3"></textarea>
                   </div>
                   <div class="exprBox" id="edExprBox" style="display:none">
-                    <div>🧮 השתמשו בכל המספרים:
+                    <div>השתמשו בכל המספרים:
                       <input type="text" id="qNumbers" class="ltr" maxlength="40" placeholder="8, 8, 3, 3" style="width:150px"></div>
                     <div>צריך להגיע ל:
                       <input type="text" id="qTarget" class="ltr" maxlength="10" placeholder="24" style="width:70px"></div>
@@ -311,14 +314,14 @@
                   <div id="edImageBox">
                     <img id="qImagePrev" alt="" style="display:none">
                     <div class="row">
-                      <label class="edAdd">🖼 <span id="qImageAddTxt">הוספת תמונה (לא חובה)</span>
+                      <label class="edAdd"><span id="qImageAddTxt">הוספת תמונה (לא חובה)</span>
                         <input type="file" id="qImageFile" accept="image/*" style="display:none"></label>
                       <button type="button" class="btn alt small" id="qImageRemove" onclick="setQImage('')" style="display:none">הסרת התמונה</button>
                     </div>
                   </div>
                   <div class="qanswer"><input type="text" id="edAnswerDemo" placeholder="כאן הפותרים יקלידו את התשובה" disabled><button disabled>בדיקה</button></div>
                   <div class="edHints">
-                    <div class="edLbl">💡 רמזים (לא חובה, עד 3): הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
+                    <div class="edLbl">רמזים (לא חובה, עד 3): הפותרים פותחים אותם אחד אחרי השני, וכל רמז עולה להם 2 נקודות. מהכי עמום לכי ברור.</div>
                     <input type="text" id="qHint1" maxlength="300" placeholder="רמז 1 (לא חובה)">
                     <input type="text" id="qHint2" maxlength="300" placeholder="רמז 2 (לא חובה)">
                     <input type="text" id="qHint3" maxlength="300" placeholder="רמז 3 (לא חובה)">
@@ -326,7 +329,7 @@
                 </div>
 
                 <div class="private">
-                  <div class="privHead">🔒 רק לכם ולמורה</div>
+                  <div class="privHead">רק לכם ולמורה</div>
                   <div id="qTextAnswerBox">
                     <label>התשובה <small>קצרה: מילה, מספר או מספר שורה. אותיות גדולות/קטנות ורווחים לא משנים.</small></label>
                     <input type="text" id="qAnswer" maxlength="40" dir="auto" autocomplete="off">
@@ -339,9 +342,9 @@
                   </div>
                   <label>רמה</label>
                   <div class="chips" id="qLevelChips">
-                    <button type="button" data-level="1">⭐ קלה</button>
-                    <button type="button" data-level="2">⭐⭐ בינונית</button>
-                    <button type="button" data-level="3">⭐⭐⭐ קשה</button>
+                    <button type="button" data-level="1">קלה</button>
+                    <button type="button" data-level="2">בינונית</button>
+                    <button type="button" data-level="3">קשה</button>
                   </div>
                   <div id="qSolutionBox">
                     <label>התוכנית שחישבה את התשובה <small>חובה. המורה בודק/ת איתה שהתשובה נכונה.</small></label>
@@ -440,17 +443,17 @@ function renderStatus(v, s) {
   const onDay = iso => iso ? 'ב-' + when(iso) : 'ביום האירוע';
   const ended = s.escapeEnd && Date.now() >= new Date(s.escapeEnd).getTime();
   const game = v.open.game
-    ? ['הארקייד פתוח! 🎉', 'כולם יכולים לשחק במשחק שלכם.']
+    ? ['הארקייד פתוח! ', 'כולם יכולים לשחק במשחק שלכם.']
     : s.freezeGames
       ? ['ההעלאה של משחקים נסגרה', v.game ? 'המשחק שלכם יופיע בארקייד. הארקייד נפתח ' + onDay(s.arcadeOpen) + '.' : 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '.']
       : ['בונים משחק עכשיו!', 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '. עד אז רק אתם רואים את המשחק.'];
-  const room = ended ? ['המרוץ נגמר 🏁', 'תודה שהשתתפתם!']
+  const room = ended ? ['המרוץ נגמר ', 'תודה שהשתתפתם!']
     : v.open.room ? ['המרוץ התחיל!', 'נכנסים עם קוד הצוות.', true]
     : s.freezeRooms ? ['כתיבת השאלות נסגרה', 'המרוץ מתחיל ' + onDay(s.escapeOpen) + '.']
     : ['אפשר לכתוב שאלות', 'המרוץ מתחיל ' + onDay(s.escapeOpen) + '.'];
-  const card = (cls, icon, [h, sub, go]) => `<div class="scard ${cls}"><div class="h">${icon} ${escHtml(h)}</div>
+  const card = (cls, label, [h, sub, go]) => `<div class="scard ${cls}"><div class="sub" style="margin:0 0 2px">${label}</div><div class="h">${escHtml(h.trim())}</div>
     <div class="sub">${escHtml(sub)}</div>${go ? `<a class="go" href="${escHtml(raceUrl)}" target="_blank">למרוץ ←</a>` : ''}</div>`;
-  $('statusCards').innerHTML = card('game', '🎮', game) + card('room', '🔐', room);
+  $('statusCards').innerHTML = card('game', 'המשחק', game) + card('room', 'השאלות והמרוץ', room);
 }
 
 function openEdit() {
@@ -502,8 +505,8 @@ function card(type, item, frozen) {
   const state = item ? 'exists' : 'new';
   const c = $(type + 'Card');
   c.classList.toggle('new', !item);
-  $(type + 'DetailsSum').textContent = item ? '✏️ עריכת הפרטים' : '1. הפרטים';
-  $(type + 'FileSum').textContent = item ? '⬆️ העלאת גרסה חדשה של ' + NAMES[type] : '2. הקובץ';
+  $(type + 'DetailsSum').textContent = item ? 'עריכת הפרטים' : '1. הפרטים';
+  $(type + 'FileSum').textContent = item ? 'העלאת גרסה חדשה של ' + NAMES[type] : '2. הקובץ';
   if (shown[type] !== state) {                   // first time, or right after the first upload
     $(type + 'DetailsSec').open = !item;
     $(type + 'FileSec').open = !item;
@@ -617,24 +620,23 @@ function upload(type) {
 let qEdit = null;        // the question being edited ({} = a new one)
 let qImage = 'keep';     // 'keep' | '' (remove) | a data URL (new image)
 let qBucket = '', qLevel = 0, qType = 'text';
-const LEVELS = { 1: '⭐ קלה', 2: '⭐⭐ בינונית', 3: '⭐⭐⭐ קשה' };
+const LEVELS = { 1: 'קלה', 2: 'בינונית', 3: 'קשה' };
 const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
 function bucketOf(id) { return (view.questions.allBuckets || []).find(b => b.id === id) || { icon: '❔', name: id }; }
 
 function renderQuestions(qs, frozen) {
   $('qBuckets').innerHTML = '<span style="border:none;background:none;padding:4px 0">הקטגוריות שלכם:</span>' +
-    qs.buckets.map(b => `<span>${b.icon} ${escHtml(b.name)}</span>`).join('');
+    qs.buckets.map(b => `<span>${escHtml(b.name)}</span>`).join('');
   $('qList').innerHTML = qs.list.length ? '' : '<div class="dim" style="margin:8px 0">עוד אין שאלות.</div>';
   qs.list.forEach(q => {
     const b = bucketOf(q.bucket);
     const d = document.createElement('div');
     d.className = 'qItem';
-    d.innerHTML = `<span style="font-size:22px">${b.icon}</span>
-      <div class="t"></div>
+    d.innerHTML = `      <div class="t"></div>
       <span class="m">${escHtml(b.name)} · ${LEVELS[q.level]} · ${q.hints.length} רמזים</span>
       ${q.status === 'hidden' ? '<span class="warn">המורה הסתיר/ה</span>' : ''}
-      <button class="small" ${frozen ? 'disabled' : ''}>עריכה</button>
+      <button class="btn alt small" ${frozen ? 'disabled' : ''}>עריכה</button>
       <button class="btn alt small">תצוגה</button>
       <button class="btn alt small" ${frozen ? 'disabled' : ''}>מחיקה</button>`;
     d.querySelector('.t').textContent = q.title;
@@ -655,7 +657,7 @@ function renderQuestions(qs, frozen) {
 const BUI = {
   codes: {
     textPh: 'מה צריך לעשות? למשל: פענחו את ההודעה. כל אות הוזזה 3 מקומות קדימה באלפבית.',
-    code: { label: '🔐 ההודעה המוצפנת', required: true, ph: 'EBWH' },
+    code: { label: 'ההודעה המוצפנת', required: true, ph: 'EBWH' },
     answerPh: 'המילה המפוענחת, למשל BYTE',
     what: 'הודעה מוצפנת, והפותרים צריכים לפענח אותה.',
     steps: ['בוחרים שיטה: צופן קיסר (הזזת אותיות), בינארי, קודי ASCII, מורס, כתיבה הפוכה…',
@@ -669,7 +671,7 @@ const BUI = {
   },
   read: {
     textPh: 'מה התוכנית מדפיסה?',
-    code: { label: '💻 הקוד (Java)', required: true, ph: 'int x = 1;\nfor (int i = 1; i <= 4; i++) {\n    x = x * 2;\n}\nSystem.out.println(x);' },
+    code: { label: 'הקוד (Java)', required: true, ph: 'int x = 1;\nfor (int i = 1; i <= 4; i++) {\n    x = x * 2;\n}\nSystem.out.println(x);' },
     answerPh: 'מה שמודפס, למשל 16',
     what: 'קטע קוד קצר, והפותרים צריכים להבין מה הוא מדפיס (או באיזו שורה יש באג).',
     steps: ['כותבים קוד קצר: 5–15 שורות, בלי קלט מהמשתמש.',
@@ -697,7 +699,7 @@ const BUI = {
   },
   solve: {
     textPh: 'שאלה שארוך מדי לפתור בראש. למשל: מה סכום כל המספרים מ-1 עד 1000 שמתחלקים ב-3 או ב-7?',
-    code: { label: '📋 נתונים (לא חובה): מספרים או טקסט שהפותרים צריכים', required: false, ph: '' },
+    code: { label: 'נתונים (לא חובה): מספרים או טקסט שהפותרים צריכים', required: false, ph: '' },
     answerPh: 'מספר, למשל 214216',
     what: 'שאלה שקשה מדי לפתור בראש, אבל קל עם תוכנית קצרה. הפותרים כותבים תוכנית ב-Java או ב-Colab.',
     steps: ['חושבים על חישוב ארוך: הרבה מספרים, לולאה, תנאי.',
@@ -729,7 +731,7 @@ function showStep1() {
     const ok = allowed.includes(b.id);
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'bcard'; btn.disabled = !ok;
-    btn.innerHTML = `<div class="i">${b.icon}</div><div class="n">${escHtml(b.name)}</div>
+    btn.innerHTML = `<div class="n">${escHtml(b.name)}</div>
       <div class="d">${BUI[b.id] ? BUI[b.id].what : ''}</div>${ok ? '' : '<div class="d">(לא בקטגוריות שלכם)</div>'}`;
     btn.onclick = () => openBucket(b.id, null);
     $('qBucketCards').appendChild(btn);
@@ -745,9 +747,9 @@ function openBucket(id, q) {
   const b = bucketOf(id), ui = BUI[id] || BUI.logic;
   $('qStep1').style.display = 'none';
   $('qStep2').style.display = '';
-  $('qEditorTitle').textContent = (qEdit && qEdit.id ? 'עריכת שאלה: ' : 'שאלה חדשה: ') + b.icon + ' ' + b.name;
+  $('qEditorTitle').textContent = (qEdit && qEdit.id ? 'עריכת שאלה: ' : 'שאלה חדשה: ') + b.name;
   $('qChangeBucket').style.display = qEdit && qEdit.id ? 'none' : '';
-  $('edBucket').textContent = b.icon + ' ' + b.name;
+  $('edBucket').textContent = b.name;
   $('qText').placeholder = ui.textPh;
   $('qAnswer').placeholder = ui.answerPh;
   $('edCodeBox').style.display = ui.code ? '' : 'none';
@@ -784,24 +786,24 @@ function fillForm(q) {
 function renderGuide(id) {
   const ui = BUI[id] || BUI.logic, ex = ui.example, b = bucketOf(id);
   $('qGuide').innerHTML = `
-    <h4>${b.icon} מה זו שאלת "${escHtml(b.name)}"?</h4><div>${ui.what}</div>
+    <h4>מה זו שאלת "${escHtml(b.name)}"?</h4><div>${ui.what}</div>
     <h4>איך כותבים</h4><ol>${ui.steps.map(x => `<li>${x}</li>`).join('')}</ol>
-    <h4>💡 טיפ</h4><div>${ui.tip}</div>
-    ${id === 'codes' ? `<div style="margin-top:8px">📚 <a href="${learnUrl}" target="_blank" style="color:var(--cyan)">לומדים צפנים</a>: כל השיטות, עם דוגמאות וכלים לנסות.</div>` : ''}
+    <h4>טיפ</h4><div>${ui.tip}</div>
+    ${id === 'codes' ? `<div style="margin-top:8px"><a href="${learnUrl}" target="_blank" >לומדים צפנים</a>: כל השיטות, עם דוגמאות וכלים לנסות.</div>` : ''}
     <h4>דוגמה</h4>
     <div class="ex">
       <b>${escHtml(ex.title)}</b>
       <div style="white-space:pre-wrap">${escHtml(ex.text)}</div>
       ${ex.code ? `<pre>${escHtml(ex.code)}</pre>` : ''}
-      <div class="exAns">✅ התשובה: <b class="ltr">${escHtml(ex.answer)}</b> · ${LEVELS[ex.level]}</div>
+      <div class="exAns">התשובה: <b class="ltr">${escHtml(ex.answer)}</b> · ${LEVELS[ex.level]}</div>
       ${ex.solution ? `<div class="dim" style="margin-top:6px">התוכנית שחישבה את התשובה:</div><pre>${escHtml(ex.solution)}</pre>` : ''}
     </div>
     <button class="btn alt small" style="margin-top:10px" onclick="useExample()">מילוי הדוגמה בכרטיס</button>
-    ${ui.exprExample ? `<h4>🧮 תרגיל חשבוני (כמו משחק 24)</h4>
+    ${ui.exprExample ? `<h4>תרגיל חשבוני (כמו משחק 24)</h4>
       <div>נותנים מספרים ומטרה, והפותרים כותבים תרגיל. האתר בודק כל תרגיל: שמשתמשים בכל המספרים, כל אחד פעם אחת, ושהתוצאה נכונה.
         כך כל פתרון נכון מתקבל. בוחרים "תרגיל חשבוני" למעלה.</div>
       <div class="ex"><b>${escHtml(ui.exprExample.title)}</b><div>${escHtml(ui.exprExample.text)}</div>
-        <div class="exAns">✅ פתרון אפשרי: <b class="ltr">${escHtml(ui.exprExample.solution)}</b></div></div>
+        <div class="exAns">פתרון אפשרי: <b class="ltr">${escHtml(ui.exprExample.solution)}</b></div></div>
       <button class="btn alt small" style="margin-top:10px" onclick="useExample('expr')">מילוי דוגמת 24</button>` : ''}
     <div class="dim" style="font-size:13px;margin-top:6px">כדי לראות איך זה נראה. אחר כך כותבים שאלה משלכם.</div>`;
 }
@@ -934,18 +936,18 @@ function closePreview() { $('qPreviewBox').style.display = 'none'; }
 // The question as the solvers will see it in the race (read only: the "תצוגה" button in the list)
 function questionHtml(q, img) {
   const b = bucketOf(q.bucket);
-  return `<div class="qhead"><span>${b.icon} ${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>
+  return `<div class="qhead"><span>${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>
     <div class="qtitle">${escHtml(q.title)}</div>
     <div class="qtext" dir="auto">${escHtml(q.text)}</div>
     ${q.code ? `<pre>${escHtml(q.code)}</pre>` : ''}
-    ${q.answerType === 'expr' ? `<div class="exprBox"><div>🧮 השתמשו בכל המספרים: <b class="ltr">${escHtml(q.numbers)}</b></div>
+    ${q.answerType === 'expr' ? `<div class="exprBox"><div>השתמשו בכל המספרים: <b class="ltr">${escHtml(q.numbers)}</b></div>
       <div>צריך להגיע ל: <b class="ltr">${escHtml(q.answer)}</b></div>
       <div class="dim" style="font-size:13px">כל מספר בדיוק פעם אחת · מותר + − × ÷ וסוגריים</div></div>` : ''}
     ${img ? `<img src="${img}" alt="">` : ''}
     ${q.id ? `<div class="qanswer"><input type="text" id="tryAnswer" dir="auto" placeholder="נסו לענות כמו הפותרים"><button type="button" id="tryBtn" onclick="tryAnswer()">בדיקה</button></div>
-      <div id="tryMsg" class="dim" style="margin-top:6px;font-size:13px">🧪 בדיקה שלכם בלבד: אפשר לנסות כמה תשובות, שום דבר לא נשמר ולא נספר.</div>`
+      <div id="tryMsg" class="dim" style="margin-top:6px;font-size:13px">בדיקה שלכם בלבד: אפשר לנסות כמה תשובות, שום דבר לא נשמר ולא נספר.</div>`
       : `<div class="qanswer"><input type="text" placeholder="התשובה שלכם" disabled><button disabled>בדיקה</button></div>`}
-    ${q.hints.length ? `<div class="dim" style="margin-top:8px">💡 ${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>` : ''}`;
+    ${q.hints.length ? `<div class="dim" style="margin-top:8px">${q.hints.length} רמזים · כל רמז עולה 2 נקודות</div>` : ''}`;
 }
 let previewId = null;
 function tryAnswer() {
