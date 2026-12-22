@@ -214,7 +214,7 @@ with sync_playwright() as p:
 
     print('5. the teacher opens the arcade')
     adm.click('.field:has(#arcadeOpen) button'); adm.wait_for_timeout(500)
-    check('הארקייד פתוח' in adm.inner_text('#strip'), 'status strip: arcade open')
+    check('ארקייד פתוח' in adm.inner_text('#strip'), 'status strip: arcade open')
     flush()
     pub.goto(BASE + '?page=arcade'); pub.wait_for_timeout(600)
     check('פגעו במטרה' in pub.inner_text('#grid') and not pub.is_visible('#closed'), 'team game is in the open arcade')

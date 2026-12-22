@@ -269,7 +269,7 @@
           <h3>פתיחה</h3>
           <div class="sub">לפני הפתיחה כל צוות רואה רק את מה שלו. ריק = סגור. הזמן במרוץ נמדד מרגע הפתיחה.</div>
           <div class="field time">
-            <div class="lbl">הארקייד</div>
+            <div class="lbl">ארקייד</div>
             <input type="datetime-local" id="arcadeOpen">
             <button class="btn ghost small" onclick="openNow('arcadeOpen')">עכשיו</button>
           </div>
@@ -529,7 +529,7 @@ function render(d) {
   // the status: plain text, not buttons
   const st = (on, text) => on ? `<b>${text}</b>` : text;
   $('strip').innerHTML = [
-    d.open.game ? st(1, 'הארקייד פתוח') : s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור',
+    d.open.game ? st(1, 'ארקייד פתוח') : s.arcadeOpen ? 'ארקייד נפתח ב-' + when(s.arcadeOpen) : 'ארקייד סגור',
     d.race.status === 'ended' ? 'המרוץ נגמר' : d.race.status === 'open' ? st(1, 'מרוץ החדרים התחיל')
       : s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע',
     s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה',
@@ -576,7 +576,7 @@ function settingsFromForm() {
 }
 function saveSettings() { act('adminSaveSettings', settingsFromForm()); }
 function openNow(field) {
-  const ask = { arcadeOpen: 'לפתוח את הארקייד לכולם עכשיו?', escapeOpen: 'להתחיל את מרוץ החדרים עכשיו?',
+  const ask = { arcadeOpen: 'לפתוח את ארקייד לכולם עכשיו?', escapeOpen: 'להתחיל את מרוץ החדרים עכשיו?',
                 escapeEnd: 'לסיים את המרוץ עכשיו? אחרי הסיום אי אפשר לענות.' }[field];
   if (!confirm(ask)) return;
   $(field).value = toLocalInput(new Date().toISOString());

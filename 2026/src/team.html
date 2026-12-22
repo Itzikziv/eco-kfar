@@ -443,10 +443,10 @@ function renderStatus(v, s) {
   const onDay = iso => iso ? 'ב-' + when(iso) : 'ביום האירוע';
   const ended = s.escapeEnd && Date.now() >= new Date(s.escapeEnd).getTime();
   const game = v.open.game
-    ? ['הארקייד פתוח! ', 'כולם יכולים לשחק במשחק שלכם.']
+    ? ['ארקייד פתוח! ', 'כולם יכולים לשחק במשחק שלכם.']
     : s.freezeGames
-      ? ['ההעלאה של משחקים נסגרה', v.game ? 'המשחק שלכם יופיע בארקייד. הארקייד נפתח ' + onDay(s.arcadeOpen) + '.' : 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '.']
-      : ['בונים משחק עכשיו!', 'הארקייד נפתח ' + onDay(s.arcadeOpen) + '. עד אז רק אתם רואים את המשחק.'];
+      ? ['ההעלאה של משחקים נסגרה', v.game ? 'המשחק שלכם יופיע בארקייד. ארקייד נפתח ' + onDay(s.arcadeOpen) + '.' : 'ארקייד נפתח ' + onDay(s.arcadeOpen) + '.']
+      : ['בונים משחק עכשיו!', 'ארקייד נפתח ' + onDay(s.arcadeOpen) + '. עד אז רק אתם רואים את המשחק.'];
   const room = ended ? ['המרוץ נגמר ', 'תודה שהשתתפתם!']
     : v.open.room ? ['המרוץ התחיל!', 'נכנסים עם קוד הצוות.', true]
     : s.freezeRooms ? ['כתיבת השאלות נסגרה', 'המרוץ מתחיל ' + onDay(s.escapeOpen) + '.']

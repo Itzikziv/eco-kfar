@@ -45,7 +45,7 @@
   <a class="homeBtn" id="homeBtn" href="../home.html" target="_top" style="color:var(--cyan)">⌂ לדף הבית</a>
   <header>
     <img id="logo" alt="">
-    <h1>★ הארקייד של בית הספר ★</h1>
+    <h1>★ ארקייד בית הספר ★</h1>
     <div class="sub" id="sub">משחקים שבנו תלמידי מדעי המחשב </div>
   </header>
   <div id="closed" style="display:none">
@@ -72,12 +72,12 @@
   let opensAt = '';
   function countdown() {
     const el = document.getElementById('countdown');
-    if (!opensAt) { el.textContent = 'הארקייד ייפתח ביום האירוע'; return; }
+    if (!opensAt) { el.textContent = 'ארקייד ייפתח ביום האירוע'; return; }
     const ms = new Date(opensAt).getTime() - Date.now();
     if (ms <= 0) { el.textContent = 'נפתח! טוען…'; return; }
     const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60;
     const days = Math.floor(h / 24);
-    el.textContent = 'הארקייד נפתח בעוד ' + (days ? days + ' ימים ו-' + (h % 24) + ' שעות'
+    el.textContent = 'ארקייד נפתח בעוד ' + (days ? days + ' ימים ו-' + (h % 24) + ' שעות'
       : String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
   }
   setInterval(countdown, 1000);

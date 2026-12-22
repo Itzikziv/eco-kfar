@@ -29,7 +29,7 @@ function doGet(e) {
   }
   let out;
   if (p.game) out = servePiece_('game', p.game, p.t);
-  else if (p.page === 'arcade') out = page_('arcade/lobby', 'הארקייד');
+  else if (p.page === 'arcade') out = page_('arcade/lobby', 'ארקייד');
   else if (p.page === 'escape') out = page_('race', 'בריחה מהמעבדה');
   else if (p.page === 'team') out = page_('team', 'אזור הצוותים');
   else if (p.page === 'admin') out = page_('admin', 'עמוד המורה');
