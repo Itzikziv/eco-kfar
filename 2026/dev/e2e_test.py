@@ -355,7 +355,8 @@ with sync_playwright() as p:
     with adm.expect_file_chooser() as fc: adm.click('#teamGrid .team >> nth=0 >> .logo')
     fc.value.set_files('/tmp/logo.png')
     adm.wait_for_function("document.querySelector('#teamGrid .team .logo img')")
-    with adm.expect_file_chooser() as fc: adm.click('#teamGrid .team >> nth=0 >> .photoRow button:has-text("העלאה")')
+    adm.click('#teamGrid .team >> nth=0 >> summary')
+    with adm.expect_file_chooser() as fc: adm.click('#teamGrid .team >> nth=0 >> button:has-text("העלאת תמונת קבוצה")')
     fc.value.set_files('/tmp/photo.jpg')
     adm.wait_for_function("document.querySelector('#teamGrid .team').textContent.includes('צפייה')")
     adm.click('#teamGrid .team >> nth=0 >> button:has-text("עריכה")'); adm.fill('#tn_t01', 'הכחולים'); adm.click('#teamGrid button:has-text("שמירה")')
@@ -462,18 +463,18 @@ with sync_playwright() as p:
 
     print('12. the end of the race, and the reset after a dry run')
     adm.reload(); adm.wait_for_selector('#dash', state='visible'); adm.click('.tab[data-tab=race]')
-    adm.click('#pane-race button:has-text("סיום עכשיו")'); adm.wait_for_timeout(500)
+    adm.click('#pane-race button:has-text("סיום המרוץ עכשיו")'); adm.wait_for_timeout(500)
     check('המרוץ נגמר' in adm.inner_text('#strip'), 'teacher ends the race')
     check('נגמר' in server('raceAnswer', tok1, r1[1]['id'], answers[r1[1]['id']]).get('error', ''), 'no answers after the end')
     flush()
     board = server('getRaceBoard')['result']['board']
     check(any(b['points']['unsolved'] < 0 for b in board), 'after the end: −3 for questions nobody solved')
-    adm.click('#pane-race button:has-text("איפוס המרוץ")'); adm.wait_for_timeout(500)
+    adm.click('#pane-race summary'); adm.click('#pane-race button:has-text("איפוס המרוץ")'); adm.wait_for_timeout(500)
     d = server('adminGetData', ADMIN)['result']
     check(d['race']['status'] == 'before' and d['race']['built'] == 0 and len(d['questions']) == 9 and len(d['teams']) == 3,
           'reset: race back to the start, teams and questions kept')
     check(all(b['points']['locks'] == 0 for b in server('getRaceBoard')['result']['board']), 'reset: no race points left')
-    adm.click('.tab[data-tab=teams]'); adm.click('#teamGrid .team >> nth=2 >> button:has-text("מחיקה")'); adm.wait_for_timeout(500)
+    adm.click('.tab[data-tab=teams]'); adm.click('#teamGrid .team >> nth=2 >> summary'); adm.click('#teamGrid .team >> nth=2 >> button:has-text("מחיקת הצוות")'); adm.wait_for_timeout(500)
     d = server('adminGetData', ADMIN)['result']
     check(len(d['teams']) == 2 and len(d['questions']) == 6, 'deleting a practice team removes its questions')
     adm.click('.tab[data-tab=settings]'); adm.fill('#maxQuestions', ''); adm.click('label.sw:has(#uploadRooms) span'); adm.click('#saveBtn'); adm.wait_for_timeout(400)
@@ -483,7 +484,7 @@ with sync_playwright() as p:
 
     # ---------- students and the live team draw ----------
     adm.click('.tab[data-tab=students]'); adm.wait_for_timeout(300)
-    adm.click('#pane-students button:has-text("לדוגמה")'); adm.wait_for_selector('#stPots .pot')
+    adm.click('#pane-students summary'); adm.click('#pane-students button:has-text("לדוגמה")'); adm.wait_for_selector('#stPots .pot')
     st = server('adminGetStudents', ADMIN)['result']
     check(len(st['students']) == 100 and len(st['slots']) == 20 and adm.locator('#stPots .pot').count() == 5,
           'students tab: 100 demo students in 5 pots, 20 teams')

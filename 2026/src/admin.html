@@ -6,196 +6,205 @@
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
+  /* One calm system: white and grays, dark text, ONE accent (main button, active tab, links, switches).
+     Red only for destructive actions, green only as a small "done" mark. No emoji in the UI. */
   :root {
-    --bg:#f4f5fa; --card:#fff; --line:#e4e6ef; --text:#1d2033; --dim:#6b7090; --soft:#f0f1f8;
-    --accent:#5b4bdb; --accent2:#efedff; --green:#1f9d55; --green2:#e3f6ea; --red:#d64545; --red2:#fdeaea;
-    --gold:#b7791f; --gold2:#fff4e0; --dark:#17142f;
-    --r:14px; --shadow:0 1px 2px #1d203308, 0 4px 14px #1d20330d;
+    --bg:#f6f7f9; --card:#fff; --line:#e3e5ea; --line2:#d0d4dc; --text:#1f2328; --dim:#656d76; --soft:#f3f4f6;
+    --accent:#2f5fd0; --accent2:#e9effc; --green:#1a7f37; --red:#c4302b; --red2:#fdecea; --dark:#1f2328;
+    --gold2:#f3f4f6; --r:10px; --shadow:0 1px 2px #1f232808;
   }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; font-size:15px; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; font-size:15px; line-height:1.45; }
   .ltr { direction:ltr; unicode-bidi:isolate; }
   .dim { color:var(--dim); }
   .mono { font-family:"Courier New", monospace; font-weight:700; letter-spacing:2px; }
   button { font:inherit; cursor:pointer; }
   input[type=text], input[type=datetime-local], textarea, select {
-    font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--text); }
+    font:inherit; padding:7px 10px; border:1px solid var(--line2); border-radius:8px; background:#fff; color:var(--text); }
   input:focus, textarea:focus, select:focus { outline:2px solid var(--accent2); border-color:var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
-  /* ---------- buttons ---------- */
-  .btn { border:none; border-radius:9px; padding:8px 14px; font-weight:700; background:var(--accent); color:#fff; white-space:nowrap; }
-  .btn.ghost { background:transparent; color:var(--accent); border:1px solid #d6d2fb; }
-  .btn.ghost:hover { background:var(--accent2); }
+  /* ---------- buttons: one main (filled), the rest neutral ---------- */
+  .btn { border:1px solid var(--accent); border-radius:8px; padding:7px 14px; font-weight:500; background:var(--accent); color:#fff;
+         white-space:nowrap; text-decoration:none; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { filter:brightness(1.07); }
+  .btn.ghost { background:#fff; color:var(--text); border-color:var(--line2); }
+  .btn.ghost:hover { background:var(--soft); filter:none; }
+  .btn.danger { background:#fff; color:var(--red); border-color:var(--line2); }
+  .btn.danger:hover { background:var(--red2); filter:none; }
   .btn.small { padding:4px 10px; font-size:13px; }
-  .btn.danger { background:var(--red); }
   .btn:disabled { opacity:.5; cursor:default; }
-  .link { background:none; border:none; padding:0; color:var(--accent); font-size:13px; text-decoration:underline; }
+  .link { background:none; border:none; padding:0; color:var(--accent); font-size:13px; }
+  .link:hover { text-decoration:underline; }
+
+  /* the "more" menu (⋯): rare actions live here */
+  .menu { position:relative; display:inline-block; }
+  .menu > summary { list-style:none; }
+  .menu > summary::-webkit-details-marker { display:none; }
+  .menuList { position:absolute; inset-inline-end:0; top:calc(100% + 4px); background:#fff; border:1px solid var(--line); border-radius:10px;
+              box-shadow:0 8px 24px #1f23281f; min-width:200px; padding:4px; z-index:20; display:flex; flex-direction:column; }
+  .menuList button, .menuList a { background:none; border:none; text-align:start; padding:8px 12px; border-radius:6px; color:var(--text);
+                                  font-size:14px; text-decoration:none; white-space:nowrap; }
+  .menuList button:hover, .menuList a:hover { background:var(--soft); }
+  .menuList .danger { color:var(--red); }
+  .menuList hr { border:none; border-top:1px solid var(--line); margin:4px 0; }
 
   /* ---------- top bar ---------- */
-  .top { background:var(--dark); color:#fff; padding:12px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
-  .brand { font-size:20px; font-weight:900; white-space:nowrap; }
-  .brand span { font-weight:400; font-size:14px; color:#b7b3e0; margin-inline-start:8px; }
-  .nav { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
-  .nav a { color:#dcd9ff; text-decoration:none; font-size:14px; padding:6px 12px; border-radius:20px; background:#ffffff12; }
-  .nav a:hover { background:#ffffff26; color:#fff; }
-  .top .btn.ghost { color:#dcd9ff; border-color:#ffffff33; }
+  .top { background:#fff; border-bottom:1px solid var(--line); }
+  .topIn { max-width:1240px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:16px; }
+  .brand { font-size:19px; font-weight:700; white-space:nowrap; }
+  .brand span { font-weight:400; font-size:14px; color:var(--dim); margin-inline-start:8px; }
+  .strip { font-size:13px; color:var(--dim); margin-top:3px; }
+  .strip b { color:var(--text); font-weight:500; }
+  .strip .ok { color:var(--green); }
+  .grow { flex:1; }
 
-  /* ---------- status strip + tabs ---------- */
+  /* ---------- tabs ---------- */
   .wrap { max-width:1240px; margin:0 auto; padding:0 24px 90px; }
-  .strip { display:flex; gap:10px; flex-wrap:wrap; margin:18px 0 6px; }
-  .chip { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; font-size:14px; font-weight:500;
-          background:var(--card); border:1px solid var(--line); }
-  .chip i { width:9px; height:9px; border-radius:50%; background:var(--dim); font-style:normal; }
-  .chip.on i { background:var(--green); box-shadow:0 0 0 3px var(--green2); }
-  .chip.off i { background:var(--red); box-shadow:0 0 0 3px var(--red2); }
-  .chip.wait i { background:var(--gold); box-shadow:0 0 0 3px var(--gold2); }
-  .tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); margin:14px 0 18px; overflow-x:auto; }
-  .tab { background:none; border:none; padding:11px 16px; font-size:15px; font-weight:500; color:var(--dim);
-         border-bottom:3px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+  .tabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin:8px 0 22px; overflow-x:auto; }
+  .tab { background:none; border:none; padding:14px 16px 12px; font-size:16px; font-weight:400; color:var(--dim);
+         border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
   .tab:hover { color:var(--text); }
-  .tab.on { color:var(--accent); border-bottom-color:var(--accent); font-weight:700; }
-  .tab .n { display:inline-block; min-width:22px; padding:0 6px; margin-inline-start:6px; border-radius:10px;
-            background:var(--soft); color:var(--dim); font-size:12px; line-height:20px; text-align:center; }
-  .tab.on .n { background:var(--accent2); color:var(--accent); }
+  .tab.on { color:var(--text); border-bottom-color:var(--accent); font-weight:700; }
+  .tab .n { color:var(--dim); font-weight:400; font-size:13px; margin-inline-start:5px; }
   .pane { display:none; }
   .pane.on { display:block; }
 
   /* ---------- cards ---------- */
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:18px; box-shadow:var(--shadow); }
-  .card h3 { margin:0 0 4px; font-size:17px; }
-  .card .sub { color:var(--dim); font-size:13px; margin-bottom:14px; }
+  .card h3 { margin:0 0 4px; font-size:16px; }
+  .card .sub { color:var(--dim); font-size:13px; margin-bottom:12px; }
   .field { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--soft); }
   .field:first-of-type { border-top:none; }
-  .field .lbl { flex:1; font-weight:500; }
-  .field .lbl small { display:block; color:var(--dim); font-weight:400; }
+  .field .lbl { flex:1; }
+  .field .lbl small { display:block; color:var(--dim); }
   .field input[type=text], .field input[type=datetime-local] { min-width:0; }
   .field.time { flex-wrap:wrap; }
   .field.time .lbl { flex:1 0 100%; }
   .field.time input { flex:1; }
 
   /* switch */
-  .sw { position:relative; display:inline-block; width:42px; height:24px; flex:none; vertical-align:middle; }
+  .sw { position:relative; display:inline-block; width:38px; height:22px; flex:none; vertical-align:middle; }
   .sw input { opacity:0; width:0; height:0; }
-  .sw span { position:absolute; inset:0; background:#cfd2e0; border-radius:20px; transition:.2s; cursor:pointer; }
-  .sw span::before { content:''; position:absolute; width:18px; height:18px; top:3px; inset-inline-start:3px; background:#fff;
+  .sw span { position:absolute; inset:0; background:#c9ced6; border-radius:20px; transition:.2s; cursor:pointer; }
+  .sw span::before { content:''; position:absolute; width:16px; height:16px; top:3px; inset-inline-start:3px; background:#fff;
                      border-radius:50%; transition:.2s; box-shadow:0 1px 2px #0003; }
-  .sw input:checked + span { background:var(--green); }
-  .sw input:checked + span::before { transform:translateX(-18px); }
+  .sw input:checked + span { background:var(--accent); }
+  .sw input:checked + span::before { transform:translateX(-16px); }
+  .sw input:focus-visible + span { outline:2px solid var(--accent); outline-offset:2px; }
 
   /* ---------- toolbar ---------- */
-  .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap; }
-  .toolbar .grow { flex:1; }
+  .toolbar { display:flex; gap:8px; align-items:center; margin-bottom:16px; flex-wrap:wrap; }
   .search { width:240px; }
-  .panel { background:var(--card); border:1px dashed #cbc6fa; border-radius:var(--r); padding:16px; margin-bottom:16px; display:none; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px; margin-bottom:16px; display:none; }
   .panel.on { display:block; }
   .panel textarea { width:100%; min-height:110px; margin:8px 0; }
 
   /* ---------- team cards ---------- */
   .team { display:flex; flex-direction:column; gap:12px; }
   .team .head { display:flex; gap:14px; align-items:center; }
-  .logo { width:64px; height:64px; flex:none; border-radius:14px; background:var(--soft); display:grid; place-items:center;
+  .logo { width:56px; height:56px; flex:none; border-radius:10px; background:var(--soft); display:grid; place-items:center;
           overflow:hidden; position:relative; cursor:pointer; border:1px solid var(--line); }
   .logo img { width:100%; height:100%; object-fit:contain; }
-  .logo .ph { font-size:22px; font-weight:900; color:#b3b0cf; }
-  .logo::after { content:'החלפה'; position:absolute; inset:auto 0 0 0; background:#17142fcc; color:#fff; font-size:11px;
+  .logo .ph { font-size:20px; font-weight:700; color:#9aa1ab; }
+  .logo::after { content:'החלפה'; position:absolute; inset:auto 0 0 0; background:#1f2328cc; color:#fff; font-size:11px;
                  text-align:center; padding:2px 0; opacity:0; transition:.15s; }
   .logo:hover::after { opacity:1; }
-  .team .name { font-size:18px; font-weight:700; }
+  .team .name { font-size:17px; font-weight:700; }
   .team .members { color:var(--dim); font-size:14px; }
-  .team .tid { font-size:12px; color:#a3a7c0; }
+  .team .tid { font-size:12px; color:#9aa1ab; }
   .team .who { flex:1; min-width:0; }
-  .codebox { display:flex; align-items:center; justify-content:space-between; background:var(--soft); border-radius:10px; padding:8px 12px; }
-  .codebox .mono { font-size:20px; }
-  .badges { display:flex; gap:6px; flex-wrap:wrap; }
-  .badge { font-size:12px; padding:3px 9px; border-radius:12px; background:var(--soft); color:var(--dim); }
-  .badge.yes { background:var(--green2); color:var(--green); font-weight:500; }
-  .acts { display:flex; gap:6px; flex-wrap:wrap; border-top:1px solid var(--soft); padding-top:12px; }
-  .edit { display:grid; gap:8px; }
-  .edit input { width:100%; }
-  .photoRow { display:flex; align-items:center; gap:8px; font-size:13px; }
+  .codebox { display:flex; align-items:center; gap:10px; font-size:14px; }
+  .codebox .mono { font-size:18px; }
+  .facts { font-size:13px; color:var(--dim); display:flex; flex-direction:column; gap:4px; }
+  .facts .ok { color:var(--green); }
+  .acts { display:flex; gap:6px; align-items:center; border-top:1px solid var(--soft); padding-top:12px; }
+  .edit { display:grid; gap:10px; }
+  .edit input[type=text] { width:100%; }
+  .edit .lbl2 { font-size:13px; color:var(--dim); margin-bottom:4px; }
+  .photoRow { display:flex; align-items:center; gap:8px; font-size:13px; flex-wrap:wrap; }
 
-  /* ---------- item rows (games, rooms) ---------- */
+  /* ---------- item rows (games, questions, race, scores) ---------- */
   .rows { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
-  .row { display:grid; align-items:center; gap:14px; padding:12px 16px; border-top:1px solid var(--soft); }
+  .row { display:grid; align-items:center; gap:14px; padding:12px 16px; border-top:1px solid var(--line); }
   .row:first-child { border-top:none; }
-  .row.head { background:#fafbfe; color:var(--dim); font-size:12px; font-weight:500; padding:9px 16px; }
+  .row.head { background:var(--soft); color:var(--dim); font-size:12px; font-weight:500; padding:9px 16px; }
   .games .row { grid-template-columns:44px minmax(180px,2fr) minmax(110px,1fr) 120px 110px 92px 170px; }
-  .rooms .row { grid-template-columns:44px minmax(160px,2fr) minmax(110px,1fr) 120px minmax(150px,1.2fr) 100px 92px 170px; }
-  .row .lg { width:40px; height:40px; border-radius:10px; background:var(--soft); overflow:hidden; display:grid; place-items:center; color:#b3b0cf; font-weight:900; }
+  .row .lg { width:40px; height:40px; border-radius:8px; background:var(--soft); overflow:hidden; display:grid; place-items:center; color:#9aa1ab; font-weight:700; }
   .row .lg img { width:100%; height:100%; object-fit:contain; }
-  .row .t { font-weight:700; }
+  .row .t { font-weight:500; }
   .row .d { color:var(--dim); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .row .small { font-size:13px; }
   .row .end { display:flex; gap:6px; justify-content:flex-end; }
-  .row.hidden > :not(.more):not(.end) { opacity:.45; }
+  .row.hidden > :not(.more):not(.end):not(.qv) { opacity:.45; }
   .more { grid-column:1 / -1; display:none; grid-template-columns:repeat(3, 1fr); gap:14px; padding-top:6px; }
   .more.on { display:grid; }
-  .more h4 { margin:0 0 4px; font-size:13px; color:var(--dim); }
-  .more div.txt { white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:10px; font-size:14px; min-height:44px; }
-  .answer { display:flex; align-items:center; gap:8px; }
-  .frag { display:inline-grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--dark); color:#fff; font-weight:900; }
+  .more h4 { margin:0 0 4px; font-size:13px; color:var(--dim); font-weight:500; }
+  .more div.txt { white-space:pre-wrap; background:var(--soft); border-radius:8px; padding:10px; font-size:14px; min-height:44px; }
   .empty { padding:40px; text-align:center; color:var(--dim); }
   .pots { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:16px; }
   .pot { background:var(--card); border:1px solid var(--line); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden; }
-  .pot h3 { margin:0; padding:10px 14px; font-size:15px; background:#fafbfe; border-bottom:1px solid var(--soft); display:flex; justify-content:space-between; }
+  .pot h3 { margin:0; padding:10px 14px; font-size:14px; font-weight:500; background:var(--soft); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; }
   .st { display:grid; grid-template-columns:1fr auto auto auto; gap:6px; align-items:center; padding:5px 10px; border-top:1px solid var(--soft); font-size:13px; }
   .st:first-of-type { border-top:none; }
   .st .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .st .nm small { color:var(--dim); }
   .st select { font-size:12px; padding:2px 4px; border-radius:6px; }
   .st .slot { font-size:12px; color:var(--dim); white-space:nowrap; }
-  .st .x { border:none; background:none; color:#c2c0d8; cursor:pointer; padding:0 2px; }
+  .st .x { border:none; background:none; color:#9aa1ab; cursor:pointer; padding:0 4px; }
   .st .x:hover { color:var(--red); }
-  .note { background:var(--gold2); color:#7a5212; border-radius:10px; padding:10px 14px; margin-bottom:14px; font-size:14px; }
+  .note { background:var(--card); border:1px solid var(--line); color:var(--dim); border-radius:var(--r); padding:12px 16px; margin-bottom:16px; font-size:14px; }
+  .note b { color:var(--text); font-weight:500; }
 
   /* ---------- questions ---------- */
   .bucketStats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:16px; }
-  .bstat { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:var(--shadow); }
-  .bstat .bi { font-size:24px; }
-  .bstat .bn { font-weight:700; margin:2px 0; }
-  .bstat .bc { font-size:28px; font-weight:900; color:var(--accent); }
+  .bstat { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; }
+  .bstat .bn { font-size:14px; color:var(--dim); }
+  .bstat .bc { font-size:26px; font-weight:700; margin:2px 0; }
   .bstat .bl { font-size:12px; color:var(--dim); }
-  .qrows .row { grid-template-columns:34px minmax(200px,2fr) minmax(110px,1fr) 90px minmax(120px,1fr) 70px 92px 150px; }
-  .qrows .bk { font-size:22px; text-align:center; }
+  .qrows .row { grid-template-columns:minmax(110px,.8fr) minmax(200px,2fr) minmax(110px,1fr) 80px minmax(120px,1fr) 60px 80px 90px; }
+  .qrows .bk { font-size:13px; color:var(--dim); }
   .qv { grid-column:1 / -1; display:none; grid-template-columns:3fr 2fr; gap:18px; padding-top:8px; }
   .qv.on { display:grid; }
-  .qv .qtext { white-space:pre-wrap; background:var(--soft); border-radius:10px; padding:12px; font-size:15px; }
-  .qv pre { background:#17142f; color:#e8e6ff; border-radius:10px; padding:12px; direction:ltr; text-align:left; font-size:13px;
+  .qv .qtext { white-space:pre-wrap; background:var(--soft); border-radius:8px; padding:12px; font-size:15px; }
+  .qv pre { background:#f6f8fa; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:12px; direction:ltr; text-align:left; font-size:13px;
             font-family:"Courier New", monospace; overflow-x:auto; margin:8px 0 0; }
-  .qv img { max-width:100%; border-radius:10px; margin-top:8px; }
-  .qv h4 { margin:10px 0 4px; font-size:13px; color:var(--dim); }
+  .qv img { max-width:100%; border-radius:8px; margin-top:8px; }
+  .qv h4 { margin:10px 0 4px; font-size:13px; color:var(--dim); font-weight:500; }
   .qv h4:first-child { margin-top:0; }
   .qv ol { margin:0; padding-inline-start:20px; }
-  .bucketPick { display:flex; gap:4px; flex-wrap:wrap; }
-  .bucketPick button { border:1px solid var(--line); background:#fff; border-radius:10px; padding:3px 8px; font-size:12px; color:var(--dim); }
-  .bucketPick button.on { background:var(--accent2); border-color:#cbc6fa; color:var(--accent); font-weight:700; }
+  .bucketPick { display:flex; gap:6px; flex-wrap:wrap; }
+  .bucketPick label { display:inline-flex; align-items:center; gap:6px; font-size:14px; padding:4px 10px; border:1px solid var(--line2);
+                      border-radius:8px; cursor:pointer; background:#fff; }
+  .bucketPick label.on { border-color:var(--accent); background:var(--accent2); }
 
   /* ---------- race ---------- */
   .racerows .row { grid-template-columns:40px minmax(130px,1fr) minmax(320px,3fr) 70px 90px; }
   .rq { display:flex; gap:6px; flex-wrap:wrap; }
-  .rq span { font-size:12px; padding:4px 8px; border-radius:8px; background:var(--soft); color:var(--text); border:1px solid var(--line); }
-  .rq span.ok { background:var(--green2); border-color:#b8e6c8; color:var(--green); font-weight:700; }
-  .rq span.warnq { background:var(--red2); border-color:#f3c4c4; color:var(--red); }
-  .bigpts { font-size:20px; font-weight:900; color:var(--accent); }
+  .rq > span { font-size:12px; padding:4px 8px; border-radius:6px; background:#fff; color:var(--text); border:1px solid var(--line); }
+  .rq > span.ok { border-color:#b7dfc3; color:var(--green); }
+  .rq > span.warnq { color:var(--red); }
+  .bigpts { font-size:20px; font-weight:700; }
 
   /* ---------- scores ---------- */
   .scores .row { grid-template-columns:120px minmax(150px,1.4fr) minmax(120px,1fr) 110px 90px 90px; }
+  .badge { font-size:12px; color:var(--dim); margin-inline-end:6px; }
 
   /* ---------- login, save bar, toast, photo viewer ---------- */
-  #login { max-width:420px; margin:12vh auto; text-align:center; }
+  #login { max-width:400px; margin:14vh auto; text-align:center; }
   #login .card { padding:28px; }
   #login input { width:100%; text-align:center; font-size:20px; letter-spacing:3px; margin:14px 0; }
-  #saveBar { position:fixed; bottom:18px; left:50%; transform:translate(-50%, 140%); transition:.25s; background:var(--dark); color:#fff;
-             padding:10px 12px 10px 18px; border-radius:14px; display:flex; gap:14px; align-items:center; box-shadow:0 8px 30px #0004; z-index:5; }
+  #saveBar { position:fixed; bottom:18px; left:50%; transform:translate(-50%, 140%); transition:.25s; background:#fff; color:var(--text);
+             border:1px solid var(--line); padding:10px 12px 10px 18px; border-radius:12px; display:flex; gap:12px; align-items:center;
+             box-shadow:0 8px 30px #1f232826; z-index:5; }
   #saveBar.on { transform:translate(-50%, 0); }
-  #saveBar .btn.ghost { color:#dcd9ff; border-color:#ffffff33; }
-  #toast { position:fixed; bottom:18px; left:18px; background:var(--dark); color:#fff; padding:10px 16px; border-radius:10px;
+  #toast { position:fixed; bottom:18px; left:18px; background:var(--dark); color:#fff; padding:10px 16px; border-radius:8px;
            opacity:0; transition:.2s; pointer-events:none; z-index:6; }
   #toast.on { opacity:1; }
-  #codeView { position:fixed; inset:0; background:#17142faa; display:none; place-items:center; z-index:9; }
+  #codeView { position:fixed; inset:0; background:#1f232880; display:none; place-items:center; z-index:9; }
   #viewer { position:fixed; inset:0; background:#000c; display:none; place-items:center; z-index:9; cursor:zoom-out; }
-  #viewer img { max-width:92vw; max-height:92vh; border-radius:10px; }
+  #viewer img { max-width:92vw; max-height:92vh; border-radius:8px; }
   input[type=file].hiddenFile { display:none; }
 
   /* ---------- printed code cards ---------- */
@@ -222,8 +231,7 @@
 <!-- ===== LOGIN ===== -->
 <div id="login">
   <div class="card">
-    <div style="font-size:40px">🛠</div>
-    <h2 style="margin:6px 0">עמוד המורה</h2>
+    <h2 style="margin:0 0 6px">עמוד המורה</h2>
     <div class="dim">צריך להזין קוד מורה (לבקש מאיציק).</div>
     <input type="text" id="codeInput" class="ltr" autocomplete="off" onkeydown="if (event.key === 'Enter') login()">
     <button class="btn" style="width:100%" onclick="login()">כניסה</button>
@@ -232,50 +240,53 @@
 
 <!-- ===== THE PAGE ===== -->
 <div id="dash" style="display:none">
-  <header class="top">
-    <div class="brand">🛠 עמוד המורה <span>יום מדעי המחשב</span></div>
-    <nav class="nav" id="nav"></nav>
-    <button class="btn ghost small" onclick="logout()">יציאה</button>
-  </header>
+  <header class="top"><div class="topIn">
+    <div>
+      <div class="brand">עמוד המורה <span>יום מדעי המחשב</span></div>
+      <div class="strip" id="strip"></div>
+    </div>
+    <div class="grow"></div>
+    <details class="menu"><summary class="btn ghost">דפים באתר ▾</summary><nav class="menuList" id="nav"></nav></details>
+    <button class="btn ghost" onclick="logout()">יציאה</button>
+  </div></header>
 
   <div class="wrap">
-    <div class="strip" id="strip"></div>
 
     <div class="tabs" id="tabs">
-      <button class="tab" data-tab="settings">⚙️ הגדרות</button>
-      <button class="tab" data-tab="students">🎰 תלמידים והגרלה <span class="n" id="nStudents">·</span></button>
-      <button class="tab" data-tab="teams">👥 צוותים <span class="n" id="nTeams">0</span></button>
-      <button class="tab" data-tab="games">🎮 משחקים <span class="n" id="nGames">0</span></button>
-      <button class="tab" data-tab="questions">🔐 שאלות <span class="n" id="nQuestions">0</span></button>
-      <button class="tab" data-tab="race">🏁 מרוץ</button>
-      <button class="tab" data-tab="scores">🏆 ניקודים <span class="n" id="nScores">0</span></button>
+      <button class="tab" data-tab="settings">הגדרות</button>
+      <button class="tab" data-tab="students">תלמידים והגרלה <span class="n" id="nStudents"></span></button>
+      <button class="tab" data-tab="teams">צוותים <span class="n" id="nTeams">0</span></button>
+      <button class="tab" data-tab="games">משחקים <span class="n" id="nGames">0</span></button>
+      <button class="tab" data-tab="questions">שאלות <span class="n" id="nQuestions">0</span></button>
+      <button class="tab" data-tab="race">מרוץ</button>
+      <button class="tab" data-tab="scores">ניקודים <span class="n" id="nScores">0</span></button>
     </div>
 
     <!-- SETTINGS -->
     <section class="pane" id="pane-settings">
       <div class="grid">
         <div class="card">
-          <h3>⏰ פתיחה</h3>
+          <h3>פתיחה</h3>
           <div class="sub">לפני הפתיחה כל צוות רואה רק את מה שלו. ריק = סגור. הזמן במרוץ נמדד מרגע הפתיחה.</div>
           <div class="field time">
-            <div class="lbl">🎮 הארקייד</div>
+            <div class="lbl">הארקייד</div>
             <input type="datetime-local" id="arcadeOpen">
             <button class="btn ghost small" onclick="openNow('arcadeOpen')">עכשיו</button>
           </div>
           <div class="field time">
-            <div class="lbl">🔐 תחילת המרוץ</div>
+            <div class="lbl">תחילת המרוץ</div>
             <input type="datetime-local" id="escapeOpen">
             <button class="btn ghost small" onclick="openNow('escapeOpen')">עכשיו</button>
           </div>
           <div class="field time">
-            <div class="lbl">🏁 סיום המרוץ <small style="display:inline">(אחרי הסיום אי אפשר לענות)</small></div>
+            <div class="lbl">סיום המרוץ <small style="display:inline">(אחרי הסיום אי אפשר לענות)</small></div>
             <input type="datetime-local" id="escapeEnd">
             <button class="btn ghost small" onclick="openNow('escapeEnd')">עכשיו</button>
           </div>
         </div>
 
         <div class="card">
-          <h3>⬆️ העלאות</h3>
+          <h3>העלאות</h3>
           <div class="sub">כשההעלאה סגורה, הצוותים גם לא יכולים לערוך את הפרטים.</div>
           <div class="field">
             <div class="lbl">אפשר להעלות משחקים</div>
@@ -292,7 +303,7 @@
         </div>
 
         <div class="card">
-          <h3>🧩 לובי</h3>
+          <h3>לובי</h3>
           <div class="sub">המשחקים והחדרים לדוגמה. טוב להדגמה, פחות ביום עצמו.</div>
           <div class="field">
             <div class="lbl">להציג את הדוגמאות</div>
@@ -301,7 +312,7 @@
         </div>
 
         <div class="card">
-          <h3>🖨 כרטיסי קוד</h3>
+          <h3>כרטיסי קוד</h3>
           <div class="sub">קישור קצר לאזור הצוותים (לא חובה). מודפס על הכרטיסים.</div>
           <div class="field time">
             <input type="text" id="shortLink" class="ltr" placeholder="tinyurl.com/csday-team">
@@ -316,15 +327,17 @@
       <div class="toolbar">
         <div id="stSummary" class="dim"></div>
         <div class="grow"></div>
-        <button class="btn" id="stDrawLink" onclick="openDraw()">🎰 מסך ההגרלה</button>
-        <button class="btn ghost" onclick="$('stImport').classList.toggle('on')">📋 הדבקת תלמידים</button>
-        <button class="btn ghost" onclick="demoStudents()">🧪 100 תלמידים לדוגמה</button>
-        <button class="btn ghost" onclick="stAct('adminComputePots')">🔀 חלוקה מחדש לסירים</button>
-        <button class="btn ghost" onclick="drawToTeams()">✔ יצירת צוותים מההגרלה</button>
-        <button class="btn danger" onclick="drawResetAsk()">↺ איפוס ההגרלה</button>
+        <button class="btn ghost" onclick="$('stImport').classList.toggle('on')">הדבקת תלמידים</button>
+        <button class="btn ghost" onclick="drawToTeams()">יצירת צוותים מההגרלה</button>
+        <details class="menu"><summary class="btn ghost" aria-label="עוד פעולות">עוד ▾</summary><div class="menuList">
+          <button onclick="demoStudents()">יצירת 100 תלמידים לדוגמה</button>
+          <button onclick="stAct('adminComputePots')">חלוקה מחדש לסירים</button>
+          <hr><button class="danger" onclick="drawResetAsk()">איפוס ההגרלה</button>
+        </div></details>
+        <button class="btn" id="stDrawLink" onclick="openDraw()">פתיחת מסך ההגרלה</button>
       </div>
       <div class="note">
-        🔒 <b>הרמה והתגית נשארות כאן בלבד.</b> מסך ההגרלה מציג רק שמות וכיתות, והסיבובים מעורבבים מכל הרמות, כך שאי אפשר לנחש מי "חזק". הסירים פועלים רק מאחורי הקלעים.
+        <b>הרמה והתגית נשארות כאן בלבד.</b> מסך ההגרלה מציג רק שמות וכיתות, והסיבובים מעורבבים מכל הרמות, כך שאי אפשר לנחש מי "חזק". הסירים פועלים רק מאחורי הקלעים.
         כל צוות מקבל תלמיד/ה אחד/ת מכל סיר, ולכן הצוותים מאוזנים. בהגרלה: הכיתות מתפזרות (אין שניים מאותה כיתה, אלא אם הכיתה גדולה ממספר הצוותים), עד 3 מאותה שכבה, עד 4 מאותו מין.
       </div>
       <div class="panel" id="stImport">
@@ -342,11 +355,11 @@
     <!-- TEAMS -->
     <section class="pane" id="pane-teams">
       <div class="toolbar">
-        <button class="btn" onclick="$('addPanel').classList.toggle('on')">+ הוספת צוותים</button>
-        <button class="btn ghost" onclick="printCards()">🖨 הדפסת כל הכרטיסים</button>
-        <button class="btn ghost" onclick="autoBuckets()">🔀 חלוקת קטגוריות</button>
-        <div class="grow"></div>
         <input type="text" class="search" id="teamSearch" placeholder="חיפוש צוות או תלמיד…" oninput="renderTeams()">
+        <div class="grow"></div>
+        <button class="btn ghost" onclick="printCards()">הדפסת כל הכרטיסים</button>
+        <button class="btn ghost" onclick="autoBuckets()">חלוקת קטגוריות</button>
+        <button class="btn" onclick="$('addPanel').classList.toggle('on')">+ הוספת צוותים</button>
       </div>
       <div class="panel" id="addPanel">
         <b>הוספת צוותים</b>
@@ -385,10 +398,12 @@
       <div class="toolbar">
         <div id="raceSummary" class="dim"></div>
         <div class="grow"></div>
-        <button class="btn" onclick="buildRooms(false)">🏗 בניית חדרים</button>
-        <button class="btn ghost" onclick="buildRooms(true)">🔀 בנייה מחדש של כל החדרים</button>
-        <button class="btn ghost" onclick="openNow('escapeEnd')">🏁 סיום עכשיו</button>
-        <button class="btn danger" onclick="resetRace()">↺ איפוס המרוץ</button>
+        <button class="btn ghost" onclick="openNow('escapeEnd')">סיום המרוץ עכשיו</button>
+        <details class="menu"><summary class="btn ghost" aria-label="עוד פעולות">עוד ▾</summary><div class="menuList">
+          <button onclick="buildRooms(true)">בנייה מחדש של כל החדרים</button>
+          <hr><button class="danger" onclick="resetRace()">איפוס המרוץ</button>
+        </div></details>
+        <button class="btn" onclick="buildRooms(false)">בניית חדרים</button>
       </div>
       <div class="note">
         <b>חזרה לפני היום:</b> בונים חדרים ובודקים אותם כאן, פותחים את המרוץ, משחקים עם כמה צוותים, ובסוף "איפוס המרוץ".
@@ -447,6 +462,12 @@ function toLocalInput(iso) {
   const p = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
+// "⋯" menus: close when clicking outside, and after choosing an item
+document.addEventListener('click', e => {
+  document.querySelectorAll('details.menu[open]').forEach(m => {
+    if (!m.contains(e.target) || e.target.closest('.menuList button, .menuList a')) m.removeAttribute('open');
+  });
+});
 function toast(t) { const m = $('toast'); m.textContent = t; m.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => m.classList.remove('on'), 3000); }
 function copyText(text, msg) {
   const done = () => toast(msg || 'הועתק');
@@ -500,18 +521,20 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.datas
 function render(d) {
   data = d;
   const s = d.settings, b = d.baseUrl;
-  $('nav').innerHTML = [['🏠 דף הבית', b], ['🎮 ארקייד', b + '?page=arcade'], ['🔐 חדרים', b + '?page=escape'],
-                        ['👥 אזור הצוותים', b + '?page=team'], ['📺 מסך גדול', b + '?page=show'], ['🎰 הגרלה', b + '?page=draw'], ['📖 הוראות משחק', b + '?page=guide-game'], ['📖 הוראות שאלות', b + '?page=guide-questions'], ['🔐 לומדים צפנים', b + '?page=learn-codes']]
-    .map(([t, u]) => `<a href="${esc(u)}" target="_blank">${t}</a>`).join('');
+  $('nav').innerHTML = [['דף הבית', b], ['אזור הצוותים', b + '?page=team'], ['ארקייד', b + '?page=arcade'], ['מרוץ החדרים', b + '?page=escape'],
+                        '-', ['מסך גדול', b + '?page=show'], ['מסך ההגרלה', b + '?page=draw'],
+                        '-', ['הוראות משחק', b + '?page=guide-game'], ['הוראות שאלות', b + '?page=guide-questions'], ['לומדים צפנים', b + '?page=learn-codes']]
+    .map(x => x === '-' ? '<hr>' : `<a href="${esc(x[1])}" target="_blank">${x[0]}</a>`).join('');
 
-  const chip = (cls, text) => `<span class="chip ${cls}"><i></i>${text}</span>`;
+  // the status: plain text, not buttons
+  const st = (on, text) => on ? `<b>${text}</b>` : text;
   $('strip').innerHTML = [
-    d.open.game ? chip('on', 'הארקייד פתוח') : chip(s.arcadeOpen ? 'wait' : 'off', s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור'),
-    d.race.status === 'ended' ? chip('off', 'המרוץ נגמר') : d.race.status === 'open' ? chip('on', 'מרוץ החדרים התחיל')
-      : chip(s.escapeOpen ? 'wait' : 'off', s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע'),
-    chip(s.freezeGames ? 'off' : 'on', s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה'),
-    chip(s.freezeRooms ? 'off' : 'on', s.freezeRooms ? 'כתיבת שאלות סגורה' : 'כתיבת שאלות פתוחה')
-  ].join('');
+    d.open.game ? st(1, 'הארקייד פתוח') : s.arcadeOpen ? 'הארקייד נפתח ב-' + when(s.arcadeOpen) : 'הארקייד סגור',
+    d.race.status === 'ended' ? 'המרוץ נגמר' : d.race.status === 'open' ? st(1, 'מרוץ החדרים התחיל')
+      : s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע',
+    s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה',
+    s.freezeRooms ? 'כתיבת שאלות סגורה' : 'כתיבת שאלות פתוחה'
+  ].join(' · ');
 
   // settings form
   $('arcadeOpen').value = toLocalInput(s.arcadeOpen);
@@ -566,17 +589,27 @@ function renderTeams() {
   const has = (team, type) => data.items.some(i => i.team === team && i.type === type);
   const nq = team => data.questions.filter(q => q.team === team).length;
   const list = data.teams.filter(t => match(q, t.name, t.members, t.id, t.code));
+  const mark = ok => ok ? '<span class="ok">✓</span>' : '—';
   $('teamGrid').innerHTML = list.length ? list.map(t => {
-    const id = esc(t.id);
+    const id = esc(t.id), mine = t.buckets || [];
+    const cats = data.buckets.filter(b => mine.includes(b.id)).map(b => esc(b.name)).join(', ');
     const body = editing === t.id
       ? `<div class="edit">
-           <input type="text" id="tn_${id}" value="${esc(t.name)}" placeholder="שם הצוות">
-           <input type="text" id="tm_${id}" value="${esc(t.members)}" placeholder="חברי הצוות, מופרדים בפסיקים">
+           <div><div class="lbl2">שם הצוות</div><input type="text" id="tn_${id}" value="${esc(t.name)}"></div>
+           <div><div class="lbl2">חברי הצוות, מופרדים בפסיקים</div><input type="text" id="tm_${id}" value="${esc(t.members)}"></div>
+           <div><div class="lbl2">כותבים שאלות בקטגוריות</div>
+             <div class="bucketPick">${data.buckets.map(b => `<label class="${mine.includes(b.id) ? 'on' : ''}">
+               <input type="checkbox" ${mine.includes(b.id) ? 'checked' : ''} onchange="toggleBucket('${id}','${b.id}')"> ${esc(b.name)}</label>`).join('')}</div></div>
            <div style="display:flex;gap:6px"><button class="btn small" onclick="saveTeam('${id}')">שמירה</button>
              <button class="btn ghost small" onclick="editing=null;renderTeams()">ביטול</button></div>
          </div>`
       : `<div class="codebox"><span class="dim">קוד</span><span class="mono ltr">${esc(t.code)}</span>
-           <button class="link" onclick="copyText('${esc(t.code)}','הקוד הועתק')">העתקה</button></div>`;
+           <button class="link" onclick="copyText('${esc(t.code)}','הקוד הועתק')">העתקה</button></div>
+         <div class="facts">
+           <div>${has(t.id, 'game') ? `משחק ${mark(1)}` : 'עוד אין משחק'} · ${nq(t.id)}${data.settings.maxQuestions ? '/' + data.settings.maxQuestions : ''} שאלות ·
+             ${t.hasPhoto ? `תמונת קבוצה ${mark(1)} <button class="link" onclick="viewPhoto('${id}')">צפייה</button>` : 'אין תמונת קבוצה'}</div>
+           <div>קטגוריות: ${cats || 'לא נבחרו'}</div>
+         </div>`;
     return `<div class="card team">
       <div class="head">
         <div class="logo" title="לוגו: לחצו להחלפה" onclick="pickImage('${id}','logo')">${logoBox(t.id, t.name)}</div>
@@ -587,26 +620,19 @@ function renderTeams() {
         </div>
       </div>
       ${body}
-      <div class="badges">
-        <span class="badge ${has(t.id, 'game') ? 'yes' : ''}">🎮 משחק ${has(t.id, 'game') ? '✔' : '—'}</span>
-        <span class="badge ${nq(t.id) ? 'yes' : ''}">🔐 שאלות ${nq(t.id)}${data.settings.maxQuestions ? '/' + data.settings.maxQuestions : ''}</span>
-        <span class="badge ${t.hasPhoto ? 'yes' : ''}">📷 תמונה ${t.hasPhoto ? '✔' : '—'}</span>
-      </div>
-      <div class="photoRow dim">כותבים שאלות ב:
-        <span class="bucketPick">${data.buckets.map(b => `<button class="${(t.buckets || []).includes(b.id) ? 'on' : ''}"
-          title="${esc(b.name)}" onclick="toggleBucket('${id}','${b.id}')">${b.icon} ${esc(b.name)}</button>`).join('')}</span>
-      </div>
-      <div class="photoRow dim">
-        תמונת קבוצה: <button class="link" onclick="pickImage('${id}','photo')">${t.hasPhoto ? 'החלפה' : 'העלאה'}</button>
-        ${t.hasPhoto ? `· <button class="link" onclick="viewPhoto('${id}')">צפייה</button> · <button class="link" onclick="removeImage('${id}','photo')">הסרה</button>` : ''}
-        ${logos[t.id] ? `· לוגו: <button class="link" onclick="removeImage('${id}','logo')">הסרה</button>` : ''}
-      </div>
-      <div class="acts">
-        <button class="btn ghost small" onclick="editing='${id}';renderTeams()">✏️ עריכה</button>
-        <button class="btn ghost small" onclick="printCards('${id}')">🖨 כרטיס</button>
-        <button class="btn ghost small" onclick="newCode('${id}')">🔑 קוד חדש</button>
-        <button class="btn ghost small" style="color:var(--red);border-color:#f3c4c4" onclick="deleteTeam('${id}')">🗑 מחיקה</button>
-      </div>
+      ${editing === t.id ? '' : `<div class="acts">
+        <button class="btn ghost small" onclick="editing='${id}';renderTeams()">עריכה</button>
+        <button class="btn ghost small" onclick="printCards('${id}')">כרטיס קוד</button>
+        <div class="grow"></div>
+        <details class="menu"><summary class="btn ghost small" aria-label="עוד פעולות לצוות">⋯</summary><div class="menuList">
+          <button onclick="pickImage('${id}','photo')">${t.hasPhoto ? 'החלפת תמונת הקבוצה' : 'העלאת תמונת קבוצה'}</button>
+          ${t.hasPhoto ? `<button onclick="removeImage('${id}','photo')">הסרת תמונת הקבוצה</button>` : ''}
+          <button onclick="pickImage('${id}','logo')">${logos[t.id] ? 'החלפת הלוגו' : 'העלאת לוגו'}</button>
+          ${logos[t.id] ? `<button onclick="removeImage('${id}','logo')">הסרת הלוגו</button>` : ''}
+          <button onclick="newCode('${id}')">יצירת קוד חדש</button>
+          <hr><button class="danger" onclick="deleteTeam('${id}')">מחיקת הצוות</button>
+        </div></details>
+      </div>`}
     </div>`;
   }).join('') : `<div class="empty">${data.teams.length ? 'לא נמצא צוות.' : 'עוד אין צוותים. לחצו "+ הוספת צוותים".'}</div>`;
 }
@@ -671,8 +697,8 @@ function statusSwitch(i) {
 function moreBlock(i) {
   const key = i.type + ':' + i.id;
   const parts = i.type === 'game'
-    ? [['📖 הסיפור', i.story], ['🤝 מי עשה מה', i.credits], ['🤖 יומן AI', i.aiLog]]
-    : [['🤖 יומן AI', i.aiLog]];
+    ? [['הסיפור', i.story], ['מי עשה מה', i.credits], ['יומן AI', i.aiLog]]
+    : [['יומן AI', i.aiLog]];
   return `<div class="more ${openRows.has(key) ? 'on' : ''}">${parts.map(([h, v]) =>
     `<div><h4>${h}</h4><div class="txt">${v ? esc(v) : '<span class="dim">—</span>'}</div></div>`).join('')}</div>`;
 }
@@ -692,7 +718,7 @@ function renderGames() {
         <div class="small">גרסה ${i.version}<div class="dim">${when(i.updated)}</div></div>
         <div class="small">${i.plays}<div class="dim">בדיקות: ${i.tests}</div></div>
         <div>${statusSwitch(i)}</div>
-        <div class="end"><a class="btn ghost small" href="${esc(i.url)}" target="_blank">▶ בדיקה</a>
+        <div class="end"><a class="btn ghost small" href="${esc(i.url)}" target="_blank">בדיקה</a>
           <button class="btn ghost small" onclick="toggleMore('game:${esc(i.id)}')">פרטים</button></div>
         ${moreBlock(i)}
       </div>`).join('')
@@ -700,7 +726,7 @@ function renderGames() {
 }
 
 // ---------- questions (the escape race) ----------
-const LEVELS = { 1: '⭐', 2: '⭐⭐', 3: '⭐⭐⭐' };
+const LEVELS = { 1: 'קלה', 2: 'בינונית', 3: 'קשה' };
 const openQ = new Set();
 const qImages = {};
 function bucket(id) { return data.buckets.find(b => b.id === id) || { icon: '❔', name: id }; }
@@ -708,7 +734,7 @@ function bucket(id) { return data.buckets.find(b => b.id === id) || { icon: '❔
 function renderQuestionFilters() {
   const keepB = $('qFilterBucket').value, keepT = $('qFilterTeam').value;
   $('qFilterBucket').innerHTML = '<option value="">כל הקטגוריות</option>' +
-    data.buckets.map(b => `<option value="${b.id}">${b.icon} ${esc(b.name)}</option>`).join('');
+    data.buckets.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('');
   $('qFilterTeam').innerHTML = '<option value="">כל הצוותים</option>' +
     data.teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('qFilterBucket').value = keepB; $('qFilterTeam').value = keepT;
@@ -717,7 +743,7 @@ function renderQuestionFilters() {
     const qs = data.questions.filter(q => q.bucket === b.id && q.status !== 'hidden');
     const lv = n => qs.filter(q => q.level === n).length;
     const writers = data.teams.filter(t => (t.buckets || []).includes(b.id)).length;
-    return `<div class="bstat"><div class="bi">${b.icon}</div><div class="bn">${esc(b.name)}</div>
+    return `<div class="bstat"><div class="bn">${esc(b.name)}</div>
       <div class="bc">${qs.length}</div>
       <div class="bl">קלות ${lv(1)} · בינוניות ${lv(2)} · קשות ${lv(3)}${writers ? ' · ' + writers + ' צוותים כותבים' : ''}</div></div>`;
   }).join('');
@@ -728,13 +754,13 @@ function renderQuestions() {
   const list = data.questions.filter(x => (!qb || x.bucket === qb) && (!qt || x.team === qt) &&
                                           match(q, x.title, x.text, x.teamName, x.answer));
   $('qRows').innerHTML = list.length
-    ? '<div class="row head"><div></div><div>שאלה</div><div>צוות</div><div>רמה</div><div>תשובה</div><div>רמזים</div><div>בשימוש</div><div></div></div>' +
+    ? '<div class="row head"><div>קטגוריה</div><div>שאלה</div><div>צוות</div><div>רמה</div><div>תשובה</div><div>רמזים</div><div>בשימוש</div><div></div></div>' +
       list.map(x => `<div class="row ${x.status === 'hidden' ? 'hidden' : ''}">
-        <div class="bk" title="${esc(bucket(x.bucket).name)}">${bucket(x.bucket).icon}</div>
+        <div class="bk">${esc(bucket(x.bucket).name)}</div>
         <div><div class="t">${esc(x.title)}</div><div class="d">${esc(x.text)}</div></div>
         <div class="small">${esc(x.teamName)}</div>
         <div class="small">${LEVELS[x.level]}</div>
-        <div class="mono ltr" style="letter-spacing:1px;font-size:14px">${x.answerType === 'expr' ? '🧮 ' + esc(x.numbers) + ' → ' + esc(x.answer) : esc(x.answer)}</div>
+        <div class="mono ltr" style="letter-spacing:1px;font-size:14px">${x.answerType === 'expr' ? esc(x.numbers) + ' → ' + esc(x.answer) : esc(x.answer)}</div>
         <div class="small">${x.hints.length}</div>
         <div><label class="sw" title="${x.status === 'hidden' ? 'מוסתרת: לא תיכנס לחדרים' : 'בשימוש'}"><input type="checkbox" ${x.status === 'hidden' ? '' : 'checked'}
           onchange="act('adminSetQuestionStatus','${esc(x.id)}', this.checked ? 'live' : 'hidden')"><span></span></label></div>
@@ -747,12 +773,12 @@ function renderQuestions() {
           </div>
           <div>
             ${x.answerType === 'expr'
-              ? `<h4>🧮 תרגיל חשבוני</h4><div>המספרים: <b class="ltr">${esc(x.numbers)}</b> · המטרה: <b class="ltr">${esc(x.answer)}</b></div>
-                 <h4>✅ הפתרון של הצוות (האתר מקבל כל פתרון נכון)</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.solution)}</div>`
-              : `<h4>✅ תשובה</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.answer)}</div>`}
+              ? `<h4>תרגיל חשבוני</h4><div>המספרים: <b class="ltr">${esc(x.numbers)}</b> · המטרה: <b class="ltr">${esc(x.answer)}</b></div>
+                 <h4>הפתרון של הצוות (האתר מקבל כל פתרון נכון)</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.solution)}</div>`
+              : `<h4>תשובה</h4><div class="mono ltr" style="letter-spacing:1px">${esc(x.answer)}</div>`}
             ${x.alsoAccept ? `<h4>גם נכון</h4><div>${esc(x.alsoAccept)}</div>` : ''}
-            <h4>💡 רמזים</h4><ol>${x.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
-            ${x.solution && x.answerType !== 'expr' ? `<h4>⌨️ התוכנית שחישבה את התשובה</h4><pre>${esc(x.solution)}</pre>` : ''}
+            <h4>רמזים</h4><ol>${x.hints.map(h => `<li>${esc(h)}</li>`).join('')}</ol>
+            ${x.solution && x.answerType !== 'expr' ? `<h4>התוכנית שחישבה את התשובה</h4><pre>${esc(x.solution)}</pre>` : ''}
           </div>
         </div>
       </div>`).join('')
@@ -781,11 +807,11 @@ function renderRace() {
   $('raceRows').innerHTML = list.length
     ? '<div class="row head"><div>#</div><div>צוות</div><div>החדר</div><div>רמה</div><div>נקודות</div></div>' +
       list.map(t => `<div class="row">
-        <div class="small">${t.order ? '🏆' : t.rank}</div>
-        <div><div class="t">${esc(t.name)}</div></div>
+        <div class="small">${t.rank}</div>
+        <div><div class="t">${esc(t.name)}</div>${t.order ? '<div class="dim small">ברח/ה ✓</div>' : ''}</div>
         <div class="rq">${t.room.length ? t.room.map(q => `<span class="${q.solved ? 'ok' : ''}" title="${esc(q.title)} · נכתבה ע״י ${esc(q.team)}">
-            ${bucket(q.bucket).icon} ${esc(q.title)} ${LEVELS[q.level]}${q.hints ? ' · 💡' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + '✗' : ''}${q.code
-              ? ` · <button class="link" onclick="showCode('${esc(t.id)}','${esc(q.id)}')">📄 הקוד</button>` : ''}</span>`).join('')
+            ${q.solved ? '✓ ' : ''}${esc(q.title)} <span class="dim">· ${LEVELS[q.level]}${q.hints ? ' · רמזים ' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + ' טעויות' : ''}</span>${q.code
+              ? ` · <button class="link" onclick="showCode('${esc(t.id)}','${esc(q.id)}')">הקוד</button>` : ''}</span>`).join('')
             : '<span class="warnq">אין חדר עדיין</span>'}</div>
         <div class="small">${t.room.reduce((a, q) => a + q.level, 0) || '—'}</div>
         <div class="bigpts" title="מנעולים ${t.points.locks} · בריחה ${t.points.escape} · סדר ${t.points.order} · רמזים ${t.points.hints} · שאלות ${t.points.wrote} · לא נפתרו ${t.points.unsolved}">${t.total}</div>
@@ -817,7 +843,11 @@ function deleteTeam(id) {
 function toggleBucket(teamId, b) {
   const t = data.teams.find(x => x.id === teamId);
   const cur = t.buckets || [];
-  act('adminSetTeamBuckets', teamId, cur.includes(b) ? cur.filter(x => x !== b) : cur.concat(b));
+  // keep what was typed in the open edit form (the card is drawn again after saving)
+  const keep = ['tn_', 'tm_'].map(k => $(k + teamId) && $(k + teamId).value);
+  act('adminSetTeamBuckets', teamId, cur.includes(b) ? cur.filter(x => x !== b) : cur.concat(b)).then(() => {
+    ['tn_', 'tm_'].forEach((k, i) => { if ($(k + teamId) && keep[i] !== undefined) $(k + teamId).value = keep[i]; });
+  });
 }
 function autoBuckets() {
   if (confirm('לחלק לכל צוות 2 קטגוריות, לפי הסדר? (אפשר לשנות אחר כך לכל צוות)')) act('adminAutoBuckets');
@@ -851,7 +881,7 @@ function renderScores() {
         <div><bdi>${esc(r.player)}</bdi></div>
         <div class="ltr" style="font-weight:700">${esc(r.score)}</div>
         <div>${r.test ? '<span class="badge">בדיקה</span>' : ''}${r.hidden ? '<span class="badge">מוסתר</span>' : ''}</div>
-        <div class="end"><button class="btn small ${r.hidden ? 'ghost' : 'danger'}" onclick="act('adminHideScore', ${r.row}, ${!r.hidden})">${r.hidden ? 'החזרה' : 'הסתרה'}</button></div>
+        <div class="end"><button class="btn ghost small" onclick="act('adminHideScore', ${r.row}, ${!r.hidden})">${r.hidden ? 'החזרה' : 'הסתרה'}</button></div>
       </div>`).join('')
     : '<div class="empty">אין ניקודים להצגה.</div>';
 }
@@ -920,9 +950,9 @@ function renderStudents(d) {
   $('stPots').innerHTML = pots.map(p => {
     const inPot = list.filter(s => s.pot === p).sort((a, b) => b.level - a.level || (a.name < b.name ? -1 : 1));
     return `<div class="pot"><h3><span>סיר ${p} · ${inPot.length} תלמידים</span><span class="dim">רמה ממוצעת ${avg(inPot)}</span></h3>
-      ${inPot.map(s => `<div class="st"><span class="nm">${s.gender === 'נ' ? '👧' : s.gender === 'ב' ? '👦' : ''} ${esc(s.name)} <small>${esc(s.class)}</small>
+      ${inPot.map(s => `<div class="st"><span class="nm">${esc(s.name)} <small>${esc(s.class)}${s.gender ? ' · ' + esc(s.gender) : ''}</small>
         ${s.slot ? `<span class="slot">→ ${slotName(s.slot)}</span>` : ''}</span>${lv(s)}${tg(s)}
-        <button class="x" title="מחיקה" onclick="deleteStudent('${s.id}')">✕</button></div>`).join('')}</div>`;
+        <button class="x" title="מחיקה" aria-label="מחיקה" onclick="deleteStudent('${s.id}')">✕</button></div>`).join('')}</div>`;
   }).join('');
 }
 function openDraw() { window.open(data.baseUrl + '?page=draw', '_blank'); }

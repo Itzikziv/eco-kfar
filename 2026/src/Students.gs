@@ -32,7 +32,7 @@ const DRAW_SLOTS = [
   ['🔥', 'הלהבות'], ['🧊', 'הקרחונים'], ['🎲', 'הקוביות'], ['🍕', 'הפיצות'], ['🌈', 'הקשתות']
 ];
 
-const TAGS = { coder: '⌨️ מתכנת/ת', creative: '🎨 יצירתי/ת', leader: '🎤 מוביל/ה' };
+const TAGS = { coder: 'מתכנת/ת', creative: 'יצירתי/ת', leader: 'מוביל/ה' };
 
 function gradeName_(g) {
   return { 10: 'י׳', 11: 'י״א', 12: 'י״ב' }[Number(g)] || String(g);
