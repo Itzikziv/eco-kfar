@@ -12,7 +12,12 @@
     --bg:#f6f7f9; --card:#fff; --line:#e3e5ea; --line2:#d0d4dc; --text:#1f2328; --dim:#656d76; --soft:#f3f4f6;
     --accent:#2f5fd0; --accent2:#e9effc; --green:#1a7f37; --red:#c4302b; --red2:#fdecea; --dark:#1f2328;
     --gold2:#f3f4f6; --r:10px; --shadow:0 1px 2px #1f232808;
+    --brand:#1f2a52; --amber:#bf8700; --game:#bf3989; --qs:#0e7c86;
+    /* one color per question category, the same everywhere */
+    --c-codes:#8250df; --c-read:#0969da; --c-logic:#d4740b; --c-solve:#1a7f37;
   }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--c, #9aa1ab); margin-inline-end:6px; vertical-align:middle; }
+  .c-codes { --c:var(--c-codes); } .c-read { --c:var(--c-read); } .c-logic { --c:var(--c-logic); } .c-solve { --c:var(--c-solve); }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; font-size:15px; line-height:1.45; }
   .ltr { direction:ltr; unicode-bidi:isolate; }
@@ -50,13 +55,16 @@
   .menuList hr { border:none; border-top:1px solid var(--line); margin:4px 0; }
 
   /* ---------- top bar ---------- */
-  .top { background:#fff; border-bottom:1px solid var(--line); }
+  .top { background:var(--brand); color:#fff; }
   .topIn { max-width:1240px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; gap:16px; }
   .brand { font-size:19px; font-weight:700; white-space:nowrap; }
-  .brand span { font-weight:400; font-size:14px; color:var(--dim); margin-inline-start:8px; }
-  .strip { font-size:13px; color:var(--dim); margin-top:3px; }
-  .strip b { color:var(--text); font-weight:500; }
-  .strip .ok { color:var(--green); }
+  .brand span { font-weight:400; font-size:14px; color:#aab3d1; margin-inline-start:8px; }
+  .strip { font-size:13px; color:#c9cfe4; margin-top:4px; display:flex; gap:16px; flex-wrap:wrap; }
+  .strip span { display:inline-flex; align-items:center; }
+  .strip .dot { --c:#8a93b2; } .strip .on .dot { --c:#3fb950; } .strip .wait .dot { --c:#e3b341; }
+  .strip .on { color:#fff; font-weight:500; }
+  .top .btn.ghost { background:transparent; color:#fff; border-color:#ffffff4d; }
+  .top .btn.ghost:hover { background:#ffffff1a; }
   .grow { flex:1; }
 
   /* ---------- tabs ---------- */
@@ -66,6 +74,7 @@
          border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
   .tab:hover { color:var(--text); }
   .tab.on { color:var(--text); border-bottom-color:var(--accent); font-weight:700; }
+  .tab.on[data-tab=games] { border-bottom-color:var(--game); } .tab.on[data-tab=questions] { border-bottom-color:var(--qs); }
   .tab .n { color:var(--dim); font-weight:400; font-size:13px; margin-inline-start:5px; }
   .pane { display:none; }
   .pane.on { display:block; }
@@ -159,9 +168,9 @@
 
   /* ---------- questions ---------- */
   .bucketStats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin-bottom:16px; }
-  .bstat { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px 16px; }
-  .bstat .bn { font-size:14px; color:var(--dim); }
-  .bstat .bc { font-size:26px; font-weight:700; margin:2px 0; }
+  .bstat { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--c); border-radius:var(--r); padding:12px 16px 14px; }
+  .bstat .bn { font-size:14px; color:var(--text); font-weight:500; }
+  .bstat .bc { font-size:26px; font-weight:700; margin:2px 0; color:var(--c); }
   .bstat .bl { font-size:12px; color:var(--dim); }
   .qrows .row { grid-template-columns:minmax(110px,.8fr) minmax(200px,2fr) minmax(110px,1fr) 80px minmax(120px,1fr) 60px 80px 90px; }
   .qrows .bk { font-size:13px; color:var(--dim); }
@@ -183,7 +192,7 @@
   .racerows .row { grid-template-columns:40px minmax(130px,1fr) minmax(320px,3fr) 70px 90px; }
   .rq { display:flex; gap:6px; flex-wrap:wrap; }
   .rq > span { font-size:12px; padding:4px 8px; border-radius:6px; background:#fff; color:var(--text); border:1px solid var(--line); }
-  .rq > span.ok { border-color:#b7dfc3; color:var(--green); }
+  .rq > span.ok { background:#eef8f0; border-color:#b7dfc3; }
   .rq > span.warnq { color:var(--red); }
   .bigpts { font-size:20px; font-weight:700; }
 
@@ -527,14 +536,15 @@ function render(d) {
     .map(x => x === '-' ? '<hr>' : `<a href="${esc(x[1])}" target="_blank">${x[0]}</a>`).join('');
 
   // the status: plain text, not buttons
-  const st = (on, text) => on ? `<b>${text}</b>` : text;
+  // the status: plain text with a colored dot (green open, amber scheduled, gray closed). Not buttons.
+  const st = (kind, text) => `<span class="${kind}"><i class="dot"></i>${text}</span>`;
   $('strip').innerHTML = [
-    d.open.game ? st(1, 'ארקייד פתוח') : s.arcadeOpen ? 'ארקייד נפתח ב-' + when(s.arcadeOpen) : 'ארקייד סגור',
-    d.race.status === 'ended' ? 'המרוץ נגמר' : d.race.status === 'open' ? st(1, 'מרוץ החדרים התחיל')
-      : s.escapeOpen ? 'המרוץ מתחיל ב-' + when(s.escapeOpen) : 'המרוץ לא נקבע',
-    s.freezeGames ? 'העלאת משחקים סגורה' : 'העלאת משחקים פתוחה',
-    s.freezeRooms ? 'כתיבת שאלות סגורה' : 'כתיבת שאלות פתוחה'
-  ].join(' · ');
+    d.open.game ? st('on', 'ארקייד פתוח') : s.arcadeOpen ? st('wait', 'ארקייד נפתח ב-' + when(s.arcadeOpen)) : st('', 'ארקייד סגור'),
+    d.race.status === 'ended' ? st('', 'המרוץ נגמר') : d.race.status === 'open' ? st('on', 'מרוץ החדרים התחיל')
+      : s.escapeOpen ? st('wait', 'המרוץ מתחיל ב-' + when(s.escapeOpen)) : st('', 'המרוץ לא נקבע'),
+    s.freezeGames ? st('', 'העלאת משחקים סגורה') : st('on', 'העלאת משחקים פתוחה'),
+    s.freezeRooms ? st('', 'כתיבת שאלות סגורה') : st('on', 'כתיבת שאלות פתוחה')
+  ].join('');
 
   // settings form
   $('arcadeOpen').value = toLocalInput(s.arcadeOpen);
@@ -592,14 +602,14 @@ function renderTeams() {
   const mark = ok => ok ? '<span class="ok">✓</span>' : '—';
   $('teamGrid').innerHTML = list.length ? list.map(t => {
     const id = esc(t.id), mine = t.buckets || [];
-    const cats = data.buckets.filter(b => mine.includes(b.id)).map(b => esc(b.name)).join(', ');
+    const cats = data.buckets.filter(b => mine.includes(b.id)).map(b => `<span class="c-${b.id}"><i class="dot"></i>${esc(b.name)}</span>`).join(' &nbsp; ');
     const body = editing === t.id
       ? `<div class="edit">
            <div><div class="lbl2">שם הצוות</div><input type="text" id="tn_${id}" value="${esc(t.name)}"></div>
            <div><div class="lbl2">חברי הצוות, מופרדים בפסיקים</div><input type="text" id="tm_${id}" value="${esc(t.members)}"></div>
            <div><div class="lbl2">כותבים שאלות בקטגוריות</div>
-             <div class="bucketPick">${data.buckets.map(b => `<label class="${mine.includes(b.id) ? 'on' : ''}">
-               <input type="checkbox" ${mine.includes(b.id) ? 'checked' : ''} onchange="toggleBucket('${id}','${b.id}')"> ${esc(b.name)}</label>`).join('')}</div></div>
+             <div class="bucketPick">${data.buckets.map(b => `<label class="c-${b.id} ${mine.includes(b.id) ? 'on' : ''}">
+               <input type="checkbox" ${mine.includes(b.id) ? 'checked' : ''} onchange="toggleBucket('${id}','${b.id}')"><i class="dot"></i>${esc(b.name)}</label>`).join('')}</div></div>
            <div style="display:flex;gap:6px"><button class="btn small" onclick="saveTeam('${id}')">שמירה</button>
              <button class="btn ghost small" onclick="editing=null;renderTeams()">ביטול</button></div>
          </div>`
@@ -743,7 +753,7 @@ function renderQuestionFilters() {
     const qs = data.questions.filter(q => q.bucket === b.id && q.status !== 'hidden');
     const lv = n => qs.filter(q => q.level === n).length;
     const writers = data.teams.filter(t => (t.buckets || []).includes(b.id)).length;
-    return `<div class="bstat"><div class="bn">${esc(b.name)}</div>
+    return `<div class="bstat c-${b.id}" style="--c:var(--c-${b.id})"><div class="bn">${esc(b.name)}</div>
       <div class="bc">${qs.length}</div>
       <div class="bl">קלות ${lv(1)} · בינוניות ${lv(2)} · קשות ${lv(3)}${writers ? ' · ' + writers + ' צוותים כותבים' : ''}</div></div>`;
   }).join('');
@@ -756,7 +766,7 @@ function renderQuestions() {
   $('qRows').innerHTML = list.length
     ? '<div class="row head"><div>קטגוריה</div><div>שאלה</div><div>צוות</div><div>רמה</div><div>תשובה</div><div>רמזים</div><div>בשימוש</div><div></div></div>' +
       list.map(x => `<div class="row ${x.status === 'hidden' ? 'hidden' : ''}">
-        <div class="bk">${esc(bucket(x.bucket).name)}</div>
+        <div class="bk c-${x.bucket}"><i class="dot"></i>${esc(bucket(x.bucket).name)}</div>
         <div><div class="t">${esc(x.title)}</div><div class="d">${esc(x.text)}</div></div>
         <div class="small">${esc(x.teamName)}</div>
         <div class="small">${LEVELS[x.level]}</div>
@@ -809,8 +819,8 @@ function renderRace() {
       list.map(t => `<div class="row">
         <div class="small">${t.rank}</div>
         <div><div class="t">${esc(t.name)}</div>${t.order ? '<div class="dim small">ברח/ה ✓</div>' : ''}</div>
-        <div class="rq">${t.room.length ? t.room.map(q => `<span class="${q.solved ? 'ok' : ''}" title="${esc(q.title)} · נכתבה ע״י ${esc(q.team)}">
-            ${q.solved ? '✓ ' : ''}${esc(q.title)} <span class="dim">· ${LEVELS[q.level]}${q.hints ? ' · רמזים ' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + ' טעויות' : ''}</span>${q.code
+        <div class="rq">${t.room.length ? t.room.map(q => `<span class="c-${q.bucket} ${q.solved ? 'ok' : ''}" title="${esc(q.title)} · נכתבה ע״י ${esc(q.team)}">
+            <i class="dot"></i>${q.solved ? '✓ ' : ''}${esc(q.title)} <span class="dim">· ${LEVELS[q.level]}${q.hints ? ' · רמזים ' + q.hints : ''}${q.tries && !q.solved ? ' · ' + q.tries + ' טעויות' : ''}</span>${q.code
               ? ` · <button class="link" onclick="showCode('${esc(t.id)}','${esc(q.id)}')">הקוד</button>` : ''}</span>`).join('')
             : '<span class="warnq">אין חדר עדיין</span>'}</div>
         <div class="small">${t.room.reduce((a, q) => a + q.level, 0) || '—'}</div>

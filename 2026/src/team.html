@@ -7,7 +7,18 @@
 <style>
   /* Calm, like the teacher page: white and grays, dark text, ONE accent. Green/red/amber only for messages. */
   :root { --bg:#f6f7f9; --card:#fff; --soft:#f3f4f6; --line:#e3e5ea; --line2:#d0d4dc; --accent:#2f5fd0; --accent2:#e9effc;
-          --neon:#2f5fd0; --cyan:#2f5fd0; --green:#1a7f37; --gold:#9a6700; --red:#c4302b; --text:#1f2328; --dim:#656d76; }
+          --neon:#2f5fd0; --cyan:#2f5fd0; --green:#1a7f37; --gold:#9a6700; --red:#c4302b; --text:#1f2328; --dim:#656d76;
+          --brand:#1f2a52; --game:#bf3989; --qs:#0e7c86;
+          --c-codes:#8250df; --c-read:#0969da; --c-logic:#d4740b; --c-solve:#1a7f37; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--c, #9aa1ab); margin-inline-end:6px; vertical-align:middle; flex:none; }
+  .c-codes { --c:var(--c-codes); } .c-read { --c:var(--c-read); } .c-logic { --c:var(--c-logic); } .c-solve { --c:var(--c-solve); }
+  /* the navy band at the top: the page's identity */
+  .band { background:var(--brand); color:#fff; margin:-16px -16px 18px; padding:16px 16px 24px; }
+  .band .in { max-width:1000px; margin:0 auto; }
+  .band h1 { color:#fff; }
+  .band .dim { color:#c9cfe4; }
+  .band .homeBtn { background:transparent; color:#fff; border-color:#ffffff4d; }
+  .band .homeBtn:hover { background:#ffffff1a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font-family:"Rubik", Arial, sans-serif; padding:16px; line-height:1.5; }
   .wrap { max-width:1000px; margin:0 auto; }
@@ -39,6 +50,8 @@
   .statusCards { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
   @media (max-width:700px) { .statusCards { grid-template-columns:1fr; } }
   .scard { background:var(--soft); border-radius:10px; padding:12px 14px; border:1px solid var(--line); }
+  .scard.game { background:#fbeef5; border-color:#f1cfe2; } .scard.game > .sub:first-child { color:var(--game); font-weight:500; }
+  .scard.room { background:#e7f4f5; border-color:#c3e3e6; } .scard.room > .sub:first-child { color:var(--qs); font-weight:500; }
   .scard .h { font-weight:700; font-size:16px; }
   .scard .sub { color:var(--dim); font-size:14px; margin-top:2px; }
   .scard a.go { display:inline-block; margin-top:8px; color:#fff; background:var(--accent); padding:5px 12px; border-radius:8px; text-decoration:none; font-weight:700; }
@@ -58,6 +71,7 @@
   .tab:hover { color:var(--text); }
   .tab small { font-weight:400; font-size:13px; color:var(--dim); margin-inline-start:6px; }
   .tab.on { color:var(--text); font-weight:700; border-bottom-color:var(--accent); }
+  .tab.on[data-tab=game] { border-bottom-color:var(--game); } .tab.on[data-tab=questions] { border-bottom-color:var(--qs); }
   .cards > .card { border-top-left-radius:0; border-top-right-radius:0; border-top:none; }
   .cards > .card > h2 { display:none; }             /* the tab says it */
   .gameSecs { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
@@ -102,7 +116,7 @@
   .codeArea { font-family:"Courier New", monospace; direction:ltr; text-align:left; min-height:120px; font-size:14px; }
   .qBuckets { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
   .qBuckets span { font-size:13px; padding:4px 10px; border-radius:8px; background:#fff; border:1px solid var(--line2); }
-  .qItem { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; flex-wrap:wrap; }
+  .qItem { display:flex; gap:12px; align-items:center; background:#fff; border:1px solid var(--line); border-inline-start:4px solid var(--c, var(--line)); border-radius:10px; padding:10px 12px; margin:8px 0; flex-wrap:wrap; }
   .qItem .t { font-weight:700; flex:1; min-width:160px; }
   .qItem .m { color:var(--dim); font-size:13px; }
   /* how a question looks to the solvers (the same look as in the race) */
@@ -117,12 +131,12 @@
   .qview .qanswer input { flex:1; }
   /* the editor */
   .bucketCards { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin:14px 0; }
-  .bcard { background:#fff; border:1px solid var(--line2); border-radius:10px; padding:14px; cursor:pointer; text-align:right; color:var(--text);
+  .bcard { background:#fff; border:1px solid var(--line2); border-top:4px solid var(--c, var(--line2)); border-radius:10px; padding:14px; cursor:pointer; text-align:right; color:var(--text);
            font:inherit; margin:0; display:block; }
   .bcard:hover:not(:disabled) { border-color:var(--accent); background:var(--accent2); filter:none; }
   .bcard:disabled { opacity:.4; cursor:default; }
   .bcard .i { font-size:30px; }
-  .bcard .n { font-weight:700; font-size:17px; margin:0 0 4px; }
+  .bcard .n { font-weight:700; font-size:17px; margin:0 0 4px; color:var(--c, var(--text)); }
   .bcard .d { color:var(--dim); font-size:14px; font-weight:400; line-height:1.5; }
   .edHead { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:14px 0 8px; flex-wrap:wrap; }
   .edGrid { display:grid; grid-template-columns:minmax(0, 3fr) minmax(240px, 2fr); gap:18px; align-items:start; }
@@ -155,13 +169,15 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<header class="band"><div class="in">
   <div class="topRow">
     <a class="homeBtn" id="homeBtn" href="home.html">לדף הבית</a>
     <button class="homeBtn topBtn" id="logoutBtn" onclick="logout()" style="display:none">יציאה</button>
   </div>
   <h1>אזור הצוותים</h1>
   <div class="dim">כאן מעלים את המשחק, כותבים את השאלות לחדר הבריחה, ובודקים הכול לפני שכולם רואים.</div>
+</div></header>
+<div class="wrap">
 
   <!-- ===== LOGIN ===== -->
   <div class="panel" id="loginPanel">
@@ -627,12 +643,12 @@ function bucketOf(id) { return (view.questions.allBuckets || []).find(b => b.id 
 
 function renderQuestions(qs, frozen) {
   $('qBuckets').innerHTML = '<span style="border:none;background:none;padding:4px 0">הקטגוריות שלכם:</span>' +
-    qs.buckets.map(b => `<span>${escHtml(b.name)}</span>`).join('');
+    qs.buckets.map(b => `<span class="c-${b.id}"><i class="dot"></i>${escHtml(b.name)}</span>`).join('');
   $('qList').innerHTML = qs.list.length ? '' : '<div class="dim" style="margin:8px 0">עוד אין שאלות.</div>';
   qs.list.forEach(q => {
     const b = bucketOf(q.bucket);
     const d = document.createElement('div');
-    d.className = 'qItem';
+    d.className = 'qItem c-' + q.bucket;
     d.innerHTML = `      <div class="t"></div>
       <span class="m">${escHtml(b.name)} · ${LEVELS[q.level]} · ${q.hints.length} רמזים</span>
       ${q.status === 'hidden' ? '<span class="warn">המורה הסתיר/ה</span>' : ''}
@@ -730,7 +746,7 @@ function showStep1() {
   view.questions.allBuckets.forEach(b => {
     const ok = allowed.includes(b.id);
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'bcard'; btn.disabled = !ok;
+    btn.type = 'button'; btn.className = 'bcard c-' + b.id; btn.disabled = !ok;
     btn.innerHTML = `<div class="n">${escHtml(b.name)}</div>
       <div class="d">${BUI[b.id] ? BUI[b.id].what : ''}</div>${ok ? '' : '<div class="d">(לא בקטגוריות שלכם)</div>'}`;
     btn.onclick = () => openBucket(b.id, null);
@@ -749,7 +765,7 @@ function openBucket(id, q) {
   $('qStep2').style.display = '';
   $('qEditorTitle').textContent = (qEdit && qEdit.id ? 'עריכת שאלה: ' : 'שאלה חדשה: ') + b.name;
   $('qChangeBucket').style.display = qEdit && qEdit.id ? 'none' : '';
-  $('edBucket').textContent = b.name;
+  $('edBucket').innerHTML = `<span class="c-${b.id}" style="color:var(--c);font-weight:500"><i class="dot"></i>${escHtml(b.name)}</span>`;
   $('qText').placeholder = ui.textPh;
   $('qAnswer').placeholder = ui.answerPh;
   $('edCodeBox').style.display = ui.code ? '' : 'none';
@@ -936,7 +952,7 @@ function closePreview() { $('qPreviewBox').style.display = 'none'; }
 // The question as the solvers will see it in the race (read only: the "תצוגה" button in the list)
 function questionHtml(q, img) {
   const b = bucketOf(q.bucket);
-  return `<div class="qhead"><span>${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>
+  return `<div class="qhead"><span class="c-${q.bucket}" style="color:var(--c);font-weight:500"><i class="dot"></i>${escHtml(b.name)}</span><span>${LEVELS[q.level] || ''}</span></div>
     <div class="qtitle">${escHtml(q.title)}</div>
     <div class="qtext" dir="auto">${escHtml(q.text)}</div>
     ${q.code ? `<pre>${escHtml(q.code)}</pre>` : ''}
